@@ -40,6 +40,7 @@ const FUENTES = [
   // El afinado del motor: memoria de fundidos (ventana ampliada) y freno de cadenas.
   join(raiz, 'android-src', 'FundidoReciente.java'),
   join(raiz, 'android-src', 'FrenoCadena.java'),
+  join(raiz, 'android-src', 'VozDj.java'),
   join(raiz, 'scripts', 'native-tests', 'PruebasMotorAfinado.java'),
   // Los disparadores de los grupos en segundo plano y el aviso de los domingos.
   join(raiz, 'android-src', 'RitmoGrupos.java'),

@@ -20,6 +20,14 @@ package com.skippify.app;
  *    ya lleva 5-8 s sonando: fuera de la ventana de 5 s, y la duplicada se
  *    escapaba. Si hay fundido activo, la ventana crece en lo que mide el solape
  *    (mediana de los últimos), con un tope.
+ *
+ *  · CROSSFADE RECORDADO (4.10.2). Un crossfade fijo es un ajuste de Spotify que
+ *    casi nunca cambia, pero la memoria de transiciones caduca a los 10 min: la
+ *    primera canción de cada sesión, o la que sigue a una pausa, volvía a la
+ *    ventana de 5 s y era la que se escapaba (8 de las 10 duplicadas perdidas en
+ *    los registros de diciembre). El solape constante se recuerda
+ *    {@link #VIGENCIA_CONSTANTE_MS} y se olvida en cuanto las transiciones dicen
+ *    que ya no hay fundido. El motor lo guarda para que sobreviva al proceso.
  */
 final class FundidoReciente {
 
@@ -32,6 +40,8 @@ final class FundidoReciente {
     /** Tope de la ventana de decisión ampliada. */
     static final long VENTANA_MAX_MS = 13_000L;
     static final String MOTIVO_CONSTANTE = "solape_constante";
+    /** Cuánto se recuerda un crossfade fijo sin volver a medirlo. */
+    static final long VIGENCIA_CONSTANTE_MS = 14L * 24L * 60L * 60_000L;
 
     private static final int CAP = 8;
 
@@ -40,6 +50,9 @@ final class FundidoReciente {
     private final long[] mSolape = new long[CAP];
     private int mN = 0;
     private int mHead = 0;
+    /** Crossfade fijo recordado (0 = ninguno) y cuándo se midió por última vez. */
+    private long mConstanteMs = 0L;
+    private long mConstanteEpoch = 0L;
 
     /**
      * Anota una transición clasificada y devuelve el resultado, ajustado si el
@@ -73,15 +86,35 @@ final class FundidoReciente {
             mSolape[mHead] = out.tieneSolape() ? out.solapeMs : 0L;
             if (mN < CAP) mN++;
         }
+        if (MOTIVO_CONSTANTE.equals(out.motivo) && out.tieneSolape()) {
+            mConstanteMs = out.solapeMs;
+            mConstanteEpoch = epochMs;
+        } else if (mConstanteMs > 0L && FundidoDetector.PROBABLE.equals(out.etiqueta) && out.tieneSolape()
+                && Math.abs(out.solapeMs - mConstanteMs) <= TOLERANCIA_CONSTANTE_MS) {
+            mConstanteEpoch = epochMs;
+        }
+        if (Boolean.FALSE.equals(activoReciente(epochMs))) {
+            // El crossfade se ha quitado: se olvida el recordado.
+            mConstanteMs = 0L;
+            mConstanteEpoch = 0L;
+        }
         return out;
     }
 
     /**
      * ¿Hay fundido activo ahora? TRUE si la última transición vigente es probable
      * o lo son dos de las tres últimas; FALSE si la última es sin_fundido y lo son
-     * dos de las tres últimas; null si no hay datos suficientes.
+     * dos de las tres últimas; null si no hay datos suficientes. Sin transiciones
+     * recientes que decidan, TRUE si hay un crossfade fijo recordado.
      */
     synchronized Boolean activo(long nowEpochMs) {
+        Boolean reciente = activoReciente(nowEpochMs);
+        if (reciente != null) return reciente;
+        return constanteMs(nowEpochMs) > 0L ? Boolean.TRUE : null;
+    }
+
+    /** Estimación sólo con las transiciones de los últimos {@link #VIGENCIA_MS}. */
+    private Boolean activoReciente(long nowEpochMs) {
         int probables = 0;
         int sin = 0;
         String ultima = null;
@@ -110,7 +143,7 @@ final class FundidoReciente {
             if (nowEpochMs - mEpoch[k] > VIGENCIA_MS) break;
             if (FundidoDetector.PROBABLE.equals(mEtiqueta[k])) v[n++] = mSolape[k];
         }
-        if (n == 0) return 0L;
+        if (n == 0) return constanteMs(nowEpochMs);
         java.util.Arrays.sort(v, 0, n);
         return v[n / 2];
     }
@@ -125,6 +158,26 @@ final class FundidoReciente {
     synchronized void limpiar() {
         mN = 0;
         mHead = 0;
+        mConstanteMs = 0L;
+        mConstanteEpoch = 0L;
+    }
+
+    /** Crossfade fijo recordado y vigente ahora, 0 si no hay. */
+    synchronized long constanteMs(long nowEpochMs) {
+        if (mConstanteMs <= 0L) return 0L;
+        if (nowEpochMs - mConstanteEpoch > VIGENCIA_CONSTANTE_MS) return 0L;
+        return mConstanteMs;
+    }
+
+    synchronized long constanteEpoch() {
+        return mConstanteEpoch;
+    }
+
+    /** Recupera el crossfade fijo guardado por un proceso anterior. */
+    synchronized void restaurarConstante(long solapeMs, long epochMs) {
+        if (solapeMs < FundidoDetector.SOLAPE_MIN_MS || solapeMs > FundidoDetector.PROBABLE_MAX_MS || epochMs <= 0L) return;
+        mConstanteMs = solapeMs;
+        mConstanteEpoch = epochMs;
     }
 
     private int idx(int i) {

@@ -86,6 +86,11 @@ final class DuplicateSkipEngine {
     static final String PREF_DEV_PREMUTE_MAX_MS = "devPremuteMaxMs";
     static final String PREF_DEV_RESTART_ON_KEEP = "devRestartOnKeep";
     static final String PREF_DEV_UNMUTE_DELAY_MS = "devUnmuteDelayMs";
+    /** Freno de cadena de saltos (FrenoCadena): opcional desde 4.10.2. */
+    static final String PREF_DEV_CHAIN_BRAKE = "devChainBrake";
+    // Crossfade fijo recordado (FundidoReciente), para que sobreviva al proceso.
+    static final String PREF_FUNDIDO_CONSTANTE_MS = "fundidoConstanteMs";
+    static final String PREF_FUNDIDO_CONSTANTE_EPOCH = "fundidoConstanteEpoch";
 
     static final int DEF_DECISION_WINDOW_MS = 5000;
     static final int DEF_MIN_STABLE_MS = 400;
@@ -95,6 +100,7 @@ final class DuplicateSkipEngine {
     static final int DEF_PREMUTE_MAX_MS = 2500;
     static final boolean DEF_RESTART_ON_KEEP = true;
     static final int DEF_UNMUTE_DELAY_MS = 350;
+    static final boolean DEF_CHAIN_BRAKE = false;
 
     /** Margen bajo el inicio de la sesión: nada posterior cuenta como escucha previa. */
     private static final long CURRENT_SESSION_GUARD_MS = 2500L;
@@ -289,6 +295,10 @@ final class DuplicateSkipEngine {
     private long mPrevCloseUptimeMs = 0L;
     /** ¿La última canción cerrada la cortó el propio motor? */
     private boolean mPrevSkippedByEngine = false;
+    /** ¿La última canción cerrada era la locución del DJ de Spotify? */
+    private boolean mPrevDj = false;
+    /** ¿La sesión en curso es la locución del DJ de Spotify? */
+    private boolean mSessionDj = false;
 
     // Última posición vista de la sesión en curso (para ser la «anterior» de la siguiente).
     private long mCurLastPosMs = -1L;
@@ -304,6 +314,7 @@ final class DuplicateSkipEngine {
     private long mFunPrevPosUptimeMs = 0L;
     private boolean mFunPrevPlaying = false;
     private boolean mFunPrevSkipped = false;
+    private boolean mFunDj = false;
     private long mFunGapMs = 0L;
     // Primera observación válida de la sesión en curso (sonando y con posición).
     private boolean mFunSeen = false;
@@ -347,6 +358,7 @@ final class DuplicateSkipEngine {
         if (context != null) mContext = context.getApplicationContext();
         if (transport != null) mTransport = transport;
         loadIndexAsync();
+        restaurarFundidoConstante(mContext);
 
         // Sesiones de escucha: se retoman (o se cierran) las que dejó abiertas un
         // proceso anterior. Va al hilo de fondo; no retrasa el enganche.
@@ -426,6 +438,11 @@ final class DuplicateSkipEngine {
             // ── Decisión (como mucho una vez por sesión) ──────────────────────
             if (key.isEmpty()) {
                 reason = "sin_metadatos";
+            } else if (mSessionDj) {
+                // La voz del DJ no es una canción: ni se salta, ni cuenta como
+                // escucha, ni toca el freno de cadena.
+                mSessionDecided = true;
+                reason = "voz_dj";
             } else if (!isSkipEnabled(ctx)) {
                 reason = "funcion_desactivada";
             } else if (!obs.isPlaying) {
@@ -462,7 +479,7 @@ final class DuplicateSkipEngine {
 
                 mSessionDecided = true;
                 mLogDupChecked = true;
-                int freno = hit ? mFreno.alDuplicada(obs.uptimeMs) : FrenoCadena.SALTAR;
+                int freno = hit && devChainBrake(ctx) ? mFreno.alDuplicada(obs.uptimeMs) : FrenoCadena.SALTAR;
                 if (hit && freno != FrenoCadena.SALTAR) {
                     // Lista ya escuchada entera: se deja sonar para que la música
                     // no acabe parada (ver FrenoCadena). Cuenta como escucha normal.
@@ -601,6 +618,8 @@ final class DuplicateSkipEngine {
         mSessionPlayingSinceMs = 0L;
         mSessionTrack = obs.track;
         mSessionArtist = obs.artist;
+        mSessionDj = !key.isEmpty() && VozDj.es(obs.track, obs.artist);
+        if (mSessionDj) mSessionSuppressCommit = true;
         mSessionDurationMs = obs.durationMs;
         mSessionPremuteDone = false;
         mPremutePending = false;
@@ -629,6 +648,7 @@ final class DuplicateSkipEngine {
         mFunPrevPosUptimeMs = mPrevPosUptimeMs;
         mFunPrevPlaying = mPrevPlaying;
         mFunPrevSkipped = mPrevValid && mPrevSkippedByEngine;
+        mFunDj = mSessionDj || (mPrevValid && mPrevDj);
         mFunGapMs = mPrevValid ? Math.max(0L, obs.uptimeMs - mPrevCloseUptimeMs) : 0L;
         mFunSeen = false;
         mFunFirstPosMs = -1L;
@@ -671,6 +691,7 @@ final class DuplicateSkipEngine {
         mPrevPlaying = mCurLastPlaying;
         mPrevCloseUptimeMs = nowUptimeMs;
         mPrevSkippedByEngine = "saltada".equals(mLogDecision);
+        mPrevDj = mSessionDj;
     }
 
     /**
@@ -725,7 +746,8 @@ final class DuplicateSkipEngine {
         // ¿Era duplicada? Si la decisión no llegó a consultarlo (función apagada,
         // en pausa…), se consulta ahora contra el intervalo configurado, con la
         // hora de inicio de la canción. Su propia escucha queda fuera por la guarda.
-        if (!mLogDupChecked && !mSessionKey.isEmpty() && mIndexReady) {
+        // La voz del DJ no es una canción: nunca «debía saltarse».
+        if (!mLogDupChecked && !mSessionDj && !mSessionKey.isEmpty() && mIndexReady) {
             long intervalMs = parseIntervalMs(skipInterval(ctx));
             long matched = indexPlayBetween(mSessionKey, mSessionStartedEpochMs - intervalMs,
                     mSessionStartedEpochMs - CURRENT_SESSION_GUARD_MS);
@@ -798,6 +820,7 @@ final class DuplicateSkipEngine {
             fundidoIn.origen = mFunFirstSource;
             fundidoIn.nuevaDuracionMs = mSessionDurationMs;
             fundidoIn.anteriorSaltadaPorMotor = mFunPrevSkipped;
+            fundidoIn.vozDj = mFunDj;
         } else {
             fundidoIn = null;
         }
@@ -808,8 +831,10 @@ final class DuplicateSkipEngine {
                 if (fundidoIn != null) {
                     // Se anota en la memoria de transiciones, que lo ajusta si el
                     // solape repite el de las anteriores (crossfade fijo).
+                    long constanteAntes = mFundidoReciente.constanteEpoch();
                     FundidoDetector.Resultado r = mFundidoReciente.registrar(
                             e.startedAtMs, FundidoDetector.clasificar(fundidoIn));
+                    if (mFundidoReciente.constanteEpoch() != constanteAntes) guardarFundidoConstante(ctx);
                     e.fundidoLabel = r.etiqueta;
                     e.fundidoConfidence = r.confianza;
                     e.fundidoOverlapMs = r.solapeMs == FundidoDetector.SIN_DATO ? null : Long.valueOf(r.solapeMs);
@@ -840,6 +865,7 @@ final class DuplicateSkipEngine {
             cfg.put("restartOnKeep", devRestartOnKeep(ctx));
             cfg.put("unmuteDelayMs", devUnmuteDelayMs(ctx));
             cfg.put("pauseToSkip", devPauseToSkip(ctx));
+            cfg.put("chainBrake", devChainBrake(ctx));
         } catch (Throwable ignored) {
         }
         return cfg.toString();
@@ -1750,6 +1776,7 @@ final class DuplicateSkipEngine {
             cfg.put("premuteMaxMs", devPremuteMaxMs(ctx));
             cfg.put("restartOnKeep", devRestartOnKeep(ctx));
             cfg.put("unmuteDelayMs", devUnmuteDelayMs(ctx));
+            cfg.put("chainBrake", devChainBrake(ctx));
             out.put("config", cfg);
 
             JSONArray log = new JSONArray();
@@ -2020,6 +2047,32 @@ final class DuplicateSkipEngine {
         e.apply();
     }
 
+    /** Guarda el crossfade fijo recordado (o su olvido). Hilo de fondo. */
+    private void guardarFundidoConstante(@Nullable Context ctx) {
+        SharedPreferences sp = prefs(ctx);
+        if (sp == null) return;
+        long ahora = System.currentTimeMillis();
+        long ms = mFundidoReciente.constanteMs(ahora);
+        try {
+            sp.edit()
+                    .putLong(PREF_FUNDIDO_CONSTANTE_MS, ms)
+                    .putLong(PREF_FUNDIDO_CONSTANTE_EPOCH, ms > 0L ? mFundidoReciente.constanteEpoch() : 0L)
+                    .apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void restaurarFundidoConstante(@Nullable Context ctx) {
+        SharedPreferences sp = prefs(ctx);
+        if (sp == null) return;
+        try {
+            mFundidoReciente.restaurarConstante(
+                    sp.getLong(PREF_FUNDIDO_CONSTANTE_MS, 0L),
+                    sp.getLong(PREF_FUNDIDO_CONSTANTE_EPOCH, 0L));
+        } catch (Throwable ignored) {
+        }
+    }
+
     /**
      * Ventana de decisión efectiva: la calibrada, ampliada con el solape del
      * fundido si el motor estima que hay uno activo (ver FundidoReciente). Sin
@@ -2047,6 +2100,11 @@ final class DuplicateSkipEngine {
         SharedPreferences sp = prefs(ctx);
         return sp == null ? DEF_PAUSE_TO_SKIP
                 : sp.getBoolean(PREF_DEV_PAUSE_TO_SKIP, DEF_PAUSE_TO_SKIP);
+    }
+
+    static boolean devChainBrake(@Nullable Context ctx) {
+        SharedPreferences sp = prefs(ctx);
+        return sp == null ? DEF_CHAIN_BRAKE : sp.getBoolean(PREF_DEV_CHAIN_BRAKE, DEF_CHAIN_BRAKE);
     }
 
     static boolean devTelemetry(@Nullable Context ctx) {
@@ -2081,7 +2139,7 @@ final class DuplicateSkipEngine {
                              @Nullable Integer minStableMs, @Nullable Boolean pauseToSkip,
                              @Nullable Boolean telemetry, @Nullable Boolean premute,
                              @Nullable Integer premuteMaxMs, @Nullable Boolean restartOnKeep,
-                             @Nullable Integer unmuteDelayMs) {
+                             @Nullable Integer unmuteDelayMs, @Nullable Boolean chainBrake) {
         SharedPreferences sp = prefs(ctx);
         if (sp == null) return;
         SharedPreferences.Editor e = sp.edit();
@@ -2093,7 +2151,11 @@ final class DuplicateSkipEngine {
         if (premuteMaxMs != null) e.putInt(PREF_DEV_PREMUTE_MAX_MS, clamp(premuteMaxMs, 500, 8000));
         if (restartOnKeep != null) e.putBoolean(PREF_DEV_RESTART_ON_KEEP, restartOnKeep);
         if (unmuteDelayMs != null) e.putInt(PREF_DEV_UNMUTE_DELAY_MS, clamp(unmuteDelayMs, 0, 2000));
+        if (chainBrake != null) e.putBoolean(PREF_DEV_CHAIN_BRAKE, chainBrake);
         e.apply();
+
+        // Al apagar el freno se suelta el que estuviera echado.
+        if (chainBrake != null && !chainBrake) INSTANCE.mFreno.alNoDuplicada();
 
         // Apagar el silenciado en caliente no debe dejar el móvil mudo.
         if (premute != null && !premute) {
@@ -2113,6 +2175,7 @@ final class DuplicateSkipEngine {
                 .remove(PREF_DEV_PREMUTE_MAX_MS)
                 .remove(PREF_DEV_RESTART_ON_KEEP)
                 .remove(PREF_DEV_UNMUTE_DELAY_MS)
+                .remove(PREF_DEV_CHAIN_BRAKE)
                 .apply();
     }
 

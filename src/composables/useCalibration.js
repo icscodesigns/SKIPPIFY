@@ -21,7 +21,8 @@ export const CALIBRATION_DEFAULTS = {
   restartOnKeep: true,
   unmuteDelayMs: 350,
   pauseToSkip: false,
-  telemetry: true
+  telemetry: true,
+  chainBrake: false
 }
 
 /**
@@ -93,6 +94,12 @@ export const CALIBRATION_TOGGLES = [
     label: 'Registrar decisiones',
     summary: 'Alimenta el registro de esta pantalla. Desactívalo si prefieres no guardar nada en memoria.',
     recommended: true
+  },
+  {
+    key: 'chainBrake',
+    label: 'Freno de cadena',
+    summary: 'Tras 10 saltos seguidos deja sonar la siguiente duplicada y no vuelve a saltar en 15 minutos (o hasta que suene una canción nueva). Evita que Spotify se quede parado al agotar una lista que ya escuchaste entera, a cambio de oír alguna repetida.',
+    recommended: false
   },
   {
     key: 'pauseToSkip',

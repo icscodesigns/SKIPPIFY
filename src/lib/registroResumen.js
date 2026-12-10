@@ -23,6 +23,54 @@ export const PREDICCION_NO_MAX = 0.15
 /** Transiciones clasificadas (con o sin fundido) que hacen falta para predecir. */
 export const PREDICCION_MIN_TRANSICIONES = 2
 
+/**
+ * Pasado este punto una duplicada no puede ser una canción recién empezada: es
+ * una reanudada o abierta a mitad, que el motor no debe saltar. Coincide con el
+ * tope de la ventana ampliada (FundidoReciente.VENTANA_MAX_MS).
+ */
+export const POSICION_REANUDADA_MS = 13000
+
+/** Motivos del detector de fundido que delatan una canción retomada, no empezada. */
+const MOTIVOS_REANUDADA = new Set(['misma_cancion_reabierta', 'anterior_en_pausa', 'falta_duracion_anterior', 'hueco_largo'])
+
+function normalizaTexto (value) {
+  return (value || '')
+    .toString()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+const AVISOS_DJ = ['a continuacion', 'up next', 'next up', 'coming up next']
+
+/**
+ * La locución del DJ de Spotify («Up next», «A continuación», artista «DJ X»).
+ * No es una canción: no cuenta ni en duplicadas ni en fundido. Mismo criterio
+ * que VozDj.java (las filas nuevas ya llegan con motivo «voz_dj»).
+ */
+export function esVozDj (fila) {
+  if (fila?.reason === 'voz_dj' || fila?.fundido?.motivo === 'voz_dj') return true
+  const t = normalizaTexto(fila?.track)
+  const a = normalizaTexto(fila?.artist)
+  if (!t && !a) return false
+  if (/(^| )dj x( |$)/.test(t) || /(^| )dj x( |$)/.test(a) || a === 'dj') return true
+  // El título solo, o seguido de algo si el artista es el DJ: «Next Up to Bat» es una canción.
+  return AVISOS_DJ.some(av => t === av || (t.startsWith(`${av} `) && /(^| )dj( |$)/.test(a)))
+}
+
+/**
+ * ¿Una duplicada que se quedó sonando por estar fuera de ventana era en realidad
+ * una canción retomada a mitad? Entonces no debía saltarse y no es un fallo.
+ */
+export function esReanudada (fila) {
+  if (fila?.reason !== 'fuera_de_ventana') return false
+  const pos = Number(fila?.positionAtDecisionMs)
+  if (Number.isFinite(pos) && pos > POSICION_REANUDADA_MS) return true
+  return MOTIVOS_REANUDADA.has(fila?.fundido?.motivo)
+}
+
 function cuantiles (valores) {
   const v = valores.filter(Number.isFinite).sort((a, b) => a - b)
   if (!v.length) return { n: 0, mediana: null, p90: null, max: null }
@@ -48,6 +96,12 @@ export function resumirDuplicadas (filas) {
     escapadas: 0,
     escapadasPorMotivo: {},
     frenosDeCadena: 0,
+    // Escapadas que no son fallos: la canción se retomó a mitad.
+    reanudadas: 0,
+    // Escapadas que sí son fallos: ni reanudadas ni por el freno de cadena.
+    escapadasReales: 0,
+    // Locuciones del DJ de Spotify: fuera de todas las cuentas.
+    vozDj: 0,
     msHastaCambio: cuantiles([]),
     // Saltos hechos sin que la fila diga que debían hacerse: debería ser 0.
     saltosSinMotivo: 0
@@ -56,6 +110,7 @@ export function resumirDuplicadas (filas) {
   for (const f of filas || []) {
     const d = f?.duplicada
     if (!d) continue
+    if (esVozDj(f)) { out.vozDj++; continue }
     out.filas++
     if (!d.comprobada) continue
     out.comprobadas++
@@ -70,6 +125,8 @@ export function resumirDuplicadas (filas) {
         out.escapadas++
         sumar(out.escapadasPorMotivo, f.reason || 'desconocido')
         if (f.reason === 'freno_de_cadena') out.frenosDeCadena++
+        else if (esReanudada(f)) out.reanudadas++
+        else out.escapadasReales++
       }
     } else if (saltada) {
       out.saltosSinMotivo++
@@ -83,7 +140,12 @@ export function resumirDuplicadas (filas) {
     }
   }
   out.msHastaCambio = cuantiles(ms)
-  out.eficacia = out.deberianSaltarse ? Math.round((out.saltosConfirmados / out.deberianSaltarse) * 1000) / 10 : null
+  // Bruta: confirmadas entre todas las que «debían». La eficacia de verdad
+  // descuenta las reanudadas (no se deben saltar) y las del freno (decisión
+  // del usuario, que lo tiene activado).
+  out.eficaciaBruta = out.deberianSaltarse ? Math.round((out.saltosConfirmados / out.deberianSaltarse) * 1000) / 10 : null
+  const saltables = out.deberianSaltarse - out.reanudadas - out.frenosDeCadena
+  out.eficacia = saltables > 0 ? Math.round((out.saltosConfirmados / saltables) * 1000) / 10 : null
   return out
 }
 
@@ -105,6 +167,7 @@ export function resumirFundido (filas, sesiones) {
   for (const f of filas || []) {
     const fu = f?.fundido
     if (!fu || !fu.detectado) continue
+    if (esVozDj(f)) continue
     sumar(transiciones, fu.detectado)
     if (fu.motivo) sumar(motivos, fu.motivo)
     const id = fu.sesionEscuchaId

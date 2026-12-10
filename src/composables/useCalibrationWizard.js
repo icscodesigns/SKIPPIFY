@@ -422,6 +422,8 @@ const CONFLICT_RULES = {
   premute: (a, b) => a === false || b === false ? false : true,
   restartOnKeep: (a, b) => a === false || b === false ? false : true,
   pauseToSkip: () => false,
+  // Ante la duda, sin freno: es opcional y apagado de fábrica.
+  chainBrake: (a, b) => a === true && b === true,
   telemetry: (a, b) => a || b,
   // Punto medio: subirla arregla los saltos erróneos y bajarla los tardíos.
   minStableMs: (a, b) => Math.round((Number(a) + Number(b)) / 2),

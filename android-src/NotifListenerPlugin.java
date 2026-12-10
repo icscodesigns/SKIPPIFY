@@ -474,7 +474,8 @@ public class NotifListenerPlugin extends Plugin
                 call.getBoolean("premute"),
                 call.getInt("premuteMaxMs"),
                 call.getBoolean("restartOnKeep"),
-                call.getInt("unmuteDelayMs")
+                call.getInt("unmuteDelayMs"),
+                call.getBoolean("chainBrake")
         );
         resolveDiagnostics(call);
     }

@@ -17,6 +17,8 @@ public final class PruebasMotorAfinado {
     public static void main(String[] args) {
         pruebasReciente();
         pruebasFreno();
+        pruebasConstanteGuardada();
+        pruebasVozDj();
         System.out.println("PruebasMotorAfinado: " + (total - fallos) + "/" + total + " correctas");
         if (fallos > 0) System.exit(1);
     }
@@ -40,7 +42,11 @@ public final class PruebasMotorAfinado {
         check("ventana 5 s + 7 s", f.ventanaDecisionMs(5_000L, t + 410_000L), 11_980L);
         check("ventana con tope de 13 s", f.ventanaDecisionMs(9_000L, t + 410_000L), 13_000L);
         check("una base ya mayor que el tope se respeta", f.ventanaDecisionMs(20_000L, t + 410_000L), 20_000L);
-        check("pasados 10 min deja de contar", f.activo(t + 400_000L + FundidoReciente.VIGENCIA_MS + 1L), null);
+        long tarde = t + 400_000L + FundidoReciente.VIGENCIA_MS + 1L;
+        check("pasados 10 min se recuerda el crossfade fijo", f.activo(tarde), Boolean.TRUE);
+        check("  y la ventana sigue ampliada", f.ventanaDecisionMs(5_000L, tarde), 11_980L);
+        check("  el recordado vale 6,98 s", f.constanteMs(tarde), 6_980L);
+        check("pasadas 2 semanas se olvida", f.constanteMs(t + 400_000L + FundidoReciente.VIGENCIA_CONSTANTE_MS + 1L), 0L);
 
         // Un solape distinto no es crossfade fijo.
         r = f.registrar(t + 420_000L, res(FundidoDetector.PROBABLE, 11_000L));
@@ -52,6 +58,7 @@ public final class PruebasMotorAfinado {
         f.registrar(t + 800_000L, res(FundidoDetector.SIN_FUNDIDO, -300L));
         check("dos sin_fundido: sin fundido", f.activo(t + 800_001L), Boolean.FALSE);
         check("  y la ventana vuelve a la base", f.ventanaDecisionMs(5_000L, t + 800_001L), 5_000L);
+        check("  y se olvida el crossfade fijo", f.constanteMs(t + 800_001L + FundidoReciente.VIGENCIA_MS + 1L), 0L);
 
         // Las no_aplica no cuentan.
         f.registrar(t + 810_000L, new FundidoDetector.Resultado(FundidoDetector.NO_APLICA, 0, FundidoDetector.SIN_DATO, 0, 0, "salto_manual"));
@@ -64,6 +71,37 @@ public final class PruebasMotorAfinado {
         r = g.registrar(t + 2L, res(FundidoDetector.POSIBLE, 7_000L));
         check("posibles sueltas: sin ajuste", r.etiqueta, FundidoDetector.POSIBLE);
         check("  ni fundido activo", g.activo(t + 3L), null);
+    }
+
+    static void pruebasConstanteGuardada() {
+        long t = 2_000_000_000L;
+        FundidoReciente f = new FundidoReciente();
+        f.restaurarConstante(5_960L, t);
+        check("crossfade restaurado: fundido activo", f.activo(t + 3_600_000L), Boolean.TRUE);
+        check("  ventana 5 s + 5,96 s", f.ventanaDecisionMs(5_000L, t + 3_600_000L), 10_960L);
+        FundidoReciente g = new FundidoReciente();
+        g.restaurarConstante(40_000L, t);
+        check("un valor guardado imposible se ignora", g.activo(t + 1L), null);
+        // Un probable con el mismo solape refresca el recordado.
+        f.registrar(t + 5_000_000L, res(FundidoDetector.PROBABLE, 6_100L));
+        check("un probable parecido lo refresca", f.constanteEpoch(), t + 5_000_000L);
+    }
+
+    static void pruebasVozDj() {
+        check("Up next de DJ X es la voz", VozDj.es("Up next", "DJ X"), true);
+        check("A continuación es la voz", VozDj.es("A continuación", "DJ X"), true);
+        check("artista DJ a secas", VozDj.es("Algo", "DJ"), true);
+        check("una canción normal no", VozDj.es("Right Now (Na Na Na)", "Akon"), false);
+        check("«Next Up to Bat» de un grupo no", VozDj.es("Next Up to Bat", "Band"), false);
+        check("un DJ real con otro nombre no", VozDj.es("Titanium", "David Guetta, Sia"), false);
+        FundidoDetector.Entrada e = new FundidoDetector.Entrada();
+        e.anteriorDuracionMs = 200_000L;
+        e.anteriorRestanteConocido = true;
+        e.anteriorRestanteMs = 500L;
+        e.anteriorSonandoAlCerrar = true;
+        e.posicionPrimeraVistaMs = 0L;
+        e.vozDj = true;
+        check("una transición con la voz del DJ no se clasifica", FundidoDetector.clasificar(e).motivo, FundidoDetector.MOTIVO_VOZ_DJ);
     }
 
     static void pruebasFreno() {

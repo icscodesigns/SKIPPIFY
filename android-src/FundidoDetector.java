@@ -59,6 +59,7 @@ final class FundidoDetector {
     static final String NO_APLICA = "no_aplica";
     /** Motivo de no_aplica cuando la anterior la cortó el propio motor (duplicada saltada). */
     static final String MOTIVO_SALTO_DEL_MOTOR = "salto_del_motor";
+    static final String MOTIVO_VOZ_DJ = "voz_dj";
 
     /** Hueco máximo (silencio o pausa) entre el final de una y el principio de otra. */
     static final long HUECO_MAX_MS = 5_000L;
@@ -117,6 +118,11 @@ final class FundidoDetector {
          * fundido ni salto del usuario: el corte es nuestro y no se clasifica.
          */
         boolean anteriorSaltadaPorMotor = false;
+        /**
+         * ¿La anterior o la nueva es la locución del DJ de Spotify? La voz entra y
+         * sale sin fundido aunque el crossfade esté puesto: no dice nada de él.
+         */
+        boolean vozDj = false;
     }
 
     /** Resultado de la clasificación. */
@@ -175,6 +181,7 @@ final class FundidoDetector {
 
         if (e.mismaCancion) return noAplica("misma_cancion_reabierta", SIN_DATO, r, pOut);
         if (e.anteriorSaltadaPorMotor) return noAplica(MOTIVO_SALTO_DEL_MOTOR, SIN_DATO, r, pOut);
+        if (e.vozDj) return noAplica(MOTIVO_VOZ_DJ, SIN_DATO, r, pOut);
         if (e.anteriorDuracionMs <= 0L) return noAplica("falta_duracion_anterior", SIN_DATO, r, pOut);
         if (!e.anteriorRestanteConocido) return noAplica("falta_posicion_anterior", SIN_DATO, SIN_DATO, pOut);
         if (p < 0L) return noAplica("falta_posicion_nueva", SIN_DATO, r, SIN_DATO);

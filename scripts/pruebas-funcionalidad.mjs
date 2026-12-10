@@ -9,7 +9,7 @@ import {
   desempaquetarRegistro, empaquetarRegistro, registroMeta, registrosDeSubida, resumirFuncionalidad,
   tocaSubir, MAX_TROZOS, TOPE_FILAS, TROZO_CHARS, SUBIDA_CADA_MS, SUBIDA_TRAS_RESPUESTA_MS, REINTENTO_MS
 } from '../src/lib/localhost/funcionalidad.js'
-import { resumirRegistro, predecirSesion } from '../src/lib/registroResumen.js'
+import { resumirRegistro, predecirSesion, esVozDj } from '../src/lib/registroResumen.js'
 
 let fallos = 0
 let total = 0
@@ -121,8 +121,24 @@ console.log('\nResumen del registro')
   check('saltadas, confirmadas y abortadas', r.saltadas === 2 && r.saltosConfirmados === 1 && r.saltosAbortados === 1)
   check('escapadas por motivo', r.escapadas === 2 && r.escapadasPorMotivo.fuera_de_ventana === 1 && r.frenosDeCadena === 1)
   check('duplicadas con la función apagada', r.duplicadasConFuncionApagada === 1)
-  check('eficacia = confirmadas / debían', r.eficacia === 25)
+  check('eficacia bruta = confirmadas / debían', r.eficaciaBruta === 25)
+  check('eficacia = confirmadas / (debían - reanudadas - freno)', r.eficacia === 33.3)
   check('filas sin bloque no cuentan', r.filas === 6)
+
+  const conPos = (pos, motivo, extra = {}) => ({ ...dup('conservada', 'fuera_de_ventana', { esDuplicada: true, deberiaSaltarse: true }), positionAtDecisionMs: pos, fundido: { motivo }, ...extra })
+  const filas2 = [
+    dup('saltada', 'duplicada', { esDuplicada: true, deberiaSaltarse: true, resultadoSalto: 'confirmado' }),
+    conPos(88000, 'salto_manual'),
+    conPos(9000, 'anterior_en_pausa'),
+    conPos(7200, 'salto_manual'),
+    { ...dup('saltada', 'duplicada', { esDuplicada: true, deberiaSaltarse: true, resultadoSalto: 'confirmado' }), track: 'Up next', artist: 'DJ X' },
+    { ...dup('saltada', 'duplicada', { esDuplicada: true, deberiaSaltarse: true, resultadoSalto: 'confirmado' }), track: 'A continuación', artist: 'DJ' }
+  ]
+  const r2 = resumirRegistro(filas2, []).duplicadas
+  check('reanudadas a mitad no son fallos', r2.reanudadas === 2 && r2.escapadasReales === 1)
+  check('  eficacia 1 de 2 saltables', r2.eficacia === 50)
+  check('la voz del DJ queda fuera', r2.vozDj === 2 && r2.filas === 4 && r2.saltadas === 1)
+  check('esVozDj no descarta canciones reales', !esVozDj({ track: 'Next Up to Bat', artist: 'Band' }) && esVozDj({ track: 'Up next: Bad Bunny', artist: 'DJ X' }))
 
   check('predicción: sin datos, incierto', predecirSesion({ probables: 1, sinFundido: 0 }) === 'incierto')
   check('predicción: mayoría con fundido, sí', predecirSesion({ probables: 12, sinFundido: 12 }) === 'si')
