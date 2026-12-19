@@ -14,7 +14,7 @@ import { ref, computed } from 'vue'
 import { fechaDeRelease, evaluarRetraso, esObligatoria, MARGEN_REVISION_MS } from '../lib/avisoActualizacion.js'
 import { ES_PLAY } from '../lib/canal.js'
 
-const REPO = 'icsdesigns/SKIPPIFY'
+const REPO = 'icscodesigns/SKIPPIFY'
 const LATEST_RELEASE_URL = `https://api.github.com/repos/${REPO}/releases/latest`
 
 /** Versión ignorada por el usuario, para no repetir el aviso en cada arranque. */

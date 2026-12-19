@@ -67,7 +67,7 @@ final class UpdateChecker {
 
     /** Debe coincidir con el repositorio que publica las releases. */
     private static final String LATEST_RELEASE_URL =
-            "https://api.github.com/repos/icsdesigns/SKIPPIFY/releases/latest";
+            "https://api.github.com/repos/icscodesigns/SKIPPIFY/releases/latest";
 
     /**
      * Etiqueta de release: `v<versionName>-b<versionCode>`, tal y como la

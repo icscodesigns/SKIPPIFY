@@ -13,12 +13,20 @@ import java.util.Locale;
  */
 final class UrlsSeguras {
 
-    /** Única ruta de la que se acepta descargar una actualización. */
-    static final String RUTA_RELEASES = "/icsdesigns/SKIPPIFY/releases/download/";
+    /**
+     * Rutas de las que se acepta descargar una actualización. El repositorio se
+     * renombró de icsdesigns a icscodesigns: la API ya devuelve el nombre nuevo,
+     * pero se mantiene el antiguo porque GitHub lo sigue redirigiendo. Sólo
+     * estos dos; cualquier otro propietario se rechaza.
+     */
+    static final String[] RUTAS_RELEASES = {
+            "/icscodesigns/SKIPPIFY/releases/download/",
+            "/icsdesigns/SKIPPIFY/releases/download/",
+    };
 
     private UrlsSeguras() { }
 
-    /** https://github.com/icsdesigns/SKIPPIFY/releases/download/<tag>/<fichero>.apk */
+    /** https://github.com/icscodesigns/SKIPPIFY/releases/download/<tag>/<fichero>.apk */
     static boolean esDescargaDeRelease(String url) {
         URI u = parsear(url);
         if (u == null) return false;
@@ -28,9 +36,14 @@ final class UrlsSeguras {
         if (u.getPort() != -1 && u.getPort() != 443) return false;
         if (u.getRawQuery() != null || u.getRawFragment() != null) return false;
         String ruta = u.getRawPath();
-        if (ruta == null || !ruta.startsWith(RUTA_RELEASES)) return false;
+        if (ruta == null) return false;
+        String prefijo = null;
+        for (String r : RUTAS_RELEASES) {
+            if (ruta.startsWith(r)) { prefijo = r; break; }
+        }
+        if (prefijo == null) return false;
         if (ruta.contains("..") || ruta.contains("%")) return false;
-        String resto = ruta.substring(RUTA_RELEASES.length());
+        String resto = ruta.substring(prefijo.length());
         // Exactamente <tag>/<fichero>.apk
         String[] partes = resto.split("/", -1);
         return partes.length == 2 && !partes[0].isEmpty()

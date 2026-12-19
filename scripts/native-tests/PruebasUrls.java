@@ -7,19 +7,22 @@ public final class PruebasUrls {
     static int total = 0;
 
     public static void main(String[] args) {
-        String buena = "https://github.com/icsdesigns/SKIPPIFY/releases/download/v4.7.0-b812/Skippify-v4.7.0-b812.apk";
+        String buena = "https://github.com/icscodesigns/SKIPPIFY/releases/download/v4.7.0-b812/Skippify-v4.7.0-b812.apk";
         si("release oficial", UrlsSeguras.esDescargaDeRelease(buena));
+        si("release con el nombre antiguo", UrlsSeguras.esDescargaDeRelease(buena.replace("icscodesigns/", "icsdesigns/")));
+        no("propietario parecido", UrlsSeguras.esDescargaDeRelease(buena.replace("icscodesigns/", "icscodesigns2/")));
+        no("otro repo del mismo dueño", UrlsSeguras.esDescargaDeRelease(buena.replace("/SKIPPIFY/", "/OTRO/")));
         si("host en mayúsculas", UrlsSeguras.esDescargaDeRelease(buena.replace("github.com", "GitHub.com")));
         no("http en vez de https", UrlsSeguras.esDescargaDeRelease(buena.replace("https:", "http:")));
-        no("otro repo", UrlsSeguras.esDescargaDeRelease(buena.replace("icsdesigns/SKIPPIFY", "otro/SKIPPIFY")));
+        no("otro repo", UrlsSeguras.esDescargaDeRelease(buena.replace("icscodesigns/SKIPPIFY", "otro/SKIPPIFY")));
         no("otro host", UrlsSeguras.esDescargaDeRelease(buena.replace("github.com", "github.com.evil.io")));
         no("con usuario", UrlsSeguras.esDescargaDeRelease(buena.replace("https://", "https://x@")));
         no("puerto raro", UrlsSeguras.esDescargaDeRelease(buena.replace("github.com", "github.com:8443")));
-        no("subida de carpeta", UrlsSeguras.esDescargaDeRelease("https://github.com/icsdesigns/SKIPPIFY/releases/download/../../otro/a.apk"));
-        no("codificada", UrlsSeguras.esDescargaDeRelease("https://github.com/icsdesigns/SKIPPIFY/releases/download/%2e%2e/a.apk"));
-        no("no es apk", UrlsSeguras.esDescargaDeRelease("https://github.com/icsdesigns/SKIPPIFY/releases/download/v1/latest.json"));
+        no("subida de carpeta", UrlsSeguras.esDescargaDeRelease("https://github.com/icscodesigns/SKIPPIFY/releases/download/../../otro/a.apk"));
+        no("codificada", UrlsSeguras.esDescargaDeRelease("https://github.com/icscodesigns/SKIPPIFY/releases/download/%2e%2e/a.apk"));
+        no("no es apk", UrlsSeguras.esDescargaDeRelease("https://github.com/icscodesigns/SKIPPIFY/releases/download/v1/latest.json"));
         no("con query", UrlsSeguras.esDescargaDeRelease(buena + "?x=1"));
-        no("rutas de más", UrlsSeguras.esDescargaDeRelease("https://github.com/icsdesigns/SKIPPIFY/releases/download/v1/a/b.apk"));
+        no("rutas de más", UrlsSeguras.esDescargaDeRelease("https://github.com/icscodesigns/SKIPPIFY/releases/download/v1/a/b.apk"));
         no("nula", UrlsSeguras.esDescargaDeRelease(null));
         no("vacía", UrlsSeguras.esDescargaDeRelease("  "));
 

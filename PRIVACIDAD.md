@@ -110,4 +110,4 @@ Skippify no está dirigida a menores de 13 años.
 Si esta política cambia, se actualizará esta página y la fecha de arriba.
 
 Para cualquier pregunta sobre privacidad: abre una incidencia en
-<https://github.com/icsdesigns/SKIPPIFY/issues>.
+<https://github.com/icscodesigns/SKIPPIFY/issues>.
