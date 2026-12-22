@@ -11,7 +11,7 @@
       </div>
     </header>
 
-    <div class="h-56 sm:h-64">
+    <div class="relative h-56 overflow-hidden sm:h-64">
       <Line :data="data" :options="options" />
     </div>
   </section>

@@ -59,7 +59,7 @@
       <p v-else-if="!p.laMantengoYo && !p.huerfana" class="mt-3 text-xs leading-relaxed text-slate-400">Se creará cuando {{ p.mantieneNombre || 'quien la mantiene' }} abra Skippify con su cuenta vinculada.</p>
 
       <template v-if="p.canciones.length">
-        <h4 class="mt-4 text-xs font-bold text-slate-200">{{ p.canciones.length }} canciones de la semana del {{ fecha(p.semana) }}</h4>
+        <h4 class="mt-4 text-xs font-bold text-slate-200">{{ p.canciones.length }} {{ p.canciones.length === 1 ? 'canción' : 'canciones' }} de la semana del {{ fecha(p.semana) }}</h4>
         <ol class="mt-2 space-y-1.5">
           <FilaTema v-for="(c, i) in p.canciones.slice(0, todas ? 100 : 5)" :key="c.clave" :puesto="i + 1" :titulo="c.track" :artista="c.artist">
             <Avatares :personas="c.de.map(nombre => ({ nombre }))" />

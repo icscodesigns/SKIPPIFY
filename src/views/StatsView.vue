@@ -106,7 +106,7 @@
         <span class="sk-chip">Año</span>
       </header>
 
-      <div class="h-72 sm:h-80">
+      <div class="relative h-72 overflow-hidden sm:h-80">
         <Bar :data="monthlyHoursData" :options="monthlyHoursOptions" />
       </div>
     </section>
@@ -134,7 +134,7 @@
               v-for="day in heatmapDays"
               :key="`day-head-${day}`"
               class="flex h-5 items-center justify-center text-[10px] font-medium text-slate-400"
-            >{{ day }}</div>
+            >{{ day[0] }}<span class="max-[339px]:hidden">{{ day.slice(1) }}</span></div>
             <div class="flex h-5 items-center justify-center text-[8px] uppercase tracking-tight text-slate-500">Tot.</div>
 
             <template v-for="(row, rowIdx) in hourlyHeatmapRows" :key="`row-${row.hour}`">
