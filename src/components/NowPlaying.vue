@@ -9,7 +9,7 @@
     <BotonCorazon v-if="hayCancion" class="!absolute right-3 top-3 z-10 !h-12 !w-12" destacado :track="state.track" :artist="state.artist || ''" />
 
     <div class="relative p-5 sm:p-6">
-      <div class="flex items-center justify-center gap-2" :class="hayCancion ? 'px-10' : ''">
+      <div class="flex items-center justify-center gap-2" :class="hayCancion ? 'px-10 max-[279px]:pl-0' : ''">
         <span class="relative flex h-2 w-2 shrink-0" role="img" :aria-label="tone.label">
           <span v-if="isPlaying" class="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" :class="tone.dot" />
           <span class="relative inline-flex h-2 w-2 rounded-full" :class="tone.dot" />
@@ -56,8 +56,9 @@
           </svg>
         </div>
 
-        <div class="min-w-0 flex-1">
-          <p class="sk-clamp-2 text-2xl font-extrabold leading-[1.1] tracking-tightest text-white sm:text-3xl">
+        <!-- `w-full`: en columna, sin él un título largo ensancha el bloque y se corta por los dos lados. -->
+        <div class="w-full min-w-0 flex-1">
+          <p class="sk-clamp-2 text-2xl font-extrabold leading-[1.1] tracking-tightest text-white [overflow-wrap:anywhere] sm:text-3xl">
             {{ trackLabel }}
           </p>
           <p class="mt-1.5 truncate text-sm font-semibold text-slate-400">{{ artistLabel }}</p>
@@ -86,6 +87,8 @@
           <span class="shrink-0">{{ durationLabel || '--:--' }}</span>
         </div>
       </div>
+
+      <HistoriaCancion v-if="historia && hayCancion" :track="state.track" :artist="state.artist || ''" :duration-ms="Number(state.durationMs) || 0" />
     </div>
   </section>
 </template>
@@ -93,13 +96,16 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import BotonCorazon from '@/components/BotonCorazon.vue'
+import HistoriaCancion from '@/components/HistoriaCancion.vue'
 import { useCorazon } from '@/composables/useCorazon'
 
 const props = defineProps({
   state: {
     type: Object,
     default: () => ({ mode: 'stopped' })
-  }
+  },
+  /** Añade «Tu historia con esta canción». */
+  historia: { type: Boolean, default: false }
 })
 
 /**

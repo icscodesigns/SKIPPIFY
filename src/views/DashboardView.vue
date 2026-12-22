@@ -3,8 +3,10 @@
     <!-- Cuenta de Spotify: registrar escuchas con la API, de cualquier dispositivo. -->
     <SpotifyCuentaPanel />
 
+    <JuntosBarra />
+
     <div data-tour="now-playing">
-      <NowPlaying :state="nowPlaying" />
+      <NowPlaying :state="nowPlaying" historia />
     </div>
 
     <KpiCards />
@@ -21,6 +23,7 @@
 
 <script setup>
 import NowPlaying from '@/components/NowPlaying.vue'
+import JuntosBarra from '@/components/JuntosBarra.vue'
 import SpotifyCuentaPanel from '@/components/SpotifyCuentaPanel.vue'
 import KpiCards from '@/components/KpiCards.vue'
 import TopSemanaCards from '@/components/TopSemanaCards.vue'

@@ -7,7 +7,8 @@ import java.util.regex.Pattern;
  *
  * Ese WebView no tiene red propia ni ve la sesión: le pide a Java una petición
  * concreta y Java la hace con el token, que nunca sale de aquí. Sólo se admite lo
- * que necesita renovar la playlist del grupo; cualquier otra ruta se rechaza.
+ * que necesitan renovar la playlist del grupo y escuchar a la vez que un amigo;
+ * cualquier otra ruta se rechaza.
  *
  * Sin nada de Android, para poder probarla (ver PruebasPuenteSpotify).
  */
@@ -26,6 +27,10 @@ final class PuenteSpotify {
     private static final Pattern CREAR = Pattern.compile("/me/playlists");
     private static final Pattern CANCIONES = Pattern.compile("/playlists/" + ID + "/items");
 
+    /** Escuchar a la vez que un amigo: ver qué suena, poner su canción, pausar y ajustar. */
+    private static final Pattern REPRODUCTOR = Pattern.compile("/me/player");
+    private static final Pattern MANDOS = Pattern.compile("/me/player/(play|pause|seek)");
+
     private PuenteSpotify() { }
 
     /** URL completa de la petición, o null si no está permitida. */
@@ -41,11 +46,11 @@ final class PuenteSpotify {
         boolean vale;
         if ("GET".equals(metodo)) {
             vale = BUSCAR.matcher(camino).matches() || EN_BIBLIOTECA.matcher(camino).matches()
-                    || CANCIONES.matcher(camino).matches();
+                    || CANCIONES.matcher(camino).matches() || REPRODUCTOR.matcher(camino).matches();
         } else if ("POST".equals(metodo)) {
             vale = CREAR.matcher(camino).matches() || CANCIONES.matcher(camino).matches();
         } else {
-            vale = "PUT".equals(metodo) && CANCIONES.matcher(camino).matches();
+            vale = "PUT".equals(metodo) && (CANCIONES.matcher(camino).matches() || MANDOS.matcher(camino).matches());
         }
         return vale ? BASE + r : null;
     }

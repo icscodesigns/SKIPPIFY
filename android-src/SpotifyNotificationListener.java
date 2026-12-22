@@ -985,6 +985,24 @@ public class SpotifyNotificationListener extends NotificationListenerService
         }
     }
 
+    /** Lo último que se ha visto sonar y por dónde va, en JSON; "" si no hay nada. */
+    static String ahoraJson() {
+        try {
+            Snapshot s = sLastSnapshot;
+            if (s == null || isNullOrEmpty(s.track)) return "";
+            JSONObject o = new JSONObject();
+            o.put("track", s.track);
+            o.put("artist", s.artist);
+            o.put("durationMs", s.durationMs);
+            o.put("playing", s.isPlaying);
+            SpotifyNotificationListener l = sServiceInstance;
+            o.put("positionMs", l == null ? -1L : l.positionMs());
+            return o.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
     private void emitStopped() {
         restoreMediaVolumeIfNeeded(getApplicationContext());
         long now = SystemClock.uptimeMillis();
@@ -1061,6 +1079,7 @@ public class SpotifyNotificationListener extends NotificationListenerService
             // los grupos se sincronizan enseguida (con freno) en vez de esperar a
             // la siguiente tanda de cinco minutos. No bloquea: sólo programa.
             LocalHostBackground.alRegistrarEscucha(getApplicationContext());
+            LocalHostBackground.alSonar();
         } catch (Throwable ignored) {
         }
     }

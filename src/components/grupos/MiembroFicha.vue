@@ -58,7 +58,7 @@
         <GrupoIcono
           v-if="expandible"
           name="chevron"
-          class="h-4 w-4 shrink-0 text-slate-500 transition-transform duration-300"
+          class="h-4 w-4 shrink-0 text-slate-500 transition-transform duration-300 max-[299px]:hidden"
           :class="abierta ? '-rotate-90' : 'rotate-90'"
         />
       </button>

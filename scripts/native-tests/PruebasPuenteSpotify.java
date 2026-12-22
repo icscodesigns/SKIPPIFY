@@ -21,10 +21,12 @@ public final class PruebasPuenteSpotify {
         comprobar("leer, sustituir y añadir canciones",
                 pasa("GET", pl + "/items?limit=100&fields=items(item(uri,type)),next") && pasa("PUT", pl + "/items") && pasa("POST", pl + "/items"));
         comprobar("la página siguiente, con la URL completa de la API", pasa("GET", "https://api.spotify.com/v1" + pl + "/items?offset=100&limit=100"));
+        comprobar("escuchar a la vez: mirar, poner, pausar y ajustar", pasa("GET", "/me/player") && pasa("PUT", "/me/player/play")
+                && pasa("PUT", "/me/player/pause") && pasa("PUT", "/me/player/seek?position_ms=1000"));
         comprobar("nada de otros servidores", !pasa("GET", "https://malo.example/v1/search?q=a") && !pasa("GET", "https://api.spotify.com.malo.example/v1/search")
                 && !pasa("GET", "//malo.example/search") && !pasa("GET", "@malo.example/search"));
         comprobar("nada fuera de la lista", !pasa("GET", "/me") && !pasa("PUT", "/me/library?uris=a") && !pasa("DELETE", pl + "/items")
-                && !pasa("PUT", "/me/player/pause") && !pasa("PUT", pl) && !pasa("DELETE", "/me/library?uris=a"));
+                && !pasa("PUT", "/me/player/volume?volume_percent=0") && !pasa("POST", "/me/player/next") && !pasa("PUT", "/me/player") && !pasa("PUT", pl) && !pasa("DELETE", "/me/library?uris=a"));
         comprobar("ni rutas retorcidas", !pasa("GET", "/playlists/../me/player/items") && !pasa("GET", "/search#x") && !pasa("GET", "/search?q=a b")
                 && !pasa("GET", "/search\n") && !pasa(null, "/search") && !pasa("GET", null));
         comprobar("ni cuerpos enormes", PuenteSpotify.url("PUT", pl + "/items", new String(new char[PuenteSpotify.MAX_CUERPO + 1])) == null);

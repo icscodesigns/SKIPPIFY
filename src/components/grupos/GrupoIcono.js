@@ -135,6 +135,19 @@ const TRAZOS = {
     ['circle', { cx: 12, cy: 12, r: 9 }],
     ['path', { d: 'M12 11v5.5M12 7.6h.01' }]
   ],
+  // Ondas que salen de un punto: lo que suena en directo.
+  directo: [
+    ['circle', { cx: 12, cy: 12, r: 2 }],
+    ['path', { d: 'M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6' }],
+    ['path', { d: 'M5.2 5.2a9.6 9.6 0 0 0 0 13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6' }]
+  ],
+  // Dos auriculares que comparten cable: escuchar a la vez.
+  juntos: [
+    ['path', { d: 'M4 15v-3a5 5 0 0 1 8-4 5 5 0 0 1 8 4v3' }],
+    ['rect', { x: 2.5, y: 14, width: 4, height: 6, rx: 1.8 }],
+    ['rect', { x: 17.5, y: 14, width: 4, height: 6, rx: 1.8 }],
+    ['path', { d: 'M12 8v8' }]
+  ],
   library: [
     ['path', { d: 'M4 4v16M8.5 4v16' }],
     ['path', { d: 'm13 4.5 3.8-1 3.7 15.6-3.8.9z' }]

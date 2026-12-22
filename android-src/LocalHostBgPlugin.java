@@ -20,6 +20,22 @@ public class LocalHostBgPlugin extends Plugin {
         call.resolve();
     }
 
+    /** La canción que suena en este móvil y por dónde va, en JSON ("" si nada). */
+    @PluginMethod
+    public void ahora(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("json", LocalHostBackground.ahora());
+        call.resolve(o);
+    }
+
+    /** Escuchando a la vez que un amigo: el motor no salta repetidas hasta entonces. */
+    @PluginMethod
+    public void sinSaltos(PluginCall call) {
+        Double hasta = call.getDouble("hasta", 0d);
+        DuplicateSkipEngine.sinSaltosHasta(getContext(), hasta == null ? 0L : hasta.longValue());
+        call.resolve();
+    }
+
     /** Resuelve cuando el servicio ya no escribe; `bgRan` dice si llegó a hacerlo. */
     @PluginMethod
     public void acquire(final PluginCall call) {

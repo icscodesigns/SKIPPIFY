@@ -19,6 +19,10 @@ const EXPIRATION_SECONDS = 60 * 24 * 3600
 const TAGS_PER_REQ = 20
 const CONNECT_TIMEOUT_MS = 8000
 const REPLY_TIMEOUT_MS = 10000
+/** Relays con los que se mantiene abierta una escucha en directo (`vigilar`). */
+const RELAYS_EN_DIRECTO = 3
+const REINTENTO_MS = 2000
+const REINTENTO_MAX_MS = 60_000
 
 /**
  * Relays públicos de partida. Que sigan aceptando el tipo de nota, sin pago y
@@ -55,7 +59,8 @@ function noteToEvent (note) {
   const tags = [
     ...note.tags.map(t => ['h', t]),
     ['i', note.id],
-    ['expiration', String(sec + EXPIRATION_SECONDS)]
+    // Las notas de vida corta (`vidaMs`, ver ahora.js) piden caducar antes.
+    ['expiration', String(sec + (note.vidaMs ? Math.ceil(note.vidaMs / 1000) : EXPIRATION_SECONDS))]
   ]
   return finalizeEvent({ kind: LH_KIND, created_at: sec, tags, content: note.content }, generateSecretKey())
 }
@@ -163,5 +168,72 @@ export class NostrTransport {
     }))
     if (!status.some(s => s.ok)) throw new Error('ningún relay responde')
     return { notes: [...notes.values()], relays: status }
+  }
+  /**
+   * Escucha en directo: avisa de cada nota con esas etiquetas en cuanto llega al
+   * relay, sin preguntar cada poco. Mantiene abiertos unos pocos relays y, si uno
+   * se cae, pasa a otro. Devuelve la función que lo cierra todo.
+   */
+  vigilar (tags, since, alLlegar) {
+    const relays = this.getRelays()
+    const filtro = { kinds: [LH_KIND], '#h': tags, since: Math.max(0, Math.floor(since / 1000)) }
+    const enUso = new Set()
+    const sockets = new Set()
+    const esperas = new Set()
+    const vistas = new Set()
+    let siguiente = 0
+    let cerrado = false
+
+    const reintentar = (fallos) => {
+      if (cerrado) return
+      const t = setTimeout(() => { esperas.delete(t); void abrir(fallos) }, Math.min(REINTENTO_MAX_MS, REINTENTO_MS * 2 ** Math.min(fallos, 5)))
+      esperas.add(t)
+    }
+    const abrir = async (fallos = 0) => {
+      let url = ''
+      for (let i = 0; i < relays.length && !url; i += 1) {
+        const r = relays[siguiente++ % relays.length]
+        if (!enUso.has(r)) url = r
+      }
+      if (!url || cerrado) return
+      enUso.add(url)
+      let ws
+      try {
+        ws = await openSocket(url, this.WS)
+      } catch {
+        enUso.delete(url)
+        reintentar(fallos + 1)
+        return
+      }
+      if (cerrado) { try { ws.close() } catch { /* nada */ } return }
+      sockets.add(ws)
+      const desde = Date.now()
+      ws.onmessage = (msg) => {
+        try {
+          const data = JSON.parse(msg.data)
+          if (data[0] === 'CLOSED') ws.close()
+          if (data[0] !== 'EVENT' || cerrado) return
+          const note = eventToNote(data[2])
+          if (!note || vistas.has(note.id)) return
+          vistas.add(note.id)
+          alLlegar(note)
+        } catch { /* mensaje ajeno */ }
+      }
+      ws.onerror = ws.onclose = () => {
+        if (!sockets.delete(ws)) return
+        try { ws.close() } catch { /* nada */ }
+        enUso.delete(url)
+        reintentar(Date.now() - desde > REINTENTO_MAX_MS ? 0 : fallos + 1)
+      }
+      try { ws.send(JSON.stringify(['REQ', 'ahora', filtro])) } catch { ws.onclose() }
+    }
+    for (let i = 0; i < Math.min(RELAYS_EN_DIRECTO, relays.length); i += 1) void abrir()
+
+    return () => {
+      cerrado = true
+      esperas.forEach(clearTimeout)
+      for (const ws of sockets) { try { ws.close() } catch { /* nada */ } }
+      sockets.clear()
+    }
   }
 }

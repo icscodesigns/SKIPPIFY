@@ -39,6 +39,9 @@ function cancionesDe (tuplas) {
   return out
 }
 
+/** Veces que alguien ha oído una canción concreta (`clave` de lib/temas.js). */
+export const vecesQueLaOye = (tuplas, clave) => (tuplas || []).reduce((n, t) => n + (cuenta(t) && claveCancion(t[2], t[3]) === clave ? 1 : 0), 0)
+
 /** Lo mismo por artista: Map clave → { clave, nombre, n }. */
 function artistasDe (tuplas) {
   const out = new Map()

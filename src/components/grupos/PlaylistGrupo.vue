@@ -27,13 +27,13 @@
       <p v-else-if="p.laMantengoYo && p.fallo && !renovando" class="mt-3 text-xs leading-relaxed text-amber-100">No se ha podido renovar. Se vuelve a intentar solo dentro de un rato.</p>
 
       <div v-if="ajustes && esAdmin" class="mt-3 space-y-3 rounded-xl bg-black/25 p-3" data-panel-ajustes>
-        <fieldset>
+        <fieldset class="min-w-0">
           <legend class="text-[11px] font-bold text-slate-300">Canciones por miembro</legend>
           <div class="mt-1.5 flex flex-wrap gap-1.5">
             <button v-for="n in POR_MIEMBRO" :key="n" type="button" class="sk-btn sk-btn-sm" :class="p.porMiembro === n ? 'sk-btn-primary' : 'sk-btn-ghost'" :aria-pressed="p.porMiembro === n" :disabled="guardando" @click="cambiar({ porMiembro: n })">{{ n }}</button>
           </div>
         </fieldset>
-        <fieldset>
+        <fieldset class="min-w-0">
           <legend class="text-[11px] font-bold text-slate-300">Al renovar cada lunes</legend>
           <div class="mt-1.5 flex flex-wrap gap-1.5">
             <button type="button" class="sk-btn sk-btn-sm" :class="p.alRenovar === 'sustituir' ? 'sk-btn-primary' : 'sk-btn-ghost'" :aria-pressed="p.alRenovar === 'sustituir'" :disabled="guardando" @click="cambiar({ alRenovar: 'sustituir' })">Sustituir</button>

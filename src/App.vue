@@ -194,6 +194,9 @@ import { useFeatures } from '@/composables/useFeatures'
 import { useEventStore } from '@/stores/events'
 import { useAppUpdate } from '@/composables/useAppUpdate'
 import { useLocalLeague } from '@/composables/useLocalLeague'
+import { useAhora } from '@/composables/useAhora'
+import { useAviso } from '@/composables/useAviso'
+import { useSpotify } from '@/composables/useSpotify'
 import { useTour } from '@/composables/useTour'
 import { guiaDeRuta } from '@/guias'
 
@@ -207,6 +210,8 @@ const { initializeNativeFeatures, syncNativeHistoryFromEvents } = useFeatures()
 const eventStore = useEventStore()
 const update = useAppUpdate()
 const localLeague = useLocalLeague()
+const ahora = useAhora()
+const spotify = useSpotify()
 const nowPlaying = ref({ mode: 'stopped' })
 const router = useRouter()
 const route = useRoute()
@@ -331,6 +336,10 @@ onMounted(async () => {
     // Grupos «sin servidor» (LocalHost): sincroniza y publica escuchas. Sin grupos no hace nada.
     localLeague.startWatch()
     programarSemanales()
+    // Lo que suena en directo en los grupos: compartirlo (si se ha permitido) y seguir a un amigo.
+    watch(nowPlaying, estado => ahora.anotar(estado), { immediate: true })
+    relevarAhora()
+    document.addEventListener('visibilitychange', relevarAhora)
   }, Math.max(0, SPLASH_MS + 250 - (Date.now() - arranque)))
 
   // Primera vez: el tour se abre solo tras el splash. Si el acceso a
@@ -361,6 +370,13 @@ watch(() => route.path, () => {
   scrolled.value = false
 })
 
+const relevarAhora = () => ahora.relevo(spotify)
+watch(ahora.finJuntos, (texto) => {
+  if (!texto) return
+  ahora.finJuntos.value = ''
+  useAviso().avisar(texto, { error: true })
+})
+
 /** Macros semanales: con un margen, para que los grupos hayan sincronizado antes. */
 let semanalesTimer = null
 function programarSemanales () {
@@ -379,6 +395,7 @@ function onVisibleAgain () {
 
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibleAgain)
+  document.removeEventListener('visibilitychange', relevarAhora)
   window.removeEventListener('scroll', onScroll)
   localLeague.stopWatch()
   apiNow.stop()

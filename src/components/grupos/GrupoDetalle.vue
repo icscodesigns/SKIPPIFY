@@ -7,7 +7,7 @@
          cuánto lleva cada uno respecto al líder. El nombre y los miembros los
          pone el panel plegable que lo contiene. -->
     <section class="portada mx-3 overflow-hidden rounded-card" data-portada>
-      <div class="flex items-center gap-2 px-3.5 pt-3.5">
+      <div class="flex flex-wrap items-center gap-2 px-3.5 pt-3.5">
         <SelectorPeriodo v-model="periodo" :periodos="PERIODOS" aria-label="Periodo del resumen" />
         <span class="mr-auto" />
         <button
@@ -132,6 +132,8 @@
       <div v-else-if="podio.length" class="h-px" />
     </section>
 
+    <AhoraGrupo v-if="grupoId" :key="grupoId" :grupo-id="grupoId" />
+
     <EnComun v-if="grupoId" :grupo-id="grupoId" :nombre="nombre" :periodo="periodo" :datos="extras?.[periodo] || null" />
 
     <!-- ── Miembros ─────────────────────────────────────────────────────── -->
@@ -188,7 +190,7 @@
 
     <!-- ── Invitar y abandonar ──────────────────────────────────────────── -->
     <footer class="px-3 pb-4 pt-3">
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <button
           v-if="esAdmin"
           type="button"
@@ -215,6 +217,7 @@
  *   · la portada, con el selector Semana / Mes, el tiempo total del grupo, el
  *     podio (top 3) y, si no estás en él, tu puesto respecto al líder; en su
  *     barra, cambiar el nombre (administrador) y actualizar;
+ *   · lo que suena ahora mismo en el grupo;
  *   · las canciones en común del periodo;
  *   · los miembros: cada ficha con su % de escucha común contigo (en la de los
  *     demás; al tocarlo, el cara a cara) y, tras un icono de información, el registro de funcionalidad de
@@ -229,6 +232,7 @@
  */
 import { computed, onBeforeUnmount, ref } from 'vue'
 import GrupoIcono from './GrupoIcono.js'
+import AhoraGrupo from './AhoraGrupo.vue'
 import EnComun from './EnComun.vue'
 import RetoSemana from './RetoSemana.vue'
 import PlaylistGrupo from './PlaylistGrupo.vue'

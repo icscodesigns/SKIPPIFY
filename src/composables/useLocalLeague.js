@@ -34,7 +34,8 @@ import { resumirRegistro } from '@/lib/registroResumen'
 import { useSpotify } from '@/composables/useSpotify'
 import { registrarFuente } from '@/lib/fuentesMacro'
 import { guardarUris } from '@/lib/spotifyTemas'
-import { caraACara, extrasDelGrupo, himnos, listaDelGrupo, numerosUnoQueMeFaltan } from '@/lib/gruposComunes'
+import { caraACara, extrasDelGrupo, himnos, listaDelGrupo, numerosUnoQueMeFaltan, vecesQueLaOye } from '@/lib/gruposComunes'
+import { claveCancion } from '@/lib/temas'
 import { COLL_PLAYLIST, leerPlaylistGrupo, nuevaConfig, nuevoEstado, proximaRenovacion, renovar, semanaDeTurno, tocaRenovar } from '@/lib/playlistGrupo'
 import { COLL_RECOMENDACIONES, caducadas, leerRecomendaciones, nuevaRecomendacion, nuevaRespuesta } from '@/lib/recomendaciones'
 import {
@@ -1335,6 +1336,32 @@ async function limpiarRecomendaciones (group) {
   for (const id of caducadas(entradasDe(group, COLL_RECOMENDACIONES), group.me.person)) await group.records(COLL_RECOMENDACIONES).remove(id)
 }
 
+/**
+ * Un grupo abierto y listo para lo que suena en directo (composables/useAhora.js),
+ * o null si aún no se puede cifrar en él.
+ */
+export async function grupoListo (groupId) {
+  const { group, transport } = await openRuntime(groupId)
+  return group.status === 'ready' && group.canSeal() && !group.removedInOwnView() ? { group, transport } : null
+}
+
+/** Quién de mis grupos ha oído esa canción en los últimos 40 días: [{ nombre, n }], de más a menos. */
+function quienOye (track, artist) {
+  const clave = claveCancion(track, artist)
+  const porNombre = new Map()
+  if (!clave) return []
+  for (const [groupId, escuchas] of escuchasLeidas) {
+    for (const m of members[groupId] || []) {
+      if (m.you) continue
+      const n = vecesQueLaOye(escuchas.get(m.uid), clave)
+      const nombre = m.displayName || 'Sin nombre'
+      // Quien está en dos grupos contigo publica lo mismo en los dos.
+      if (n > (porNombre.get(nombre) || 0)) porNombre.set(nombre, n)
+    }
+  }
+  return [...porNombre].map(([nombre, n]) => ({ nombre, n })).sort((a, b) => b.n - a.n || a.nombre.localeCompare(b.nombre, 'es'))
+}
+
 /** Para las macros: lo que da `leer` en cada uno de mis grupos, junto y sin repetidas. */
 async function deMisGrupos (leer) {
   const vistas = new Map()
@@ -1617,6 +1644,7 @@ export function useLocalLeague () {
     recomendaciones,
     renovandoPlaylist,
     compararCon,
+    quienOye,
     configurarPlaylist,
     aceptarPlaylist,
     renovarPlaylist,

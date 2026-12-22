@@ -51,7 +51,7 @@ async function main () {
   console.log('\nContenido centrado')
   // El eje es uno solo: el rótulo, el disco con el texto y la fila de fichas.
   check('el rótulo va centrado',
-    /<div class="(px-10 )?flex items-center justify-center gap-2"/.test(sonando),
+    /<div class="(px-10 max-\[279px\]:pl-0 )?flex items-center justify-center gap-2"/.test(sonando),
     'la fila del punto de estado y «Reproducción actual» sigue alineada a la izquierda')
   check('el corazón está en la esquina, fuera del eje, y bloqueado sin cuenta',
     /data-corazon/.test(sonando) && /data-bloqueado/.test(sonando),

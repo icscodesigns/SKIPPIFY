@@ -19,7 +19,7 @@ export function idDe (texto) {
   return out.slice(0, 22)
 }
 
-export function crearSpotify ({ usuario = 'yo', nombre = 'Prueba', producto = 'premium', catalogo = [], sonando = null, clientes = null } = {}) {
+export function crearSpotify ({ usuario = 'yo', nombre = 'Prueba', producto = 'premium', catalogo = [], sonando = null, clientes = null, reloj = Date.now } = {}) {
   const pista = (titulo, artista) => ({ type: 'track', id: idDe(`${titulo}|${artista}`), uri: `spotify:track:${idDe(`${titulo}|${artista}`)}`, name: titulo, artists: String(artista).split(', ').map(name => ({ name })) })
   const canciones = catalogo.map(([t, a]) => pista(t, a))
   const s = {
@@ -31,6 +31,14 @@ export function crearSpotify ({ usuario = 'yo', nombre = 'Prueba', producto = 'p
     sonando: sonando ? pista(...sonando) : null,
     recientes: [],
     top: [],
+    /** Reproductor: desde cuándo suena y por dónde iba; `desde` null, siempre en el minuto uno. */
+    player: { suena: true, posicion: 60000, desde: null },
+    dispositivo: true,
+    duracion: 200000,
+    /** Lo que haría la persona en su Spotify: poner una canción a mano, o pausar. */
+    poner (titulo, posicion = 0) { s.sonando = canciones.find(c => c.name === titulo); s.player = { suena: true, posicion, desde: reloj() } },
+    pausar () { s.player = { suena: false, posicion: s.progreso(), desde: null } },
+    progreso: () => (s.player.desde === null ? s.player.posicion : s.player.posicion + reloj() - s.player.desde),
     /** (método, ruta) → { status, json } para forzar un fallo, o null. */
     fallo: null,
     escrituras: () => s.registro.filter(r => !r.startsWith('GET')),
@@ -72,7 +80,23 @@ export function crearSpotify ({ usuario = 'yo', nombre = 'Prueba', producto = 'p
     }
     if (camino === '/me/top/tracks') return { status: 200, json: { items: s.top, next: null } }
     if (camino === '/me/player/currently-playing' || camino === '/me/player') {
-      return s.sonando ? { status: 200, json: { is_playing: true, progress_ms: 60000, item: s.sonando, device: { id: 'd', name: 'Móvil' } } } : { status: 204, json: null }
+      const p = s.progreso()
+      return s.sonando
+        ? { status: 200, json: { is_playing: s.player.suena && p < s.duracion, progress_ms: Math.min(p, s.duracion), item: { ...s.sonando, duration_ms: s.duracion }, device: { id: 'd', name: 'Móvil' } } }
+        : { status: 204, json: null }
+    }
+    if (/^\/me\/player\/(play|pause|seek)$/.test(camino)) {
+      if (metodo !== 'PUT') return malo(405, 'Method not allowed')
+      if (producto !== 'premium') return malo(403, 'Player command failed: Premium required', 'PREMIUM_REQUIRED')
+      if (!s.dispositivo) return malo(404, 'Player command failed: No active device found', 'NO_ACTIVE_DEVICE')
+      if (camino.endsWith('play')) {
+        const pista = canciones.find(c => c.uri === datos?.uris?.[0])
+        if (!pista) return malo(400, 'Invalid track uri')
+        s.sonando = pista
+        s.player = { suena: true, posicion: datos.position_ms || 0, desde: reloj() }
+      } else if (camino.endsWith('pause')) s.pausar()
+      else s.player = { suena: s.player.suena, posicion: Number(q.get('position_ms')), desde: s.player.suena ? reloj() : null }
+      return { status: 204, json: null }
     }
     if (camino === '/me/player/recently-played') return { status: 200, json: { items: s.recientes.map(track => ({ track, played_at: new Date().toISOString() })) } }
     if (camino === '/me/player/queue') {

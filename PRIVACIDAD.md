@@ -40,8 +40,8 @@ de reproducción (leer y controlar) y tus artistas y canciones más escuchados. 
 se pide tu correo electrónico.
 
 Con esos permisos, y solo cuando tú lo pides o lo dejas programado, la app marca
-o quita canciones de «Tus me gusta», las pone en cola y crea o actualiza
-playlists en tu cuenta. Al pegar tu Client ID se comprueba con
+o quita canciones de «Tus me gusta», las pone en cola, las reproduce o pausa si
+eliges escuchar a la vez que un amigo, y crea o actualiza playlists en tu cuenta. Al pegar tu Client ID se comprueba con
 `accounts.spotify.com` que existe.
 
 ### Historial importado de Spotify (opcional)
@@ -63,7 +63,13 @@ Si creas un grupo o te unes a uno, compartes con sus miembros:
 - las canciones que recomiendas a otro miembro, con su nota. La app solo se las
   enseña al destinatario, pero las reciben los teléfonos de todo el grupo. Se
   retiran a los 60 días;
-- si el grupo tiene playlist, sus ajustes y el enlace.
+- si el grupo tiene playlist, sus ajustes y el enlace;
+- **solo si activas «Compartir lo que escucho»** (viene apagado), la canción que
+  suena en tu Spotify en ese momento, por dónde va y, si estás escuchando a la vez
+  que otro miembro, con quién. Se ve mientras suena, también con la app cerrada. No
+  se guarda en el registro del grupo: son mensajes sueltos que piden al relé
+  borrarse unos 15 minutos después de acabar la canción. Al apagarlo se deja de
+  enviar al momento.
 
 La playlist del grupo se crea en la cuenta de Spotify de un miembro, que tiene que
 aceptarlo, y es **pública**: cualquiera con el enlace puede ver sus canciones, el

@@ -175,6 +175,16 @@ export async function ponerEnCola (spotify, uri) {
   await spotify.api(`/me/player/queue?uri=${encodeURIComponent(uri)}`, { method: 'POST' })
 }
 
+/** Pone a sonar una canción ya, desde `posicion` (ms). */
+export async function reproducir (spotify, uri, posicion = 0) {
+  await spotify.api('/me/player/play', { method: 'PUT', body: JSON.stringify({ uris: [uri], position_ms: Math.max(0, Math.round(posicion)) }) })
+}
+
+// Con cuerpo aunque no haga falta: sin él, la petición nativa no manda
+// Content-Length y Spotify la rechaza.
+export const pausar = spotify => spotify.api('/me/player/pause', { method: 'PUT', body: '{}' })
+export const irA = (spotify, posicion) => spotify.api(`/me/player/seek?position_ms=${Math.max(0, Math.round(posicion))}`, { method: 'PUT', body: '{}' })
+
 export async function crearPlaylist (spotify, { nombre, descripcion = '', publica = false }) {
   const p = await spotify.api('/me/playlists', {
     method: 'POST',

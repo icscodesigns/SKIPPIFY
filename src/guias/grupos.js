@@ -59,7 +59,8 @@ export const guiaGrupos = crearGuia({
       puntos: [
         { icono: 'ajuste:copia', titulo: 'Cuánto os parecéis', detalle: 'En cada miembro ves qué parte de su escucha coincide con la tuya, artista a artista.' },
         { icono: 'ajuste:cuenta', titulo: 'Cara a cara', detalle: 'Toca el porcentaje para compararos: tiempo, canciones y qué puede descubrir cada uno.' },
-        { icono: 'macro:playlist', titulo: 'Playlist del grupo', detalle: 'Junta el top de cada miembro y se renueva cada lunes. La activa el administrador.' }
+        { icono: 'macro:playlist', titulo: 'Playlist del grupo', detalle: 'Junta el top de cada miembro y se renueva cada lunes. La activa el administrador.' },
+        { icono: 'ajuste:antena', titulo: 'En directo', detalle: 'Mira qué suena ahora en el grupo, ponlo en tu cola o escúchalo a la vez. Sólo se ve a quien lo comparte.' }
       ]
     },
     {

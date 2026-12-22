@@ -71,6 +71,7 @@ final class DuplicateSkipEngine {
 
     private static final String PREFS_NAME = "skippify-native-features";
     private static final String PREF_SKIP_DUPLICATES = "skipDuplicates";
+    private static final String PREF_SIN_SALTOS_HASTA = "sinSaltosHasta";
     private static final String PREF_SKIP_INTERVAL = "skipDuplicatesInterval";
     private static final String PREF_LISTENING_MODE = "listeningMode";
     // «Registro de funcionalidad»: medición de fundido (experimental) y compartir el registro.
@@ -443,7 +444,7 @@ final class DuplicateSkipEngine {
                 // escucha, ni toca el freno de cadena.
                 mSessionDecided = true;
                 reason = "voz_dj";
-            } else if (!isSkipEnabled(ctx)) {
+            } else if (!saltosActivos(ctx)) {
                 reason = "funcion_desactivada";
             } else if (!obs.isPlaying) {
                 reason = "pausado";
@@ -951,7 +952,7 @@ final class DuplicateSkipEngine {
         // rebobinarse), y sin posición fiable tampoco se salta, así que
         // silenciar sería puro perjuicio.
         if (!obs.isPlaying) return;
-        if (!isSkipEnabled(ctx) || !devPremute(ctx)) return;
+        if (!saltosActivos(ctx) || !devPremute(ctx)) return;
         if (obs.positionMs < 0L || obs.positionMs > ventanaDecisionMs(ctx, obs.epochMs)) return;
         // Con el freno de cadenas echado la canción se va a quedar: no se silencia.
         if (mFreno.frenado(obs.uptimeMs)) return;
@@ -977,7 +978,7 @@ final class DuplicateSkipEngine {
      * devolver el sonido.
      */
     private boolean rehomePremute(Context ctx, long generation, Observation obs, boolean doSkip) {
-        if (!obs.isPlaying || !isSkipEnabled(ctx) || !devPremute(ctx)) return false;
+        if (!obs.isPlaying || !saltosActivos(ctx) || !devPremute(ctx)) return false;
 
         long elapsedMs;
         synchronized (mSessionLock) {
@@ -2012,6 +2013,24 @@ final class DuplicateSkipEngine {
     private static boolean isSkipEnabled(@Nullable Context ctx) {
         SharedPreferences sp = prefs(ctx);
         return sp == null || sp.getBoolean(PREF_SKIP_DUPLICATES, true);
+    }
+
+    /**
+     * Escuchando a la vez que un amigo mandan sus canciones, se repitan o no. JS
+     * renueva el plazo mientras dura: si algo falla, los saltos vuelven solos.
+     */
+    static void sinSaltosHasta(@Nullable Context ctx, long hastaMs) {
+        SharedPreferences sp = prefs(ctx);
+        if (sp != null) sp.edit().putLong(PREF_SIN_SALTOS_HASTA, hastaMs).apply();
+    }
+
+    private static boolean saltosActivos(@Nullable Context ctx) {
+        SharedPreferences sp = prefs(ctx);
+        if (sp != null) {
+            long falta = sp.getLong(PREF_SIN_SALTOS_HASTA, 0L) - System.currentTimeMillis();
+            if (falta > 0L && falta < 10L * 60L * 1000L) return false;
+        }
+        return isSkipEnabled(ctx);
     }
 
     private static String skipInterval(@Nullable Context ctx) {

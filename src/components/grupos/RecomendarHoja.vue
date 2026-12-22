@@ -1,13 +1,13 @@
 <template>
   <HojaInferior :abierta="abierta" titulo="Recomendar una canción" @cerrar="$emit('cerrar')">
     <form class="space-y-4" data-recomendar-hoja @submit.prevent="enviar">
-      <fieldset>
+      <fieldset class="min-w-0">
         <legend class="text-xs font-bold text-slate-200">¿Para quién?</legend>
         <div class="mt-2 flex flex-wrap gap-1.5">
           <button v-for="m in otros" :key="m.id" type="button" class="sk-btn sk-btn-sm max-w-full" :class="para === m.id ? 'sk-btn-primary' : 'sk-btn-ghost'" :aria-pressed="para === m.id" :data-para="m.id" @click="para = m.id"><span class="truncate">{{ m.nombre }}</span></button>
         </div>
       </fieldset>
-      <fieldset>
+      <fieldset class="min-w-0">
         <legend class="text-xs font-bold text-slate-200">¿Cuál?</legend>
         <p v-if="!temas.length" class="mt-2 text-xs text-slate-400">Escucha alguna canción y aparecerá aquí.</p>
         <div class="mt-2 space-y-1.5">

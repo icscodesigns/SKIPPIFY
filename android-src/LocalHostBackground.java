@@ -84,6 +84,8 @@ public final class LocalHostBackground {
     static final long ARRANQUE_MS = 3000L;
     /** Si el WebView no confirma que paró, se cierra igualmente. */
     static final long PARADA_MAX_MS = 8000L;
+    /** Lo que se espera tras un cambio de canción antes de compartirlo. */
+    static final long AHORA_REPOSO_MS = 4000L;
     static final long MIN_PERIODO_MS = 5000L;
     static final long MAX_PERIODO_MS = 15L * 60L * 1000L;
 
@@ -132,6 +134,12 @@ public final class LocalHostBackground {
         @Override public void run() { terminarParada(); }
     };
     /** Sincronización provocada por una escucha acabada (tras juntar las seguidas). */
+    /** Ha cambiado lo que suena: JS decide si lo comparte. */
+    private static final Runnable AHORA = new Runnable() {
+        @Override public void run() {
+            if (corriendo && !parando && paginaLista) evaluar("window.__lhAhora&&window.__lhAhora()");
+        }
+    };
     private static final Runnable TICK_ESCUCHA = new Runnable() {
         @Override public void run() {
             tickEscuchaPendiente = false;
@@ -254,6 +262,25 @@ public final class LocalHostBackground {
         });
     }
 
+    /**
+     * El listener ha visto otra canción, una pausa o una parada. Con la app
+     * cerrada se avisa a JS cuando se asienta (las que se pasan de largo no
+     * cuentan), que lo comparte con los grupos sólo si se ha permitido.
+     */
+    public static void alSonar() {
+        H.post(new Runnable() {
+            @Override public void run() {
+                H.removeCallbacks(AHORA);
+                if (corriendo) H.postDelayed(AHORA, AHORA_REPOSO_MS);
+            }
+        });
+    }
+
+    /** Lo que suena según la notificación, en JSON, o "" si nada. */
+    static String ahora() {
+        return SpotifyNotificationListener.ahoraJson();
+    }
+
     /** Sincroniza ya (si hay grupos y la app no está a la vista): lo usa el aviso del domingo. */
     public static void sincronizarYa(final Context ctx) {
         final Context a = ctx.getApplicationContext();
@@ -271,7 +298,7 @@ public final class LocalHostBackground {
     private static void forzarTick() {
         if (app == null || principalActiva) return;
         if (!corriendo) arrancar();
-        else if (!parando && paginaLista) evaluar("window.__lhTick&&window.__lhTick()");
+        else if (!parando && paginaLista) evaluar("window.__lhTick&&window.__lhTick(true)");
     }
 
     // ── Latido de seguridad (alarma que despierta el móvil) ───────────────────
@@ -562,6 +589,16 @@ public final class LocalHostBackground {
                     responderSpotify(id, estado, texto);
                 }
             });
+        }
+
+        /** La canción que suena en este móvil y por dónde va. */
+        @JavascriptInterface public String ahora() {
+            return LocalHostBackground.ahora();
+        }
+
+        /** Escuchando a la vez que un amigo: el motor no salta repetidas hasta entonces (0, vuelve a saltar). */
+        @JavascriptInterface public void sinSaltos(double hasta) {
+            DuplicateSkipEngine.sinSaltosHasta(app, (long) hasta);
         }
 
         @JavascriptInterface public void stopped() {
