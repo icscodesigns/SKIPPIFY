@@ -58,7 +58,8 @@ export const guiaGrupos = crearGuia({
       escenaProps: { paso: 'comun' },
       puntos: [
         { icono: 'ajuste:copia', titulo: 'Cuánto os parecéis', detalle: 'En cada miembro ves qué parte de su escucha coincide con la tuya, artista a artista.' },
-        { icono: 'ajuste:cuenta', titulo: 'Sólo contigo', detalle: 'El porcentaje siempre es entre tú y esa persona. 100 % es oír lo mismo en la misma proporción.' }
+        { icono: 'ajuste:cuenta', titulo: 'Cara a cara', detalle: 'Toca el porcentaje para compararos: tiempo, canciones y qué puede descubrir cada uno.' },
+        { icono: 'macro:playlist', titulo: 'Playlist del grupo', detalle: 'Junta el top de cada miembro y se renueva cada lunes. La activa el administrador.' }
       ]
     },
     {

@@ -51,8 +51,11 @@ async function main () {
   console.log('\nContenido centrado')
   // El eje es uno solo: el rótulo, el disco con el texto y la fila de fichas.
   check('el rótulo va centrado',
-    /<div class="flex items-center justify-center gap-2"/.test(sonando),
+    /<div class="(px-10 )?flex items-center justify-center gap-2"/.test(sonando),
     'la fila del punto de estado y «Reproducción actual» sigue alineada a la izquierda')
+  check('el corazón está en la esquina, fuera del eje, y bloqueado sin cuenta',
+    /data-corazon/.test(sonando) && /data-bloqueado/.test(sonando),
+    'falta el botón de Me gusta o no se ve bloqueado')
   check('el disco y el texto van centrados y con el texto al medio',
     /items-center gap-4 text-center[^"]*sm:justify-center/.test(sonando),
     'el bloque disco + texto no está centrado')

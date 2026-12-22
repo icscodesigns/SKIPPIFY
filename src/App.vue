@@ -169,6 +169,8 @@
       </main>
 
       <UpdateBanner />
+      <AvisoFlotante />
+      <TutorialSpotify />
 
       <AppTour :suppressed="accesoBloqueado" />
     </div>
@@ -181,6 +183,9 @@ import { useRouter, useRoute } from 'vue-router'
 import AppSidebar from '@/components/AppSidebar.vue'
 import AppTour from '@/components/AppTour.vue'
 import UpdateBanner from '@/components/UpdateBanner.vue'
+import AvisoFlotante from '@/components/AvisoFlotante.vue'
+import TutorialSpotify from '@/components/TutorialSpotify.vue'
+import { ejecutarSemanales } from '@/composables/useMacrosSemanales'
 import BrandMark from '@/components/BrandMark.vue'
 import NotifAccessGate from '@/components/NotifAccessGate.vue'
 import { useNotifListener } from '@/composables/useNotifListener'
@@ -325,6 +330,7 @@ onMounted(async () => {
     update.initialize()
     // Grupos «sin servidor» (LocalHost): sincroniza y publica escuchas. Sin grupos no hace nada.
     localLeague.startWatch()
+    programarSemanales()
   }, Math.max(0, SPLASH_MS + 250 - (Date.now() - arranque)))
 
   // Primera vez: el tour se abre solo tras el splash. Si el acceso a
@@ -355,11 +361,19 @@ watch(() => route.path, () => {
   scrolled.value = false
 })
 
+/** Macros semanales: con un margen, para que los grupos hayan sincronizado antes. */
+let semanalesTimer = null
+function programarSemanales () {
+  clearTimeout(semanalesTimer)
+  semanalesTimer = setTimeout(() => { void ejecutarSemanales() }, 20_000)
+}
+
 function onVisibleAgain () {
   if (document.visibilityState !== 'visible') return
   notif.drainBackground()
   notif.refreshSystemPermissions()
   void localLeague.syncAll()
+  programarSemanales()
   syncNativeHistoryFromEvents(eventStore.state.events).catch(() => {})
 }
 
@@ -371,6 +385,7 @@ onBeforeUnmount(() => {
   if (drainTimer) clearInterval(drainTimer)
   if (splashTimer) clearTimeout(splashTimer)
   if (tourTimer) clearTimeout(tourTimer)
+  clearTimeout(semanalesTimer)
   if (diferidoTimer) clearTimeout(diferidoTimer)
   stopNavWatch()
 })

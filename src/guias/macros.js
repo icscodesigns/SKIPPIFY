@@ -30,7 +30,7 @@ export const guiaMacros = crearGuia({
       escena: EscenaMacros,
       escenaProps: { paso: 'manual' },
       puntos: [
-        { icono: 'macro:novedades', titulo: 'Una sugerencia', detalle: 'Es una macro de ejemplo que puedes crear tú. Aún no la tienes configurada.', tono: 'violet' },
+        { icono: 'macro:novedades', titulo: 'Una sugerencia', detalle: 'Aún no la tienes configurada. Está en «Macros listas para usar» como «Botón de favoritos».', tono: 'violet' },
         { icono: 'macro:manual', titulo: 'Tú decides cuándo', detalle: 'Actúa sobre la canción que suena, sólo cuando tú lo pides.' },
         { icono: 'ajuste:play', titulo: 'Nunca se lanza sola', detalle: 'Se ejecuta con «Ejecutar» o con el botón de los auriculares.' },
         { icono: 'ajuste:ojo', titulo: 'Pruébala antes', detalle: 'La vista previa te dice qué haría, sin tocar nada.', tono: 'sky' }

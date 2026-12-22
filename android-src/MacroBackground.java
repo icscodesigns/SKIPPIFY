@@ -96,6 +96,16 @@ public final class MacroBackground {
                 new SpotifyBackend.UrlRawHttp(), PARSER);
     }
 
+    /** ¿Hay una sesión de Spotify guardada? */
+    static boolean haySesion(Context ctx) {
+        return sesion(ctx).haySesion();
+    }
+
+    /** Trabajo de red en el mismo hilo que las macros: nunca dos a la vez con el token. */
+    static void enCola(Runnable r) {
+        POOL.execute(r);
+    }
+
     static MacroRunner.Http http(Context ctx) {
         return new SpotifyBackend.AuthedHttp(new SpotifyBackend.UrlRawHttp(), sesion(ctx));
     }

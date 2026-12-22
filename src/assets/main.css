@@ -203,6 +203,12 @@
     @apply px-3.5 py-1.5 text-xs;
   }
 
+  /* Función que necesita la cuenta de Spotify, sin vincular: apagada pero
+     pulsable (lleva a vincularla). El candado lo pone cada componente. */
+  .sk-bloqueado {
+    @apply bg-white/[0.05] text-slate-400 opacity-70 grayscale transition-opacity hover:opacity-100;
+  }
+
   /* ── Formularios ──────────────────────────────────────────────────────────*/
   .sk-input {
     @apply w-full rounded-md border border-transparent bg-ink-500 px-3.5 py-2.5 text-sm text-white

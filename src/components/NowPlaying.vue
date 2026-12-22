@@ -5,13 +5,16 @@
   <section class="sk-card sk-card-lit relative overflow-hidden">
     <div class="pointer-events-none absolute inset-0" :class="tone.wash" />
 
+    <!-- Me gusta: en la esquina, para no mover el eje centrado del cartel. -->
+    <BotonCorazon v-if="hayCancion" class="!absolute right-3 top-3 z-10 !h-12 !w-12" destacado :track="state.track" :artist="state.artist || ''" />
+
     <div class="relative p-5 sm:p-6">
-      <div class="flex items-center justify-center gap-2">
-        <span class="relative flex h-2 w-2" role="img" :aria-label="tone.label">
+      <div class="flex items-center justify-center gap-2" :class="hayCancion ? 'px-10' : ''">
+        <span class="relative flex h-2 w-2 shrink-0" role="img" :aria-label="tone.label">
           <span v-if="isPlaying" class="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" :class="tone.dot" />
           <span class="relative inline-flex h-2 w-2 rounded-full" :class="tone.dot" />
         </span>
-        <p class="sk-eyebrow truncate">Reproducción actual</p>
+        <p class="sk-eyebrow min-w-0 text-center max-[379px]:!text-[10px] max-[379px]:!tracking-normal">Reproducción actual</p>
       </div>
 
       <!-- En móvil el disco y el texto van en columna: a 320 px de ancho, uno al
@@ -89,6 +92,8 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import BotonCorazon from '@/components/BotonCorazon.vue'
+import { useCorazon } from '@/composables/useCorazon'
 
 const props = defineProps({
   state: {
@@ -108,6 +113,21 @@ const WAVE_DELAYS = [0.22, 0.11, 0, 0.11, 0.22]
 const RING_LENGTH = 2 * Math.PI * 34
 const nowTick = ref(Date.now())
 let tickTimer = null
+
+const { conectada, comprobar } = useCorazon()
+const hayCancion = computed(() => props.state.mode !== 'stopped' && !!props.state.track)
+let consulta = null
+
+// Al cambiar de canción se pregunta a Spotify si ya está guardada, con un margen
+// para no consultar las que se pasan de largo.
+function consultarCorazon () {
+  clearTimeout(consulta)
+  if (!hayCancion.value || !conectada.value) return
+  const tema = { track: props.state.track, artist: props.state.artist || '' }
+  consulta = setTimeout(() => {
+    if (document.visibilityState === 'visible') void comprobar(tema)
+  }, 900)
+}
 
 const isPlaying = computed(() => props.state.mode === 'playing')
 
@@ -206,15 +226,20 @@ function syncTicker () {
 }
 
 watch(() => props.state?.mode, syncTicker)
+watch(() => [hayCancion.value, props.state.track, props.state.artist, conectada.value], consultarCorazon)
 
 onMounted(() => {
   syncTicker()
+  consultarCorazon()
   document.addEventListener('visibilitychange', syncTicker)
+  document.addEventListener('visibilitychange', consultarCorazon)
 })
 
 onBeforeUnmount(() => {
   stopTicker()
+  clearTimeout(consulta)
   document.removeEventListener('visibilitychange', syncTicker)
+  document.removeEventListener('visibilitychange', consultarCorazon)
 })
 </script>
 

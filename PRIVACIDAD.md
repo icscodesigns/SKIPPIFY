@@ -1,6 +1,6 @@
 # Política de privacidad de Skippify
 
-Última actualización: 12 de noviembre de 2026
+Última actualización: 22 de diciembre de 2026
 
 Skippify es una app para Android que mejora la escucha en Spotify: salta
 canciones repetidas, ejecuta macros y te enseña estadísticas de lo que escuchas.
@@ -39,6 +39,19 @@ Permisos que se piden: perfil básico, playlists (leer y modificar), biblioteca
 de reproducción (leer y controlar) y tus artistas y canciones más escuchados. No
 se pide tu correo electrónico.
 
+Con esos permisos, y solo cuando tú lo pides o lo dejas programado, la app marca
+o quita canciones de «Tus me gusta», las pone en cola y crea o actualiza
+playlists en tu cuenta. Al pegar tu Client ID se comprueba con
+`accounts.spotify.com` que existe.
+
+### Historial importado de Spotify (opcional)
+
+Puedes importar el archivo de historial que Spotify te envía si se lo pides. Se
+lee **en tu teléfono y no sale de él**: ni a los grupos ni a la copia de
+seguridad. De cada escucha se guardan solo la canción, el artista, su
+identificador, la hora y cuánto sonó; el resto del archivo (dirección IP, país,
+dispositivo) se descarta. Puedes borrarlo desde los ajustes de la app.
+
 ### Grupos (opcional)
 
 Si creas un grupo o te unes a uno, compartes con sus miembros:
@@ -46,7 +59,16 @@ Si creas un grupo o te unes a uno, compartes con sus miembros:
 - el nombre que elijas para el grupo;
 - tus escuchas (canción, artista y hora) y la puntuación semanal derivada de ellas;
 - tu presencia (si la app está activa) y, si los activas, tu registro de
-  funcionalidad y las macros que decidas compartir.
+  funcionalidad y las macros que decidas compartir;
+- las canciones que recomiendas a otro miembro, con su nota. La app solo se las
+  enseña al destinatario, pero las reciben los teléfonos de todo el grupo. Se
+  retiran a los 60 días;
+- si el grupo tiene playlist, sus ajustes y el enlace.
+
+La playlist del grupo se crea en la cuenta de Spotify de un miembro, que tiene que
+aceptarlo, y es **pública**: cualquiera con el enlace puede ver sus canciones, el
+nombre del grupo y el perfil de quien la mantiene. No indica quién escucha cada
+canción.
 
 Estos datos se **firman y cifran en tu teléfono** antes de salir, con una clave
 que solo tienen los miembros del grupo. Se transmiten a través de relés públicos

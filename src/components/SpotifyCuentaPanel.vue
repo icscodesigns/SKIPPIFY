@@ -1,5 +1,5 @@
 <template>
-  <section class="sk-card overflow-hidden" data-cuenta-api>
+  <section ref="panel" class="sk-card scroll-mt-20 overflow-hidden" data-cuenta-api>
     <!-- Cabecera. Sin vincular: icono de desconexión + «Vincula tu Spotify».
          Vinculada: foto de perfil, nombre, correo y el icono de desvincular
          (botón hermano del que despliega: uno dentro del otro no es HTML válido).
@@ -67,70 +67,17 @@
     >
       <div class="min-h-0 overflow-hidden">
         <div class="space-y-2 border-t border-white/[0.07] p-4">
-          <!-- Sin vincular: todas las instrucciones, una tarjeta por paso. -->
+          <!-- Sin vincular: para qué sirve y el tutorial que acompaña a hacerlo. -->
           <template v-if="!conectada">
-            <OpcionFila plana compacta color-tesela tono="brand" titulo="Para qué sirve" detalle="Anota lo que escuchas en cualquier dispositivo, sin depender de las notificaciones.">
-              <template #icono><span class="text-base font-extrabold leading-none" aria-hidden="true">0</span></template>
+            <OpcionFila plana compacta color-tesela tono="brand" titulo="Qué se desbloquea" detalle="Me gusta, playlists, cola, macros y el registro de lo que escuchas en cualquier dispositivo.">
+              <template #icono><MacroIcon name="megusta" class="h-6 w-6" /></template>
             </OpcionFila>
-
-            <OpcionFila plana compacta color-tesela tono="amber" titulo="Requisitos" detalle="Requiere Spotify Premium.">
-              <template #icono><span class="text-base font-extrabold leading-none" aria-hidden="true">1</span></template>
-            </OpcionFila>
-
-            <OpcionFila plana compacta color-tesela tono="sky" titulo="Entra en Spotify for Developers" detalle="Inicia sesión con tu cuenta de Spotify. Si es la primera vez que entras, acepta los términos y condiciones.">
-              <template #icono><span class="text-base font-extrabold leading-none" aria-hidden="true">2</span></template>
-            </OpcionFila>
-            <button type="button" class="w-full sk-btn sk-btn-ghost" data-cuenta-abrir-dashboard @click="abrirDashboard">
-              Abrir Spotify for Developers
+            <button type="button" class="w-full sk-btn sk-btn-primary" data-cuenta-tutorial @click="tutorial.abrir()">
+              {{ tutorial.state.paso ? `Seguir en el paso ${tutorial.state.paso + 1}` : 'Vincular paso a paso' }}
             </button>
-
-            <OpcionFila plana compacta color-tesela tono="sky" titulo="Crea una aplicación" detalle="En «Dashboard» pulsa «Create app».">
-              <template #icono><span class="text-base font-extrabold leading-none" aria-hidden="true">3</span></template>
-            </OpcionFila>
-            <p class="px-1 text-[11px] leading-relaxed text-slate-500 [overflow-wrap:anywhere]">¿No aparece el botón en el móvil? Activa la versión para ordenador en el menú del navegador.</p>
-
-            <OpcionFila plana compacta color-tesela tono="sky" titulo="Nombre y descripción" detalle="En «App name» escribe Skippify y, en «App description», Registro personal de mis escuchas.">
-              <template #icono><span class="text-base font-extrabold leading-none" aria-hidden="true">4</span></template>
-            </OpcionFila>
-
-            <OpcionFila plana compacta color-tesela tono="sky" titulo="URI de redirección" detalle="En «Redirect URIs» pega esta dirección, exactamente igual, y pulsa «Add» (Añadir).">
-              <template #icono><span class="text-base font-extrabold leading-none" aria-hidden="true">5</span></template>
-            </OpcionFila>
-            <div class="flex flex-wrap items-center gap-2">
-              <code class="min-w-0 flex-1 basis-40 break-all rounded-lg bg-black/30 px-2.5 py-2 font-mono text-[11px] text-brand-400">{{ redirectUri() }}</code>
-              <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm shrink-0" @click="copiarRedirect">
-                {{ redirectCopiada ? '¡Copiada!' : 'Copiar URI' }}
-              </button>
-            </div>
-
-            <OpcionFila plana compacta color-tesela tono="sky" titulo="API y guardado" detalle="Marca «Web API», acepta los términos y pulsa «Save» (Guardar).">
-              <template #icono><span class="text-base font-extrabold leading-none" aria-hidden="true">6</span></template>
-            </OpcionFila>
-            <p class="px-1 text-[11px] leading-relaxed text-slate-500 [overflow-wrap:anywhere]">«Web API» está bajo «Which API/SDKs are you planning to use?».</p>
-
-            <OpcionFila plana compacta color-tesela tono="brand" titulo="Copia el Client ID" detalle="En «Basic Information» de tu aplicación de Spotify copia el Client ID y pégalo aquí.">
-              <template #icono><span class="text-base font-extrabold leading-none" aria-hidden="true">7</span></template>
-            </OpcionFila>
-            <input
-              v-model="clientIdInput"
-              type="text"
-              placeholder="Client ID (32 caracteres)"
-              aria-label="Client ID de Spotify"
-              class="w-full sk-input px-3 py-2.5 font-mono text-xs text-slate-200 placeholder:text-slate-600"
-            >
-
-            <OpcionFila plana compacta color-tesela tono="brand" titulo="Conecta y acepta" detalle="Pulsa «Conectar con Spotify» y, en la pantalla de Spotify, pulsa «Aceptar».">
-              <template #icono><span class="text-base font-extrabold leading-none" aria-hidden="true">8</span></template>
-            </OpcionFila>
-            <button
-              type="button"
-              class="w-full sk-btn sk-btn-primary disabled:opacity-50"
-              :disabled="!clientIdInput.trim() || state.connecting"
-              @click="conectar"
-            >{{ state.connecting ? 'Esperando a Spotify…' : 'Conectar con Spotify' }}</button>
-            <p v-if="state.error" class="rounded-md bg-rose-500/[0.16] px-3 py-2 text-[11px] text-rose-200">
-              {{ state.error }}
-            </p>
+            <button type="button" class="w-full sk-btn sk-btn-ghost" data-cuenta-tengo-id @click="tutorial.abrir('pegar')">Ya tengo mi Client ID</button>
+            <p class="px-1 text-[11px] leading-relaxed text-slate-500">Necesitas Spotify Premium y unos 5 minutos, una sola vez.</p>
+            <p v-if="state.error" class="rounded-md bg-rose-500/[0.16] px-3 py-2 text-[11px] text-rose-200">{{ state.error }}</p>
           </template>
 
           <!-- Vinculada: el conmutador y la invitación a crear macros. -->
@@ -187,21 +134,22 @@
  * Panel compacto de Inicio para registrar escuchas con la API de Spotify.
  *
  * Componente autónomo y reutilizable (no depende de la vista que lo aloja).
- * Sin sesión se titula «Vincula tu Spotify» y, desplegado, da el paso a paso
- * completo: para qué sirve, requisitos (Premium), crear la aplicación,
- * qué rellenar y copiar el Client ID. Con sesión, plegado muestra foto, nombre,
+ * Sin sesión se titula «Vincula tu Spotify» y, desplegado, abre el tutorial que
+ * acompaña a hacerlo (TutorialSpotify.vue). Con sesión, plegado muestra foto, nombre,
  * correo y el icono de desvincular; desplegado, el conmutador de la lectura por
  * API y una invitación a crear macros.
  *
  * Al iniciar sesión desde aquí la lectura se activa sola: es para lo que se
  * conecta la cuenta en este panel, y el interruptor sigue a mano.
  */
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useSpotify } from '@/composables/useSpotify'
 import AjusteIcon from '@/components/AjusteIcon.vue'
 import MacroIcon from '@/components/MacroIcon.vue'
 import OpcionFila from '@/components/OpcionFila.vue'
 import { useRouter } from 'vue-router'
+import { useAccionesSpotify } from '@/composables/useAccionesSpotify'
+import { useTutorialSpotify } from '@/composables/useTutorialSpotify'
 
 /**
  * `ocultarInvitacionMacros`: quita la tarjeta «Crea macros» (que lleva a
@@ -213,16 +161,14 @@ defineProps({
 })
 
 const spotify = useSpotify()
-const { state, connected, clientId, setClientId, redirectUri, connect, disconnect, consumeRedirect, cancelConnecting, loadProfile } = spotify
+const { state, connected, disconnect, consumeRedirect, cancelConnecting, loadProfile } = spotify
+const tutorial = useTutorialSpotify()
 
 const isNative = !!window.Capacitor?.isNativePlatform?.()
 const estado = ref({})
-const clientIdInput = ref(clientId.value)
-const redirectCopiada = ref(false)
 const confirmando = ref(false)
 const router = useRouter()
 let redirectHandle = null
-let copiadaTimer = null
 let refrescoTimer = null
 let cargandoPerfil = false
 
@@ -295,25 +241,6 @@ async function alternar () {
   } catch { /* ignored */ }
 }
 
-async function conectar () {
-  setClientId(clientIdInput.value)
-  await connect()
-}
-
-const URL_DASHBOARD = 'https://developer.spotify.com/dashboard'
-
-/** Abre el panel de desarrolladores de Spotify (navegador del sistema en la app nativa). */
-async function abrirDashboard () {
-  const NL = plugin()
-  try {
-    if (isNative && NL?.openExternalUrl) {
-      const r = await NL.openExternalUrl({ url: URL_DASHBOARD })
-      if (r?.opened) return
-    }
-  } catch { /* se prueba con window.open */ }
-  window.open(URL_DASHBOARD, '_blank', 'noopener')
-}
-
 function irAMacros () {
   router?.push('/macros')
 }
@@ -328,15 +255,6 @@ async function desconectar () {
   await refrescar()
 }
 
-async function copiarRedirect () {
-  try {
-    await navigator.clipboard.writeText(redirectUri())
-    redirectCopiada.value = true
-    clearTimeout(copiadaTimer)
-    copiadaTimer = setTimeout(() => { redirectCopiada.value = false }, 2000)
-  } catch { /* la Clipboard API no existe fuera de contextos seguros */ }
-}
-
 /** Vuelta de Spotify: se guarda la sesión, se carga el perfil y se activa la lectura. */
 async function alVolver (url) {
   const ok = await consumeRedirect(url)
@@ -347,6 +265,7 @@ async function alVolver (url) {
       if (NL?.setApiListening) estado.value = (await NL.setApiListening({ enabled: true })) || {}
     } catch { /* ignored */ }
     abierto.value = false
+    tutorial.alVincular()
     refrescarLuego()
   }
   await refrescar()
@@ -376,6 +295,11 @@ onMounted(async () => {
     redirectHandle = await NL.addListener('spotifyAuthRedirect', payload => alVolver(payload?.url))
   }
   if (isNative) await mirarRedireccionPendiente()
+  else if (/[?&](code|error)=/.test(window.location.search || '')) {
+    await alVolver(window.location.href)
+    // Limpiar la barra evita reprocesar el mismo `code` al recargar.
+    window.history.replaceState({}, '', window.location.pathname + window.location.hash)
+  }
   document.addEventListener('visibilitychange', alCambiarVisibilidad)
   // El servicio pudo refrescar el token con la app cerrada: el bueno es el suyo.
   try { await spotify.adoptarSesionNativa?.() } catch { /* ignored */ }
@@ -386,11 +310,24 @@ onMounted(async () => {
   }
 })
 
+// Algo bloqueado ha pedido la cuenta (también desde otra pestaña, antes de montarse
+// este panel): se despliega y se lleva a la vista.
+const panel = ref(null)
+const { peticionCuenta } = useAccionesSpotify()
+async function atenderPeticion () {
+  if (!peticionCuenta.value) return
+  peticionCuenta.value = 0
+  if (!conectada.value) abierto.value = true
+  await nextTick()
+  panel.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+watch(peticionCuenta, atenderPeticion)
+onMounted(atenderPeticion)
+
 watch(abierto, v => { if (v) asegurarPerfil() })
 
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', alCambiarVisibilidad)
-  clearTimeout(copiadaTimer)
   clearTimeout(refrescoTimer)
   try { redirectHandle?.remove?.() } catch { /* ignored */ }
 })

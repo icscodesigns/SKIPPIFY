@@ -18,6 +18,7 @@
     <!-- Sin cuenta vinculada no hay nada que montar: sólo una muestra de para
          qué sirve todo esto una vez conectada. -->
     <template v-if="!connected">
+      <MacrosPredefinidas @elegir="rellenar" />
       <!-- ── Demostración: qué se puede hacer una vez conectada ─────────────── -->
       <FeaturePanel
         title="Un ejemplo de macro"
@@ -51,12 +52,15 @@
     </template>
 
     <template v-else>
+      <MacrosPredefinidas @elegir="rellenar" />
+
       <!-- ══ 2 · Crear una macro ═════════════════════════════════════════════
            Un paso visible cada vez. Al cambiar de paso la vista se alinea con la
            parte superior de este panel. -->
       <div ref="panelCrear" class="scroll-mt-20">
         <FeaturePanel
-          title="Crear una macro"
+          ref="asistente"
+          :title="editandoId ? 'Editar la macro' : 'Crear una macro'"
           subtitle="De dónde salen las canciones, qué se hace con ellas y dónde acaban."
           icon-class="bg-violet-400/[0.18] text-violet-200"
         >
@@ -179,6 +183,7 @@
               <select
                 v-if="selectedSource?.needsPlaylist"
                 v-model="draft.source.playlistId"
+                data-elegir-origen
                 class="mt-2.5 w-full sk-input px-3 py-2.5 text-xs text-slate-200"
                 @change="syncSourcePlaylistName"
               >
@@ -332,9 +337,9 @@
             <button
               type="button"
               class="sk-btn sk-btn-ghost flex h-11 w-11 items-center justify-center justify-self-center !p-0 disabled:opacity-30"
-              :disabled="pasoIdx === 0"
-              aria-label="Empezar de cero"
-              title="Empezar de cero"
+              :disabled="pasoIdx === 0 && !editandoId"
+              :aria-label="editandoId ? 'Dejar de editar' : 'Empezar de cero'"
+              :title="editandoId ? 'Dejar de editar' : 'Empezar de cero'"
               @click="reiniciarBorrador"
             >
               <MacroIcon name="reiniciar" class="h-6 w-6" />
@@ -402,7 +407,8 @@
             Las macros marcadas «en segundo plano» las ejecuta el servicio con la app cerrada:
             las de la canción actual en cuanto cambia la canción, y las de lista en un repaso
             cada 15 minutos; las de «tras N escuchas» se evalúan con cada cambio de canción. Las de «Ejecución manual» sólo actúan cuando pulsas «Ejecutar» o el
-            botón de los auriculares. Todas recuerdan por dónde iban, así que nada se procesa dos
+            botón de los auriculares. Las que se renuevan cada lunes lo hacen la primera vez que
+            abres la app esa semana. Todas recuerdan por dónde iban, así que nada se procesa dos
             veces aunque pasen días entre ejecuciones.
           </p>
         </Transition>
@@ -500,11 +506,11 @@
                 v-if="!correEnSegundoPlano(macro) && !esManual(macro) && motivoSinSegundoPlano(macro)"
                 class="mb-2 text-[10px] leading-relaxed text-amber-300/80"
               >
-                Sólo a mano: {{ motivoSinSegundoPlano(macro) }}
+                {{ sourceMeta(macro.source?.type)?.semanal ? motivoSemanal(macro) : `Sólo a mano: ${motivoSinSegundoPlano(macro)}` }}
               </p>
 
-              <!-- Cuatro acciones como teselas: icono arriba, nombre debajo. -->
-              <div class="grid grid-cols-4 gap-2">
+              <!-- Acciones como teselas: icono arriba, nombre debajo. -->
+              <div class="grid grid-cols-3 gap-2 min-[420px]:grid-cols-5">
                 <button
                   type="button"
                   class="sk-option flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-[11px] font-semibold text-sky-100 disabled:opacity-40"
@@ -531,6 +537,15 @@
                 >
                   <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/[0.08]"><AjusteIcon name="registro" class="h-6 w-6" /></span>
                   {{ verHistorial[macro.id] ? 'Ocultar' : 'Historial' }}
+                </button>
+                <button
+                  type="button"
+                  class="sk-option flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-[11px] font-semibold text-violet-200"
+                  data-editar-macro
+                  @click="editar(macro)"
+                >
+                  <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-400/[0.2]"><GrupoIcono name="pencil" class="h-5 w-5" /></span>
+                  Editar
                 </button>
                 <button
                   type="button"
@@ -803,6 +818,9 @@ import FeaturePanel from '@/components/FeaturePanel.vue'
 import MacroIcon from '@/components/MacroIcon.vue'
 import GrupoIcono from '@/components/grupos/GrupoIcono.js'
 import SpotifyCuentaPanel from '@/components/SpotifyCuentaPanel.vue'
+import MacrosPredefinidas from '@/components/MacrosPredefinidas.vue'
+import { ejecutarSemanales } from '@/composables/useMacrosSemanales'
+import { useAviso } from '@/composables/useAviso'
 import MacrosDeTuGrupo from '@/components/MacrosDeTuGrupo.vue'
 import GuiaInteractiva from '@/components/GuiaInteractiva.vue'
 import { guiaMacros } from '@/guias'
@@ -824,9 +842,9 @@ import {
 } from '@/composables/useMacros'
 
 const spotify = useSpotify()
-const { state, connected, consumeRedirect, loadProfile, missingScopes, api, apiPaged } = spotify
+const { state, connected, loadProfile, missingScopes, api, apiPaged } = spotify
 const {
-  macros, createMacro, deleteMacro, toggleMacro, runMacro, runAllEnabled,
+  macros, createMacro, updateMacro, prepararMacro, deleteMacro, toggleMacro, runMacro, runAllEnabled,
   sincronizarConNativo, refrescarEstadoNativo, correEnSegundoPlano, motivoSinSegundoPlano,
   estadisticasNativas, historialPorDia,
   nativeState, vincularBoton, fijarSonidoBoton, probarBoton, vinculadaAlBoton
@@ -1049,12 +1067,42 @@ function retroceder () {
   pasoIdx.value = Math.max(pasoIdx.value - 1, 0)
 }
 
+/** Macro que se está editando en el asistente; '' si se crea una nueva. */
+const editandoId = ref('')
+const asistente = ref(null)
+
+/** Lleva un borrador (una predefinida o una macro guardada) al asistente y lo abre. */
+async function rellenar (borrador, id = '') {
+  reiniciarBorrador()
+  editandoId.value = id
+  draft.name = borrador.name || ''
+  draft.source = { ...draft.source, ...borrador.source }
+  draft.action = { ...borrador.action }
+  draft.target = { ...draft.target, ...(borrador.target || {}) }
+  presetBorrador = borrador.preset || ''
+  asistente.value?.abrir()
+  // Puede haber playlists nuevas desde la última lectura (las que crean otras macros).
+  if (selectedSource.value?.needsPlaylist && !loadingPlaylists.value) void loadPlaylists()
+  // El panel se despliega con una animación: hasta que acaba, no se sabe dónde queda.
+  await new Promise(resolve => setTimeout(resolve, 350))
+  // Si sólo falta elegir la playlist, se va directo a ese campo.
+  const falta = selectedSource.value?.needsPlaylist && !draft.source.playlistId
+  const campo = falta ? panelCrear.value?.querySelector('[data-elegir-origen]') : null
+  if (campo) campo.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  else panelCrear.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+let presetBorrador = ''
+
+const editar = macro => rellenar({ name: macro.name, source: macro.source, action: macro.action, target: macro.target }, macro.id)
+
 function reiniciarBorrador () {
   draft.name = ''
   draft.source = { type: '', playlistId: '', playlistName: '', playlistWritable: null, plays: PLAYS_DEFECTO, windowDays: VENTANAS_DIAS[0] }
   draft.action = { type: '' }
   draft.target = { type: '', playlistId: '', playlistName: '', newPlaylistName: '', playlistWritable: null }
   pasoIdx.value = 0
+  editandoId.value = ''
+  presetBorrador = ''
 }
 
 // Cambiar de acción añade o quita el paso «destino»: sin esto el índice se
@@ -1066,6 +1114,13 @@ watch(pasoIdx, async () => {
   await nextTick()
   panelCrear.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 })
+
+/** Las semanales corren en la app, no en el servicio; las que van a la cola, sólo a mano. */
+function motivoSemanal (macro) {
+  return macro.action?.type === 'queue' || macro.target?.type === 'queue'
+    ? 'Sólo a mano: pulsa «Ejecutar» cuando quieras oírlas.'
+    : 'Se renueva sola la primera vez que abres la app a partir de cada lunes.'
+}
 
 /** ¿Sólo se ejecuta cuando el usuario lo pide? */
 function esManual (macro) {
@@ -1175,16 +1230,26 @@ function syncTargetPlaylistName () {
   draft.target.playlistWritable = found ? found.writable : null
 }
 
-function onCreate () {
+async function onCreate () {
   if (draftError.value) return
-  createMacro({
+  const datos = {
     name: draft.name,
+    preset: presetBorrador,
     source: { ...draft.source },
     action: { ...draft.action },
     target: selectedAction.value?.needsTarget ? { ...draft.target } : null
-  })
-
+  }
+  const id = editandoId.value
+  const enlazada = id && nativeState.boton.macroId === id
+  const macro = id ? updateMacro(id, datos) : createMacro(datos)
   reiniciarBorrador()
+  if (!macro) return
+  const fallo = await prepararMacro(macro)
+  // Cambiar el origen le da otro id: el botón de los auriculares sigue siendo suyo.
+  if (enlazada && macro.id !== id) await vincularBoton(macro.id)
+  if (fallo) return avisar(fallo, { error: true })
+  avisar(id ? 'Cambios guardados.' : `«${macro.name}» creada.`)
+  void ejecutarSemanales()
 }
 
 async function onPreview (macro) {
@@ -1272,11 +1337,6 @@ async function loadLibrary () {
   }
 }
 
-/**
- * Vuelta de Spotify. En la app la gestiona el panel de cuenta (evento nativo y
- * redirección pendiente): es la ÚNICA ruta, para no consumir dos veces el mismo
- * código. Aquí queda sólo la del navegador, que llega en la barra de direcciones.
- */
 async function onVisibilityChange () {
   if (document.visibilityState !== 'visible') return
   // Vuelta desde Spotify: puede haber playlists nuevas.
@@ -1284,6 +1344,7 @@ async function onVisibilityChange () {
 }
 
 const tour = useTour()
+const { avisar } = useAviso()
 
 onMounted(async () => {
   // Primera visita a la pestaña: la guía se abre sola, una única vez. Si el
@@ -1291,13 +1352,6 @@ onMounted(async () => {
   if (!tour.state.open) guiaMacros.autoStart()
 
   document.addEventListener('visibilitychange', onVisibilityChange)
-
-  if (window.location.search.includes('code=') || window.location.search.includes('error=')) {
-    const ok = await consumeRedirect(window.location.href)
-    // Limpiar la barra evita reprocesar el mismo `code` al recargar.
-    window.history.replaceState({}, '', window.location.pathname + window.location.hash)
-    if (ok && !state.profile) await loadProfile()
-  }
 
   if (connected.value) {
     if (!state.profile) await loadProfile()

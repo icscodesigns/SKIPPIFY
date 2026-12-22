@@ -810,7 +810,7 @@ public final class PruebasMacros {
     static void topesYLotes() {
         titulo("Topes por ejecución y tamaño de los lotes");
 
-        // 120 canciones a «Tus me gusta»: 50 por petición.
+        // 120 canciones a «Tus me gusta»: 40 por petición, el tope de Spotify.
         StringBuilder items = new StringBuilder("{\"items\":[");
         for (int i = 0; i < 120; i++) {
             if (i > 0) items.append(',');
@@ -826,7 +826,7 @@ public final class PruebasMacros {
         List<MacroRunner.Outcome> r = MacroRunner.runListas(lista(m), http, store, reloj, false, null);
 
         check("las 120 se aplican", r.get(0).aplicadas, 120);
-        check("en tres peticiones de 50", http.escrituras(), 3);
+        check("en tres peticiones de 40", http.escrituras(), 3);
 
         // La cola es de una en una: el tope baja a 40.
         Memoria store2 = new Memoria();

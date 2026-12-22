@@ -52,15 +52,6 @@
               <span>{{ ficha.canciones }} canciones</span>
             </template>
             <span v-else>{{ sinDatosTexto }}</span>
-            <!-- % de escucha común contigo: sólo en la ficha de los demás. -->
-            <span
-              v-if="comun !== null && comun !== undefined"
-              class="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-brand-400/[0.14] px-1.5 py-0.5 text-[10px] font-bold text-brand-300"
-              :title="'La parte de su escucha que coincide con la tuya, artista a artista'"
-              data-comun
-            >
-              <GrupoIcono name="users" class="h-3 w-3" />{{ comun }} % en común
-            </span>
           </span>
         </span>
 
@@ -85,6 +76,20 @@
         @click="registroAbierto = !registroAbierto"
       >
         <GrupoIcono name="info" class="h-4 w-4" />
+      </button>
+    </div>
+
+    <!-- % de escucha común contigo: sólo en la ficha de los demás. Abre el cara a
+         cara, así que es un botón propio, fuera del que despliega la ficha. -->
+    <div v-if="comun !== null && comun !== undefined" class="-mt-1.5 pb-2.5 pl-[66px] pr-3">
+      <button
+        type="button"
+        class="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-brand-400/[0.14] px-3 py-1 text-[11px] font-bold text-brand-300 transition-colors hover:bg-brand-400/[0.24]"
+        title="La parte de su escucha que coincide con la tuya, artista a artista"
+        data-comun
+        @click="$emit('comparar', ficha.id)"
+      >
+        <GrupoIcono name="users" class="h-3.5 w-3.5" />{{ comun }} % en común<GrupoIcono name="chevron" class="h-3 w-3" />
       </button>
     </div>
 
@@ -210,7 +215,7 @@ const props = defineProps({
   /** async (id) => ruta del JSON. Sin ella no hay icono de información. */
   descargar: { type: Function, default: null }
 })
-const emit = defineEmits(['expulsar'])
+const emit = defineEmits(['expulsar', 'comparar'])
 
 /** Expulsar cambia la llave del grupo: se pide una segunda pulsación. */
 const confirmandoExpulsion = ref(false)

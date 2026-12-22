@@ -225,7 +225,7 @@ public final class MacroRunner {
 
     /** Máximo de URIs por llamada al escribir en una playlist / en la biblioteca. */
     static final int LOTE_PLAYLIST = 100;
-    static final int LOTE_BIBLIOTECA = 50;
+    static final int LOTE_BIBLIOTECA = 40;
 
     /** Tope de canciones que se leen de un origen paginado. */
     static final int TOPE_PLAYLIST = 500;
@@ -261,6 +261,19 @@ public final class MacroRunner {
                 || SOURCE_LIKED_NEW.equals(source);
     }
 
+    /**
+     * Orígenes que salen de los datos de la app (olvidadas, hace un año y los de
+     * los grupos): el servicio no los tiene. Los ejecuta la app una vez por semana.
+     */
+    static boolean origenSemanal(String source) {
+        return "olvidadas".equals(source) || "hace_un_ano".equals(source)
+                || "grupo_himnos".equals(source) || "grupo_numero1".equals(source);
+    }
+
+    /** Por qué una macro semanal queda fuera del segundo plano. */
+    public static final String MOTIVO_SEMANAL =
+            "Sus datos sólo están en la app: se ejecuta con ella abierta.";
+
     /** Por qué una macro manual queda fuera del segundo plano. */
     public static final String MOTIVO_MANUAL =
             "Ejecución manual: sólo se lanza al pulsar «Ejecutar» o con el botón de los auriculares.";
@@ -269,6 +282,7 @@ public final class MacroRunner {
     public static String motivoExclusion(Macro m) {
         if (m == null) return "No hay macro.";
         if (!m.enabled) return "La macro está desactivada.";
+        if (origenSemanal(m.source)) return MOTIVO_SEMANAL;
         if (!origenConocido(m.source)) return "Origen desconocido para el servicio.";
         if (SOURCE_MANUAL.equals(m.source)) return MOTIVO_MANUAL;
 

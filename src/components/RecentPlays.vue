@@ -135,6 +135,7 @@
             <span class="block whitespace-nowrap">{{ e.date }}</span>
             <span class="block whitespace-nowrap text-slate-500">{{ e.time }}</span>
           </span>
+          <BotonCorazon class="-mr-2 -my-1" :track="e.track" :artist="e.artist" />
         </li>
       </ol>
 
@@ -247,6 +248,8 @@
 <script setup>
 import { ref, computed, watch, watchEffect, onMounted, onBeforeUnmount } from 'vue'
 import { useEventStore } from '@/stores/events'
+import BotonCorazon from '@/components/BotonCorazon.vue'
+import { useCorazon } from '@/composables/useCorazon'
 
 const { events, clearEvents, deleteOlderThan } = useEventStore()
 
@@ -357,6 +360,15 @@ const visibleRows = computed(() =>
   })
 )
 
+// Los corazones de las filas a la vista, en una sola consulta agrupada.
+const { conectada, comprobarFilas } = useCorazon()
+let consulta = null
+function consultarCorazones () {
+  clearTimeout(consulta)
+  consulta = setTimeout(() => { void comprobarFilas(visibleRows.value) }, 1500)
+}
+watch([visibleRows, conectada], consultarCorazones)
+
 const hasMore = computed(() => filteredEvents.value.length > visibleRows.value.length)
 
 function showMore () {
@@ -391,10 +403,12 @@ function handleOutsideMonthMenu (event) {
 
 onMounted(() => {
   document.addEventListener('click', handleOutsideMonthMenu)
+  consultarCorazones()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleOutsideMonthMenu)
+  clearTimeout(consulta)
 })
 
 const sliderPct = computed(() =>

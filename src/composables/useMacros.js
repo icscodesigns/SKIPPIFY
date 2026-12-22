@@ -18,6 +18,10 @@
 import { reactive, watch } from 'vue'
 import { useSpotify } from '@/composables/useSpotify'
 import { useEventStore } from '@/stores/events'
+import { claveCancion } from '@/lib/temas'
+import { LOTE_BIBLIOTECA, anadirSinRepetir, asegurarPlaylist, buscarUri, reemplazarPlaylist } from '@/lib/spotifyTemas'
+import { leerFuente } from '@/lib/fuentesMacro'
+import { ventanaSemana } from '@/lib/localhost/escuchas'
 
 const STORAGE_KEY = 'skippify-macros'
 const MAX_TRACKED_IDS = 400
@@ -36,7 +40,7 @@ const PLAYLIST_ITEMS = 'items'
 const LIBRARY_PATH = '/me/library'
 /** Máximo de URIs por llamada al escribir. */
 const WRITE_BATCH = 100
-const LIBRARY_BATCH = 50
+const LIBRARY_BATCH = LOTE_BIBLIOTECA
 
 // ── Catálogo A · orígenes ───────────────────────────────────────────────────
 
@@ -113,6 +117,44 @@ export const MACRO_SOURCES = [
     needsPlaylist: false,
     incremental: false,
     afterPlays: true
+  },
+  // Los datos de estos cuatro salen de Skippify (lib/fuentesMacro.js), no de
+  // Spotify. `semanal`: se renuevan una vez por semana, con la app abierta.
+  {
+    type: 'olvidadas',
+    glyph: 'reiniciar',
+    label: 'Canciones olvidadas',
+    detail: 'Las que oías mucho y llevas al menos 60 días sin poner. Se renueva cada lunes.',
+    needsPlaylist: false,
+    incremental: false,
+    semanal: true
+  },
+  {
+    type: 'hace_un_ano',
+    glyph: 'reciente',
+    label: 'Tu semana de hace un año',
+    detail: 'Lo que escuchabas esta misma semana el año pasado. Se renueva cada lunes.',
+    needsPlaylist: false,
+    incremental: false,
+    semanal: true
+  },
+  {
+    type: 'grupo_himnos',
+    glyph: 'actual',
+    label: 'Himnos de tus grupos',
+    detail: 'Las canciones que oyen 3 o más miembros. Se renueva cada lunes.',
+    needsPlaylist: false,
+    incremental: false,
+    semanal: true
+  },
+  {
+    type: 'grupo_numero1',
+    glyph: 'top',
+    label: 'La nº 1 de cada amigo',
+    detail: 'La más escuchada de cada miembro de tus grupos, si tú no la has oído. Se renueva cada lunes.',
+    needsPlaylist: false,
+    incremental: false,
+    semanal: true
   }
 ]
 
@@ -156,22 +198,7 @@ export function decidirTrasEscuchas (escuchas, n, hechaEn, ahora, ventanaMs) {
   return escuchas >= n ? TRAS_TOCA : TRAS_FALTAN
 }
 
-function normalizarTexto (valor) {
-  return String(valor || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()
-}
-
-/** Título + primer artista, sin tildes ni mayúsculas. Vacía si no hay título. */
-export function claveCancion (titulo, artistas) {
-  const t = normalizarTexto(titulo)
-  if (!t) return ''
-  const primero = String(artistas || '').split(/[,&;]/)[0]
-  return `${t}|${normalizarTexto(primero)}`
-}
+export { claveCancion }
 
 /** Escuchas de una canción desde `desdeMs` en una lista de eventos del historial local. */
 export function contarEscuchas (events, titulo, artistas, desdeMs) {
@@ -335,7 +362,9 @@ export function normalizeMacro (macro) {
     seen: Array.isArray(cursor.seen) ? cursor.seen : [],
     lastRunAt: cursor.lastRunAt || null,
     // «Tras N escuchas»: canción → cuándo se ejecutó.
-    tras: cursor.tras && typeof cursor.tras === 'object' && !Array.isArray(cursor.tras) ? cursor.tras : {}
+    tras: cursor.tras && typeof cursor.tras === 'object' && !Array.isArray(cursor.tras) ? cursor.tras : {},
+    // Orígenes semanales: la semana (su lunes) en que se ejecutó.
+    semana: typeof cursor.semana === 'string' ? cursor.semana : ''
   }
 
   const stats = macro.stats && typeof macro.stats === 'object' ? macro.stats : {}
@@ -376,9 +405,11 @@ function sourceParaGuardar (source) {
   return copia
 }
 
+const nuevoId = () => `macro-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+
 export function createMacro (draft) {
   const macro = {
-    id: `macro-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: nuevoId(),
     name: (draft.name || '').trim() || describeMacro(draft),
     enabled: true,
     createdAt: new Date().toISOString(),
@@ -386,9 +417,40 @@ export function createMacro (draft) {
     action: { ...draft.action },
     target: draft.target ? { ...draft.target } : null,
     cursor: { seen: [], lastRunAt: null, tras: {} },
-    stats: { runs: 0, applied: 0, lastResult: '' }
+    stats: { runs: 0, applied: 0, lastResult: '' },
+    ...(draft.preset ? { preset: draft.preset } : {})
   }
   macros.unshift(macro)
+  // La copia reactiva, no el objeto suelto: lo que le pase después se guarda.
+  return macros[0]
+}
+
+const mismoOrigen = (a, b) => a?.type === b?.type && (a?.playlistId || '') === (b?.playlistId || '')
+
+/**
+ * Cambia una macro guardada. Si cambia de dónde salen las canciones, lo ya
+ * procesado deja de valer: se le da otro id para que el servicio nativo, que
+ * recuerda por id, tampoco siga por donde iba.
+ */
+export function updateMacro (id, draft) {
+  const macro = macros.find(m => m.id === id)
+  if (!macro) return null
+  const source = sourceParaGuardar(draft.source)
+  if (!mismoOrigen(macro.source, source)) {
+    macro.id = nuevoId()
+    macro.cursor = { seen: [], lastRunAt: null, tras: {}, semana: '' }
+  }
+  const target = draft.target ? { ...draft.target } : null
+  if (target?.type === 'new_playlist') {
+    // La playlist ya creada se conserva mientras no le cambien el nombre.
+    const misma = macro.target?.type === 'new_playlist' && macro.target.newPlaylistName === target.newPlaylistName
+    target.playlistId = misma ? macro.target.playlistId : ''
+    target.playlistName = misma ? macro.target.playlistName : ''
+  }
+  macro.source = source
+  macro.action = { ...draft.action }
+  macro.target = target
+  macro.name = (draft.name || '').trim() || describeMacro(macro)
   return macro
 }
 
@@ -488,7 +550,11 @@ const SOURCE_SCOPES = {
   recently_played: ['user-read-recently-played'],
   liked_new: ['user-library-read'],
   top_tracks: ['user-top-read'],
-  after_plays: ['user-read-currently-playing']
+  after_plays: ['user-read-currently-playing'],
+  olvidadas: [],
+  hace_un_ano: [],
+  grupo_himnos: [],
+  grupo_numero1: []
 }
 
 /** Permisos que necesita cada pareja acción/destino para poder escribir. */
@@ -706,6 +772,15 @@ async function resolveSource (macro, spotify) {
   const { api, apiPaged } = spotify
   const type = macro.source.type
 
+  if (sourceMeta(type)?.semanal) {
+    const out = new Map()
+    for (const tema of await leerFuente(type)) {
+      const uri = await buscarUri(spotify, tema)
+      if (uri) out.set(uri, { id: uri.split(':')[2], uri, name: tema.track, artists: tema.artist })
+    }
+    return [...out.values()]
+  }
+
   if (type === 'current_track' || type === 'manual') {
     const playing = await api('/me/player/currently-playing')
     const track = normalizeTrack(playing?.item)
@@ -821,6 +896,20 @@ async function applyAction (macro, tracks, spotify) {
 
   const targetType = macro.target?.type
 
+  if (action === 'copy' && sourceMeta(macro.source?.type)?.semanal && (targetType === 'new_playlist' || targetType === 'playlist')) {
+    // Cada semana trae otra lista. La playlist que creó la macro se renueva entera;
+    // una tuya sólo recibe lo que le falte, nunca se vacía.
+    if (targetType === 'playlist') return anadirSinRepetir(spotify, macro.target.playlistId, uris)
+    const pl = await asegurarPlaylist(spotify, macro.target.playlistId, {
+      nombre: macro.target.newPlaylistName,
+      descripcion: 'Creada automáticamente por Skippify'
+    })
+    macro.target.playlistId = pl.id
+    macro.target.playlistName = macro.target.newPlaylistName
+    await reemplazarPlaylist(spotify, pl.id, uris)
+    return tracks.length
+  }
+
   if (action === 'copy' || action === 'move') {
     if (targetType === 'liked') {
       await writeLibrary(api, uris, 'PUT')
@@ -924,6 +1013,19 @@ function maxTracksPerRun (macro) {
   return usaCola ? 40 : 400
 }
 
+const semanaActual = () => ventanaSemana('actual').weekKey
+const REINTENTO_SEMANAL_MS = 6 * 60 * 60 * 1000
+
+/** Las semanales activas que no se han hecho esta semana (sin las que van a la cola). */
+export function macrosSemanalesPendientes (ahora = Date.now()) {
+  return macros.filter(m => m.enabled &&
+    sourceMeta(m.source?.type)?.semanal &&
+    m.action?.type !== 'queue' && m.target?.type !== 'queue' &&
+    m.cursor?.semana !== semanaActual() &&
+    // Sin canciones (un grupo aún sin datos) se vuelve a mirar, pero no en cada apertura.
+    !(ahora - Date.parse(m.cursor?.lastRunAt || 0) < REINTENTO_SEMANAL_MS))
+}
+
 /**
  * Ejecuta una macro. `dryRun` resuelve el origen y filtra, pero no escribe nada:
  * es lo que usa la vista previa antes de tocar la biblioteca del usuario.
@@ -1006,6 +1108,7 @@ export async function runMacro (macro, spotify, options = {}) {
       macro.cursor = { seen: seen.slice(0, MAX_TRACKED_IDS), lastRunAt: new Date().toISOString() }
     } else {
       macro.cursor.lastRunAt = new Date().toISOString()
+      if (meta?.semanal) macro.cursor.semana = semanaActual()
     }
 
     macro.stats.runs += 1
@@ -1325,15 +1428,42 @@ export function useMacros () {
    * La vista previa siempre se resuelve aquí, porque no escribe nada.
    */
   async function ejecutar (macro, options = {}) {
+    // El servicio no gobierna una macro hasta que su playlist existe: se crea aquí y
+    // la primera pasada ya es suya. Si la hiciera la app, él repetiría las canciones.
+    if (!options.dryRun && nativeState.disponible && macro.enabled && macro.target?.type === 'new_playlist' && !macro.target.playlistId && macro.source?.type !== 'manual' && !sourceMeta(macro.source?.type)?.semanal) {
+      try {
+        await resolveTargetPlaylistId(macro, spotify)
+        await sincronizarConNativo()
+      } catch (error) {
+        return { matched: 0, applied: 0, tracks: [], error: explainSpotifyError(error) }
+      }
+    }
     if (!options.dryRun && correEnSegundoPlano(macro)) {
       return ejecutarEnNativo(macro)
     }
     return runMacro(macro, spotify, options)
   }
 
+  /**
+   * Deja lista una macro recién creada: crea ya su playlist (sin ella ni el servicio
+   * ni el botón de los auriculares pueden usarla) y se lo cuenta al servicio.
+   * Devuelve el motivo si algo falla; la macro queda guardada igual.
+   */
+  async function prepararMacro (macro) {
+    try {
+      if (macro.target?.type === 'new_playlist' && !macro.target.playlistId) await resolveTargetPlaylistId(macro, spotify)
+      await sincronizarConNativo()
+      return ''
+    } catch (error) {
+      return explainSpotifyError(error)
+    }
+  }
+
   return {
     macros,
     createMacro,
+    updateMacro,
+    prepararMacro,
     deleteMacro,
     toggleMacro,
     runMacro: ejecutar,

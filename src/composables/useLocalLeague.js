@@ -31,6 +31,12 @@ import { relaysSeguros } from '@/lib/localhost/relays'
 import { useMacros } from '@/composables/useMacros'
 import { COLL_MACROS, fusionarGrupos, leerMacrosDelGrupo, macrosCompartibles, planDePublicacion } from '@/lib/macrosCompartidas'
 import { resumirRegistro } from '@/lib/registroResumen'
+import { useSpotify } from '@/composables/useSpotify'
+import { registrarFuente } from '@/lib/fuentesMacro'
+import { guardarUris } from '@/lib/spotifyTemas'
+import { caraACara, extrasDelGrupo, himnos, listaDelGrupo, numerosUnoQueMeFaltan } from '@/lib/gruposComunes'
+import { COLL_PLAYLIST, leerPlaylistGrupo, nuevaConfig, nuevoEstado, proximaRenovacion, renovar, semanaDeTurno, tocaRenovar } from '@/lib/playlistGrupo'
+import { COLL_RECOMENDACIONES, caducadas, leerRecomendaciones, nuevaRecomendacion, nuevaRespuesta } from '@/lib/recomendaciones'
 import {
   COLL_FUNCIONALIDAD, TOPE_FILAS, SUBIDA_TRAS_RESPUESTA_MS, desempaquetarRegistro, empaquetarRegistro,
   puedeComprimir, registroMeta, registrosDeSubida, resumirFuncionalidad, tocaSubir
@@ -45,7 +51,7 @@ const COLL_PRESENCIA = 'presencia'
 /** Marca firmada de «me voy del grupo»: el admin la ve y expulsa (con cambio de llave). */
 const COLL_SALIDA = 'salida'
 /** Colecciones donde cada miembro tiene registros propios que retira al salir. */
-const COLLS_PROPIAS = [COLL, COLL_PERFIL, COLL_PRESENCIA, COLL_FUNCIONALIDAD, COLL_MACROS]
+const COLLS_PROPIAS = [COLL, COLL_PERFIL, COLL_PRESENCIA, COLL_FUNCIONALIDAD, COLL_MACROS, COLL_PLAYLIST, COLL_RECOMENDACIONES]
 /** Escuchas de una persona que se leen como mucho (40 días a ~150 al día). */
 const MAX_ESCUCHAS_PERSONA = 6000
 /** Lo que se espera a los relays al salir antes de borrar la copia local. */
@@ -102,6 +108,14 @@ const lastSyncByGroup = reactive({})
 const funcionalidad = reactive({})
 /** { [groupId]: [macro compartida por otro miembro] } — ver lib/macrosCompartidas.js. */
 const macrosGrupos = reactive({})
+/** { [groupId]: canciones en común, reto, quién lo trajo y wrapped } — ver lib/gruposComunes.js. */
+const extras = reactive({})
+/** { [groupId]: playlist del grupo con su vista previa, o null } — ver lib/playlistGrupo.js. */
+const playlists = reactive({})
+/** { [groupId]: { recibidas, enviadas } } — ver lib/recomendaciones.js. */
+const recomendaciones = reactive({})
+/** Últimas escuchas leídas de cada grupo (sin reactividad: son miles de tuplas). */
+const escuchasLeidas = new Map()
 /**
  * «Compartir mis macros con mis grupos». Activado por defecto (se puede apagar): sin
  * él no sale nada de las macros del móvil.
@@ -344,6 +358,8 @@ function refreshMembers (groupId, group) {
   members[groupId] = list
   try { refrescarFuncionalidad(groupId, group, nombres) } catch { /* solo informativo */ }
   try { refrescarMacrosGrupo(groupId, group, nombres) } catch { /* solo informativo */ }
+  try { refrescarRecomendaciones(groupId, group, nombres) } catch { /* solo informativo */ }
+  try { refrescarPlaylist(groupId, group, nombres) } catch { /* solo informativo */ }
   const meta = findGroup(groupId)
   if (meta) {
     meta.role = list.find(m => m.you)?.role || meta.role
@@ -495,6 +511,11 @@ async function leaveGroup (groupId) {
   delete members[groupId]
   delete leaderboards[groupId]
   delete semanas[groupId]
+  delete extras[groupId]
+  delete playlists[groupId]
+  delete recomendaciones[groupId]
+  escuchasLeidas.delete(groupId)
+  guardarPlaylistLocal(groupId, null)
   delete statuses[groupId]
   saveState()
   message.value = retirado
@@ -1109,9 +1130,225 @@ async function loadSemanas (groupId = state.value.activeGroupId) {
     if (r) nuevas[cual] = { ...r, cual }
   }
   semanas[groupId] = nuevas
+  escuchasLeidas.set(groupId, escuchas)
+  try { calcularExtras(groupId, rt.group, escuchas) } catch { /* el ranking sale igual */ }
   if (nuevas.semana) leaderboards[groupId] = nuevas.semana
   return nuevas
 }
+
+// ── En común, cara a cara, playlist y recomendaciones ───────────────────────
+
+const personasDe = group => [...nombresDe(group)].map(([uid, nombre]) => ({ uid, nombre: nombre || 'Sin nombre' }))
+const firmasExtras = new Map()
+
+/** Recalcula lo que el grupo tiene en común, sólo si hay escuchas nuevas o ha cambiado el día. */
+function calcularExtras (groupId, group, escuchas) {
+  const personas = personasDe(group)
+  const firma = JSON.stringify([
+    new Date().toISOString().slice(0, 10),
+    personas.map(p => {
+      const l = escuchas.get(p.uid) || []
+      return [p.uid, p.nombre, l.length, l.reduce((m, t) => Math.max(m, t[1]), 0)]
+    })
+  ])
+  if (firmasExtras.get(groupId) === firma && extras[groupId]) return
+  extras[groupId] = extrasDelGrupo(personas, escuchas)
+  firmasExtras.set(groupId, firma)
+  refrescarPlaylist(groupId, group)
+}
+
+/** Tú contra otro miembro, al momento, con lo último leído del grupo. */
+function compararCon (groupId, uid, cual) {
+  const yo = (members[groupId] || []).find(m => m.you)?.uid
+  const escuchas = escuchasLeidas.get(groupId)
+  return yo && escuchas ? caraACara(escuchas, yo, uid, cual) : null
+}
+
+const entradasDe = (group, coll) => itemsDe(group, coll).filter(i => i.data)
+
+/** Añade un registro propio y retira los míos que cumplan `sobra` (los que sustituye). */
+async function publicarPropio (groupId, coll, dato, sobra = () => false) {
+  const { group } = await openRuntime(groupId)
+  if (group.status !== 'ready' || !group.canSeal() || group.removedInOwnView()) throw new Error('El grupo aún no está listo: inténtalo cuando termine de sincronizar.')
+  const viejos = entradasDe(group, coll).filter(e => e.persona === group.me.person && sobra(e.data))
+  await group.records(coll).add(dato)
+  for (const v of viejos) await group.records(coll).remove(v.id)
+  await actualizarVista(runtimes.get(groupId))
+  refreshMembers(groupId, group)
+}
+
+// Lo que este móvil sabe de cada playlist que mantiene: { id, fallo, acepto, copia }.
+const PLAYLIST_KEY = 'skippify-playlist-grupo'
+
+function playlistsLocales () {
+  try {
+    const v = JSON.parse(localStorage.getItem(PLAYLIST_KEY) || '{}')
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {}
+  } catch {
+    return {}
+  }
+}
+
+function guardarPlaylistLocal (groupId, cambios) {
+  try {
+    const todo = playlistsLocales()
+    if (cambios) todo[groupId] = { ...(todo[groupId] || {}), ...cambios }
+    else delete todo[groupId]
+    localStorage.setItem(PLAYLIST_KEY, JSON.stringify(todo))
+  } catch { /* se volverá a pedir */ }
+}
+
+const renovandoPlaylist = ref('')
+
+function refrescarPlaylist (groupId, group, nombres = nombresDe(group)) {
+  const admins = new Set(group.members().filter(m => !m.removed && m.admin).map(m => m.person))
+  const p = leerPlaylistGrupo(entradasDe(group, COLL_PLAYLIST), new Set(nombres.keys()), admins)
+  if (!p) { playlists[groupId] = null; return }
+  const local = playlistsLocales()[groupId] || {}
+  const semana = p.estado?.semana || semanaDeTurno()
+  const escuchas = escuchasLeidas.get(groupId)
+  playlists[groupId] = {
+    ...p,
+    laMantengoYo: p.mantiene === group.me.person,
+    acepto: !!local.acepto,
+    fallo: Number(local.fallo) || 0,
+    mantieneNombre: nombres.get(p.mantiene) || '',
+    semana,
+    proxima: proximaRenovacion(),
+    canciones: escuchas && p.activa ? listaDelGrupo(personasDe(group), escuchas, semana, p.porMiembro) : []
+  }
+}
+
+/** Activa, cambia o apaga la playlist del grupo (sólo administradores). */
+async function configurarPlaylist (groupId, cambios) {
+  try {
+    const { group } = await openRuntime(groupId)
+    const yo = group.me.person
+    if (!group.members().some(m => m.person === yo && m.admin && !m.removed)) throw new Error('Sólo un administrador puede cambiar la playlist del grupo.')
+    const previa = playlists[groupId]
+    const config = nuevaConfig({
+      activa: true, mantiene: yo,
+      ...(previa ? { porMiembro: previa.porMiembro, alRenovar: previa.alRenovar, mantiene: previa.huerfana ? yo : previa.mantiene } : {}),
+      ...cambios
+    })
+    // Elegirse a uno mismo ya es dar permiso para crear la playlist en su cuenta.
+    if (config.mantiene === yo && config.activa) guardarPlaylistLocal(groupId, { acepto: true, fallo: 0 })
+    await publicarPropio(groupId, COLL_PLAYLIST, config, d => d.t === 'config')
+    acelerar()
+    return true
+  } catch (err) {
+    error.value = mapError(err, 'No se ha podido guardar la playlist del grupo.')
+    return false
+  }
+}
+
+/** El miembro elegido por el administrador acepta crearla en su cuenta de Spotify. */
+async function aceptarPlaylist (groupId) {
+  guardarPlaylistLocal(groupId, { acepto: true, fallo: 0 })
+  const { group } = await openRuntime(groupId)
+  refrescarPlaylist(groupId, group)
+  return renovarPlaylist(groupId)
+}
+
+/**
+ * Renueva la playlist si toca y la mantiene este móvil. `spotify` es el cliente de
+ * la app o el del servicio en segundo plano; `seguir`, si aún se puede seguir.
+ * Devuelve true si la ha renovado, y lanza lo que falle.
+ */
+async function renovarPlaylist (groupId, { spotify = useSpotify(), seguir, forzar = false } = {}) {
+  if (renovandoPlaylist.value || !spotify.connected.value) return false
+  const rt = runtimes.get(groupId)
+  const escuchas = escuchasLeidas.get(groupId)
+  if (!rt || !escuchas || rt.group.status !== 'ready' || !rt.group.canSeal() || rt.group.removedInOwnView()) return false
+  refrescarPlaylist(groupId, rt.group)
+  const p = playlists[groupId]
+  const local = playlistsLocales()[groupId] || {}
+  const yo = rt.group.me.person
+  if (!p?.activa || p.mantiene !== yo || !local.acepto) return false
+  if (!forzar && !tocaRenovar(p, yo, local.fallo)) return false
+
+  renovandoPlaylist.value = groupId
+  try {
+    const semana = semanaDeTurno()
+    const r = await renovar(spotify, {
+      nombreGrupo: findGroup(groupId)?.name || 'Grupo',
+      lista: listaDelGrupo(personasDe(rt.group), escuchas, semana, p.porMiembro),
+      semana,
+      id: p.estado?.id || local.id || '',
+      alRenovar: p.alRenovar,
+      semanaAnterior: p.estado?.semana || '',
+      copiada: local.copia || '',
+      recordar: id => guardarPlaylistLocal(groupId, { id }),
+      recordarCopia: copia => guardarPlaylistLocal(groupId, { copia }),
+      seguir
+    })
+    if (!r) {
+      // Nadie escuchó nada esa semana, o Spotify no tiene ninguna: se mira más tarde.
+      guardarPlaylistLocal(groupId, { fallo: Date.now() })
+      return false
+    }
+    await publicarPropio(groupId, COLL_PLAYLIST, nuevoEstado({ semana, id: r.id, total: r.total }), d => d.t === 'estado')
+    guardarPlaylistLocal(groupId, { id: r.id, fallo: 0 })
+    acelerar()
+    return true
+  } catch (err) {
+    if (!err?.interrumpido) guardarPlaylistLocal(groupId, { fallo: Date.now() })
+    throw err
+  } finally {
+    guardarUris()
+    renovandoPlaylist.value = ''
+    refrescarPlaylist(groupId, rt.group)
+  }
+}
+
+function refrescarRecomendaciones (groupId, group, nombres = nombresDe(group)) {
+  recomendaciones[groupId] = leerRecomendaciones(entradasDe(group, COLL_RECOMENDACIONES), nombres, group.me.person)
+}
+
+async function recomendar (groupId, datos) {
+  const dato = nuevaRecomendacion(datos)
+  if (!dato) return false
+  try {
+    await publicarPropio(groupId, COLL_RECOMENDACIONES, dato)
+    acelerar()
+    return true
+  } catch (err) {
+    error.value = mapError(err, 'No se ha podido enviar la recomendación.')
+    return false
+  }
+}
+
+/** «Me ha gustado»: lo ve quien la mandó. */
+async function agradecer (groupId, id) {
+  try {
+    await publicarPropio(groupId, COLL_RECOMENDACIONES, nuevaRespuesta(id))
+    acelerar()
+    return true
+  } catch (err) {
+    error.value = mapError(err, 'No se ha podido responder.')
+    return false
+  }
+}
+
+/** Retira mis recomendaciones y respuestas de hace más de dos meses. */
+async function limpiarRecomendaciones (group) {
+  for (const id of caducadas(entradasDe(group, COLL_RECOMENDACIONES), group.me.person)) await group.records(COLL_RECOMENDACIONES).remove(id)
+}
+
+/** Para las macros: lo que da `leer` en cada uno de mis grupos, junto y sin repetidas. */
+async function deMisGrupos (leer) {
+  const vistas = new Map()
+  for (const g of state.value.groups) {
+    try {
+      const { group } = await openRuntime(g.groupId)
+      const escuchas = escuchasLeidas.get(g.groupId) || await leerEscuchas(group)
+      for (const c of leer(personasDe(group), escuchas, group.me.person)) if (!vistas.has(c.clave)) vistas.set(c.clave, c)
+    } catch { /* un grupo que no abre no frena a los demás */ }
+  }
+  return [...vistas.values()].map(c => ({ track: c.track, artist: c.artist }))
+}
+registrarFuente('grupo_himnos', async () => (await deMisGrupos((p, e) => himnos(p, e))).slice(0, 50))
+registrarFuente('grupo_numero1', async () => (await deMisGrupos((p, e, yo) => numerosUnoQueMeFaltan(p, e, yo))).slice(0, 20))
 
 // ── Presencia y expulsión por inactividad ───────────────────────────────────
 //
@@ -1170,6 +1407,7 @@ async function mantenimiento (groupId, rt, report) {
   if (group.status !== 'ready' || !group.canSeal() || group.removedInOwnView()) return
   const ahora = Date.now()
   await latidoDePresencia(group, ahora)
+  await limpiarRecomendaciones(group)
   await revisarInactivos(groupId, rt, report, ahora)
 }
 
@@ -1199,6 +1437,8 @@ async function syncGroup (groupId, { silent = true } = {}) {
       try { await publicarMacros(groupId) } catch { /* se reintenta en la siguiente sincronización */ }
       try { await mantenimiento(groupId, rt, report) } catch { /* se reintenta en la siguiente */ }
       await actualizarVista(rt)
+      // Sin esperarla: buscar las canciones en Spotify tarda más que sincronizar.
+      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') renovarPlaylist(groupId).catch(() => { /* se reintenta en una hora */ })
     }
     refreshMembers(groupId, rt.group)
     lastSyncByGroup[groupId] = Date.now()
@@ -1310,11 +1550,12 @@ function stopWatch () {
 
 /**
  * Tanda de sincronización del servicio en segundo plano (la llama bg.html).
- * Sólo sincroniza: no publica escuchas ni perfil, no avisa y no toca la
- * pantalla. Devuelve en cuánto volver a llamar: rápido si alguien espera
+ * Sincroniza, publica las escuchas y, con `spotify` (el cliente del servicio),
+ * renueva la playlist de los grupos que mantiene este móvil. No avisa ni toca la
+ * pantalla. `seguir` dice si aún puede escribir. Devuelve en cuánto volver a llamar: rápido si alguien espera
  * (un invitado sin entrar, o una invitación aún válida), lento si no.
  */
-export async function backgroundTick () {
+export async function backgroundTick ({ spotify = null, seguir = () => true } = {}) {
   loadState()
   const vivos = new Set(state.value.groups.map(g => g.groupId))
   for (const [id, rt] of [...runtimes]) {
@@ -1335,6 +1576,13 @@ export async function backgroundTick () {
         try { await mantenimiento(g.groupId, rt, report) } catch { /* se reintenta */ }
         // Las estadísticas del grupo se mantienen al día aunque la app esté cerrada.
         try { await publicarEscuchas(g.groupId, { desdeFondo: true }) } catch { /* se reintenta */ }
+        if (spotify && playlistsLocales()[g.groupId]?.acepto && seguir()) {
+          try {
+            await actualizarVista(rt)
+            escuchasLeidas.set(g.groupId, await leerEscuchas(rt.group))
+            if (await renovarPlaylist(g.groupId, { spotify, seguir })) await rt.group.sync()
+          } catch { /* se reintenta en una hora */ }
+        }
         if (rt.group.membershipView().activeInvites(Date.now()).length) rapido = true
       }
     } catch { /* un grupo sin red no frena a los demás */ }
@@ -1364,6 +1612,16 @@ export function useLocalLeague () {
     lastSyncByGroup,
     funcionalidad,
     macrosGrupos,
+    extras,
+    playlists,
+    recomendaciones,
+    renovandoPlaylist,
+    compararCon,
+    configurarPlaylist,
+    aceptarPlaylist,
+    renovarPlaylist,
+    recomendar,
+    agradecer,
     compartirMacros,
     fijarCompartirMacros,
     /** Macros de los miembros de TODOS mis grupos, sin repetidas. */

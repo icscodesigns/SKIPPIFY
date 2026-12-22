@@ -5,6 +5,8 @@
     <Teleport v-if="activeGroup && abierto && abierto === activeGroupId" defer :to="`#grupo-cuerpo-${activeGroupId}`">
     <GrupoDetalle
       :nombre="activeGroup.name"
+      :grupo-id="activeGroupId"
+      :extras="extras[activeGroupId] || null"
       :miembros="miembrosVista"
       :ranking="rankingVista"
       :es-admin="esAdmin"
@@ -156,6 +158,7 @@ const {
   semanas,
   lastSyncByGroup,
   funcionalidad,
+  extras,
   descargarFuncionalidad,
   syncing,
   error,

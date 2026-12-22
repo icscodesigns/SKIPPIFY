@@ -95,6 +95,11 @@ if (grupo && props.defaultOpen && grupo.value == null) grupo.value = clave
 
 const abierto = computed(() => (grupo ? grupo.value === clave : local.value))
 
+function abrir() {
+  if (!abierto.value) alternar()
+}
+defineExpose({ abrir })
+
 function alternar() {
   if (grupo) grupo.value = abierto.value ? null : clave
   else local.value = !local.value

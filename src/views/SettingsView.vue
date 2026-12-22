@@ -162,6 +162,12 @@
           </div>
         </div>
 
+        <div class="border-t border-white/[0.07] pt-4">
+          <p class="text-sm font-bold text-white">Historial de Spotify</p>
+          <p class="mb-3 mt-1 text-[11px] leading-relaxed text-slate-400">Suma a «Hace un año» y a «¿Te acuerdas de esta?» lo que escuchaste antes de instalar Skippify. No cambia tus estadísticas.</p>
+          <ImportarHistorial />
+        </div>
+
         <div class="space-y-1.5">
           <p v-if="backupMessage" class="text-[11px] font-semibold text-brand-400">{{ backupMessage }}</p>
           <p v-if="backupWarning" class="text-[11px] text-amber-300">{{ backupWarning }}</p>
@@ -414,6 +420,7 @@ import { abrirPoliticaPrivacidad } from '@/lib/privacidad.js'
 import { usePlayLog } from '@/composables/usePlayLog'
 import { useTour } from '@/composables/useTour'
 import UpdateIcon from '@/components/UpdateIcon.vue'
+import ImportarHistorial from '@/components/ImportarHistorial.vue'
 import FeaturePanel from '@/components/FeaturePanel.vue'
 import AjusteIcon from '@/components/AjusteIcon.vue'
 import OpcionFila from '@/components/OpcionFila.vue'

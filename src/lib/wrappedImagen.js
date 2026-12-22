@@ -193,7 +193,7 @@ const MESES = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
  * Pinta la imagen. `registro` (opcional) recibe la caja de cada elemento de
  * contenido: `{ zona, x0, y0, x1, y1 }`.
  */
-function crearLienzo (ctx, registro) {
+export function crearLienzo (ctx, registro) {
   const anota = (zona, x0, y0, x1, y1) => { if (registro) registro.push({ zona, x0, y0, x1, y1 }) }
 
   /** Texto (recortado a `max` si se da). Devuelve lo dibujado y su ancho. */

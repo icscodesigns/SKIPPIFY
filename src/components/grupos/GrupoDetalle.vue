@@ -132,6 +132,8 @@
       <div v-else-if="podio.length" class="h-px" />
     </section>
 
+    <EnComun v-if="grupoId" :grupo-id="grupoId" :nombre="nombre" :periodo="periodo" :datos="extras?.[periodo] || null" />
+
     <!-- ── Miembros ─────────────────────────────────────────────────────── -->
     <section class="px-3 pb-1 pt-4" data-seccion="miembros">
       <div class="mb-2 flex items-center justify-between gap-2 px-0.5">
@@ -155,6 +157,7 @@
           :descargar="descargarRegistro"
           :style="{ order: idx }"
           @expulsar="$emit('expulsar', item.id)"
+          @comparar="comparar(item)"
         />
       </ul>
       <button
@@ -169,6 +172,19 @@
         <GrupoIcono name="chevron" class="h-3.5 w-3.5 transition-transform duration-300" :class="verTodos ? '-rotate-90' : 'rotate-90'" />
       </button>
     </section>
+
+    <template v-if="grupoId">
+      <RetoSemana :reto="extras?.reto || null" />
+      <PlaylistGrupo :grupo-id="grupoId" :es-admin="esAdmin" :miembros="miembros" />
+      <Recomendaciones :grupo-id="grupoId" :miembros="miembros" @recomendar="abrirRecomendar(null)" />
+      <QuienLoTrajo :lista="extras?.trajo || []" />
+      <WrappedGrupo :nombre="nombre" :datos="extras?.wrapped || null" />
+      <CaraACara
+        :abierta="caraAbierta" :grupo-id="grupoId" :uid="rival.id" :nombre="rival.nombre" :periodo-inicial="periodo"
+        @cerrar="caraAbierta = false" @recomendar="abrirRecomendar"
+      />
+      <RecomendarHoja :abierta="recomendarAbierta" :grupo-id="grupoId" :miembros="miembros" :inicial="recomendacion" @cerrar="recomendarAbierta = false" />
+    </template>
 
     <!-- ── Invitar y abandonar ──────────────────────────────────────────── -->
     <footer class="px-3 pb-4 pt-3">
@@ -199,9 +215,12 @@
  *   · la portada, con el selector Semana / Mes, el tiempo total del grupo, el
  *     podio (top 3) y, si no estás en él, tu puesto respecto al líder; en su
  *     barra, cambiar el nombre (administrador) y actualizar;
+ *   · las canciones en común del periodo;
  *   · los miembros: cada ficha con su % de escucha común contigo (en la de los
- *     demás) y, tras un icono de información, el registro de funcionalidad de
+ *     demás; al tocarlo, el cara a cara) y, tras un icono de información, el registro de funcionalidad de
  *     ese miembro. Plegado, sólo el top 3 y «Ver todos»;
+ *   · el reto de la semana, la playlist del grupo, las recomendaciones, quién trajo
+ *     cada canción y el wrapped del último mes;
  *   · invitar y abandonar.
  *
  * Es sólo presentación. Invitar y expulsar son cosa del administrador: el botón
@@ -210,6 +229,14 @@
  */
 import { computed, onBeforeUnmount, ref } from 'vue'
 import GrupoIcono from './GrupoIcono.js'
+import EnComun from './EnComun.vue'
+import RetoSemana from './RetoSemana.vue'
+import PlaylistGrupo from './PlaylistGrupo.vue'
+import Recomendaciones from './Recomendaciones.vue'
+import RecomendarHoja from './RecomendarHoja.vue'
+import QuienLoTrajo from './QuienLoTrajo.vue'
+import WrappedGrupo from './WrappedGrupo.vue'
+import CaraACara from './CaraACara.vue'
 import MiembroFicha from './MiembroFicha.vue'
 import Medalla from './Medalla.vue'
 import SelectorPeriodo from './SelectorPeriodo.vue'
@@ -218,6 +245,10 @@ import { comunConMiembro } from '@/lib/gruposExtras'
 
 const props = defineProps({
   nombre: { type: String, required: true },
+  /** Ranura local del grupo: con ella salen lo que tenéis en común, la playlist y las recomendaciones. */
+  grupoId: { type: String, default: '' },
+  /** Lo calculado en lib/gruposComunes.js: { semana, mes, reto, trajo, wrapped }. */
+  extras: { type: Object, default: null },
   /** [{ id, nombre, yo, admin, desde, minutos }] */
   miembros: { type: Array, default: () => [] },
   /**
@@ -236,6 +267,21 @@ const props = defineProps({
   descargarRegistro: { type: Function, default: async () => '' }
 })
 const emit = defineEmits(['actualizar', 'invitar', 'abandonar', 'expulsar', 'renombrar'])
+
+// Cara a cara y recomendar: dos hojas, una detrás de otra.
+const caraAbierta = ref(false)
+const rival = ref({ id: '', nombre: '' })
+function comparar (ficha) {
+  rival.value = { id: ficha.id, nombre: ficha.nombre }
+  caraAbierta.value = true
+}
+const recomendarAbierta = ref(false)
+const recomendacion = ref(null)
+function abrirRecomendar (inicial) {
+  caraAbierta.value = false
+  recomendacion.value = inicial
+  recomendarAbierta.value = true
+}
 
 const PERIODOS = [
   { id: 'semana', etiqueta: 'Semana' },

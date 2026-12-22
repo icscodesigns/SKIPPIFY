@@ -10,6 +10,8 @@
     <KpiCards />
     <TopSemanaCards />
     <DescubrimientoCard />
+    <RedescubrimientoCard />
+    <HaceUnAnoCard />
     <DuplicateKpiCards />
     <PlaysChart />
     <SessionKpiCards />
@@ -23,6 +25,8 @@ import SpotifyCuentaPanel from '@/components/SpotifyCuentaPanel.vue'
 import KpiCards from '@/components/KpiCards.vue'
 import TopSemanaCards from '@/components/TopSemanaCards.vue'
 import DescubrimientoCard from '@/components/DescubrimientoCard.vue'
+import RedescubrimientoCard from '@/components/RedescubrimientoCard.vue'
+import HaceUnAnoCard from '@/components/HaceUnAnoCard.vue'
 import DuplicateKpiCards from '@/components/DuplicateKpiCards.vue'
 import SessionKpiCards from '@/components/SessionKpiCards.vue'
 import PlaysChart from '@/components/PlaysChart.vue'

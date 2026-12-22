@@ -470,6 +470,15 @@ public final class LocalHostBackground {
         try { w.evaluateJavascript(js, null); } catch (Throwable ignored) { }
     }
 
+    /** Devuelve a JS el resultado de una petición, si el WebView sigue ahí. */
+    private static void responderSpotify(final int id, final int estado, final String cuerpo) {
+        H.post(new Runnable() {
+            @Override public void run() {
+                if (corriendo) evaluar("window.__lhSpotify&&window.__lhSpotify(" + id + "," + estado + "," + JSONObject.quote(cuerpo) + ")");
+            }
+        });
+    }
+
     // ── Puente JS → Java ──────────────────────────────────────────────────────
 
     private static final class Puente {
@@ -523,6 +532,36 @@ public final class LocalHostBackground {
             } catch (Throwable t) {
                 return "[]";
             }
+        }
+
+        /** ¿Hay sesión de Spotify con la que renovar la playlist de un grupo? */
+        @JavascriptInterface public boolean spotifyConectado() {
+            Context c = app;
+            try { return c != null && MacroBackground.haySesion(c); } catch (Throwable t) { return false; }
+        }
+
+        /**
+         * Una petición a la API de Spotify con la sesión del servicio (el token no
+         * llega nunca a JS). La respuesta vuelve por `window.__lhSpotify(id, estado,
+         * cuerpo)`; estado 0 es sin red o petición no permitida ({@link PuenteSpotify}).
+         */
+        @JavascriptInterface public void spotify(final int id, String metodo, String ruta, final String cuerpo) {
+            final Context c = app;
+            final String m = metodo;
+            final String url = PuenteSpotify.url(metodo, ruta, cuerpo);
+            if (c == null || url == null) { responderSpotify(id, 0, ""); return; }
+            MacroBackground.enCola(new Runnable() {
+                @Override public void run() {
+                    int estado = 0;
+                    String texto = "";
+                    try {
+                        MacroRunner.Response r = MacroBackground.http(c).send(m, url,
+                                cuerpo == null || cuerpo.isEmpty() ? null : cuerpo);
+                        if (r != null) { estado = r.status; texto = r.body == null ? "" : r.body; }
+                    } catch (Throwable ignored) { }
+                    responderSpotify(id, estado, texto);
+                }
+            });
         }
 
         @JavascriptInterface public void stopped() {
