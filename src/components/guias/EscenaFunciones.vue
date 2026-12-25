@@ -202,7 +202,7 @@ defineProps({
 .fg-tag-warn { background: rgba(255, 107, 136, 0.2); color: #fecdd3; }
 
 /* La canción repetida acaba apagada: es la que se salta. */
-.fg-skip { opacity: 0.5; animation-name: fg-skip !important; }
+.fg-skip { opacity: 0.9; animation-name: fg-skip !important; }
 
 .fg-mode {
   display: flex;
@@ -340,7 +340,7 @@ defineProps({
 @keyframes fg-skip {
   0%, 12% { opacity: 0; transform: translateY(8px); }
   22%, 40% { opacity: 1; transform: none; background: rgba(255, 107, 136, 0.22); }
-  55%, 92% { opacity: 0.5; transform: none; }
+  55%, 92% { opacity: 0.9; transform: none; }
   100% { opacity: 0; }
 }
 @keyframes fg-grow-1 {

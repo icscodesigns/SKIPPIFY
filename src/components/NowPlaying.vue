@@ -24,7 +24,7 @@
 
     <div class="w-full min-w-0 text-center">
       <p class="sk-clamp-2 text-[26px] font-black leading-[1.1] tracking-[-0.03em] text-white [overflow-wrap:anywhere]">{{ trackLabel }}</p>
-      <p class="mt-1 truncate text-base font-semibold text-white/80">{{ artistLabel }}</p>
+      <p class="sk-clamp-2 mt-1 text-base font-semibold text-white/80">{{ artistLabel }}</p>
       <p v-if="detalle" class="mt-1 truncate text-[13px] text-white/65">{{ detalle }}</p>
     </div>
 

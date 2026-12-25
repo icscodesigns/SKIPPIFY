@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div v-if="visible" class="fixed inset-0 z-[60]" role="dialog" aria-modal="true" :aria-label="titulo">
+    <div v-if="visible" ref="raiz" class="fixed inset-0 z-[60] outline-none" role="dialog" aria-modal="true" :aria-label="titulo" tabindex="-1">
       <Transition name="velo" appear>
         <div v-if="abierta" class="absolute inset-0 bg-black/60" @click="cerrar" />
       </Transition>
@@ -34,7 +34,7 @@
  * Se monta en <body> para quedar por encima de la barra de pestañas, y se
  * desmonta cuando termina la animación de salida.
  */
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import GrupoIcono from './GrupoIcono.js'
 
 const props = defineProps({
@@ -49,16 +49,46 @@ const visible = ref(props.abierta)
 function bloquearScroll (v) {
   if (typeof document !== 'undefined' && document.body) document.body.style.overflow = v ? 'hidden' : ''
 }
+// El foco entra en la hoja al abrirse, no sale de ella mientras está abierta y
+// vuelve a donde estaba al cerrarse.
+const raiz = ref(null)
+let anterior = null
+async function tomarFoco () {
+  if (typeof document === 'undefined') return
+  anterior = document.activeElement
+  await nextTick()
+  if (props.abierta && !raiz.value?.contains(document.activeElement)) raiz.value?.focus()
+}
+function devolverFoco () {
+  if (anterior?.isConnected) anterior.focus({ preventScroll: true })
+  anterior = null
+}
+
 watch(() => props.abierta, (v) => {
-  if (v) visible.value = true
+  if (v) { visible.value = true; void tomarFoco() } else devolverFoco()
   bloquearScroll(v)
 })
 
 function cerrar () { emit('cerrar') }
-function tecla (e) { if (e.key === 'Escape' && props.abierta) cerrar() }
-onMounted(() => document.addEventListener('keydown', tecla))
+function tecla (e) {
+  if (!props.abierta) return
+  if (e.key === 'Escape') return cerrar()
+  if (e.key !== 'Tab' || !raiz.value) return
+  const puntos = [...raiz.value.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+    .filter(el => !el.disabled && !el.closest('[inert]') && el.getClientRects().length)
+  if (!puntos.length) return e.preventDefault()
+  const primero = puntos[0]
+  const ultimo = puntos[puntos.length - 1]
+  const fuera = !puntos.includes(document.activeElement)
+  if (e.shiftKey && (fuera || document.activeElement === primero)) { e.preventDefault(); ultimo.focus() } else if (!e.shiftKey && (document.activeElement === ultimo || !raiz.value.contains(document.activeElement))) { e.preventDefault(); primero.focus() }
+}
+onMounted(() => {
+  document.addEventListener('keydown', tecla)
+  if (props.abierta) void tomarFoco()
+})
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', tecla)
+  if (props.abierta) devolverFoco()
   bloquearScroll(false)
 })
 </script>

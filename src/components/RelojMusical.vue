@@ -1,7 +1,7 @@
 <template>
   <section class="sk-card flex flex-col gap-4 p-5" data-reloj-musical>
     <h2 class="sk-title">Tu reloj musical</h2>
-    <div class="sk-segment !flex-nowrap" role="group" aria-label="Día de la semana">
+    <div class="sk-segment -mx-3 !w-auto !flex-nowrap !gap-0 !p-0.5" role="group" aria-label="Día de la semana">
       <button
         v-for="(d, i) in DIAS" :key="d.nombre" type="button" class="sk-segment-item !px-0" :class="dia === i ? 'sk-segment-item-active' : ''"
         :aria-label="d.nombre" :aria-pressed="dia === i" :title="d.nombre" @click="dia = dia === i ? -1 : i"

@@ -68,7 +68,7 @@
   <!-- ── Móvil · barra de pestañas flotante ──────────────────────────────────
        Configuración no va aquí: vive en el botón de la cabecera. -->
   <nav class="sk-tabbar fixed inset-x-3 z-40 mx-auto max-w-lg rounded-[28px] bg-ink-500 p-1.5 md:hidden" aria-label="Navegación principal">
-    <div class="flex items-stretch gap-0.5">
+    <div class="sk-tabs flex items-stretch gap-0.5 text-xs max-[359px]:text-[11px]">
       <router-link
         v-for="item in mobileItems"
         :key="item.to"
@@ -84,7 +84,7 @@
           @click="navigate(); $emit('update:open', false)"
         >
           <NavIcon :name="item.icon" class="h-6 w-6" />
-          <span class="w-full truncate text-center text-xs font-bold leading-tight max-[359px]:text-[11px] max-[359px]:tracking-[-0.03em]">{{ item.short }}</span>
+          <span class="sk-tab-label w-full truncate text-center text-xs font-bold leading-tight max-[359px]:text-[11px] max-[359px]:tracking-[-0.03em]">{{ item.short }}</span>
         </button>
       </router-link>
     </div>
@@ -150,5 +150,23 @@ const needsPermissions = computed(() => {
 .sk-tabbar {
   bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+/* Con la letra del sistema muy grande los rótulos no caben y salían cortados
+   («Fun…»): se quedan sólo los iconos. El nombre sigue ahí para el lector de
+   pantalla y el título de la cabecera dice en qué pestaña estás. */
+.sk-tabs {
+  container-type: inline-size;
+}
+
+@container (max-width: 24em) {
+  .sk-tab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 </style>

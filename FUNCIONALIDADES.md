@@ -22,7 +22,7 @@ Leyenda: 🔗 necesita la cuenta de Spotify vinculada · ⭐ además necesita Sp
 
 - **App para Android** que complementa a Spotify. No tiene servidor propio: el historial se guarda en el móvil.
 - **Cómo sabe lo que suena:** lee las notificaciones de Spotify (solo las suyas). Sin ese permiso la app queda bloqueada con una guía paso a paso adaptada al móvil.
-- **Navegación:** Inicio, Estadísticas, Funciones, Grupos y Macros, más Configuración. Barra lateral plegable en pantallas anchas y barra inferior en el móvil.
+- **Navegación:** Inicio, Estadísticas, Funciones, Grupos y Macros, más Configuración. Barra lateral plegable en pantallas anchas y barra inferior en el móvil (con la letra del sistema muy grande, sólo iconos).
 - **Vinculación con Spotify** (opcional, desde Inicio o Macros): tutorial interactivo paso a paso para crear tu propio Client ID, que se comprueba al pegarlo. Desbloquea «Tus me gusta», playlists, cola, macros y el registro por la API. Lo bloqueado se ve atenuado con un candado.
 - **Aspecto:** todo se enseña con dibujos antes que con texto. Cada artista tiene un disco de su color, siempre el mismo, y cada persona de un grupo, el suyo; las cifras van en anillos y barras.
 - **Ayudas:** tour de la app, guías rápidas en Funciones, Grupos y Macros, y aviso cuando faltan ajustes por activar.

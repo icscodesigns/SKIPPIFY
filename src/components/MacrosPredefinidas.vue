@@ -4,15 +4,15 @@
     <ul class="grid grid-cols-2 gap-2.5 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-2" data-macros-predefinidas>
       <li v-for="p in MACROS_PREDEFINIDAS" :key="p.id" class="flex min-w-0 flex-col gap-3 rounded-3xl bg-white/[0.06] p-3" :data-preset="p.id">
         <div class="flex items-center justify-between gap-1" :class="conectada ? '' : 'opacity-50'" aria-hidden="true">
-          <Tesela :tono="piezas[p.id].origen.tono" class="h-11 w-11 rounded-[14px]"><Icono :name="piezas[p.id].origen.icono" class="h-6 w-6" /></Tesela>
+          <Tesela :tono="piezas[p.id].origen.tono" class="h-11 w-11 rounded-[14px] max-[359px]:!h-9 max-[359px]:!w-9"><Icono :name="piezas[p.id].origen.icono" class="h-6 w-6" /></Tesela>
           <MacroIcon name="siguiente" class="h-5 w-5 shrink-0 text-slate-400" />
-          <Tesela :tono="piezas[p.id].destino.tono" class="h-11 w-11 rounded-[14px]"><Icono :name="piezas[p.id].destino.icono" class="h-6 w-6" /></Tesela>
+          <Tesela :tono="piezas[p.id].destino.tono" class="h-11 w-11 rounded-[14px] max-[359px]:!h-9 max-[359px]:!w-9"><Icono :name="piezas[p.id].destino.icono" class="h-6 w-6" /></Tesela>
         </div>
         <div class="flex flex-1 flex-wrap items-center justify-end gap-1.5">
           <h3 class="min-w-0 flex-1 basis-[4.75rem] text-[13px] font-extrabold min-[420px]:text-sm leading-tight text-white [overflow-wrap:anywhere]">{{ p.nombre }}</h3>
-          <span v-if="puesta(p)" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-400/[0.18] text-brand-200" role="img" :aria-label="`${p.nombre}: añadida`" data-puesta><MacroIcon name="guardar" class="h-5 w-5" /></span>
+          <span v-if="puesta(p)" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-400/[0.18] text-brand-200" role="img" :aria-label="`${p.nombre}: añadida`" data-puesta><MacroIcon name="guardar" class="h-5 w-5" /></span>
           <button
-            v-else type="button" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40"
+            v-else type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40"
             :class="conectada ? 'bg-brand-400 text-tinta hover:bg-brand-300' : 'sk-bloqueado'" :disabled="!!ocupada"
             :aria-label="conectada ? `Añadir ${p.nombre}` : `Añadir ${p.nombre}. Bloqueado: vincula tu cuenta de Spotify`"
             :data-bloqueado="conectada ? undefined : ''" @click="anadir(p)"

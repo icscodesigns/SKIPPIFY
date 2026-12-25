@@ -62,15 +62,15 @@
         class="sk-header sticky top-0 z-30"
         :class="scrolled ? 'sk-header--solid' : ''"
       >
-        <div class="mx-auto flex h-[4.5rem] max-w-[90rem] items-center gap-3 px-4">
+        <div class="mx-auto flex min-h-[4.5rem] max-w-[90rem] items-center gap-3 px-4">
           <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-400 text-tinta max-[359px]:h-10 max-[359px]:w-10 md:hidden">
             <BrandMark class="h-[27px] w-[27px]" />
           </div>
 
           <!-- Sólo el título, centrado en vertical con el logotipo y los botones
-               (la fila es `items-center`) y a una línea: si no cabe, se recorta con
-               puntos suspensivos, así la cabecera no cambia de altura entre pestañas. -->
-          <h1 class="min-w-0 flex-1 truncate text-[22px] font-extrabold leading-tight tracking-[-0.03em] text-white min-[375px]:text-[28px]">
+               (la fila es `items-center`). Cabe en una línea; con la letra del
+               sistema muy grande parte con guion en vez de cortarse. -->
+          <h1 class="min-w-0 flex-1 hyphens-auto text-[22px] font-extrabold leading-tight tracking-[-0.03em] text-white min-[375px]:text-[28px]">
             {{ currentTabTitle }}
           </h1>
 

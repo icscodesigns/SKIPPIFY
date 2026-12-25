@@ -9,11 +9,11 @@
 
     <Barras class="h-36" :valores="chartData.data" :etiquetas="dias.map(d => d.inicial)" :titulos="dias.map(d => d.titulo)" :destacada="mejor" cifras />
 
-    <div class="grid grid-cols-2 gap-3">
-      <div v-for="m in metricas" :key="m.id" class="sk-well min-w-0 p-3.5 max-[359px]:p-3" :data-metrica="m.id">
-        <div class="flex items-center gap-3 max-[359px]:gap-2">
+    <div class="flex flex-wrap gap-3">
+      <div v-for="m in metricas" :key="m.id" class="sk-well flex-[1_1_7rem] p-3.5 max-[359px]:p-3" :data-metrica="m.id">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 max-[359px]:gap-x-2">
           <Tesela :tono="m.tono" tam="s"><StatIcon :name="m.icono" /></Tesela>
-          <div class="min-w-0">
+          <div class="flex-1">
             <p class="sk-cifra">{{ m.valor }}</p>
             <p class="mt-1 text-[13px] font-semibold leading-none text-slate-400">{{ m.nombre }}</p>
           </div>
