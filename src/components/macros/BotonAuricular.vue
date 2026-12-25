@@ -15,6 +15,7 @@
     <p v-if="ayuda" id="ayuda-boton" class="sk-well p-4 text-sm leading-snug text-slate-300">
       Ejecuta la macro aunque esté pausada. Las pulsaciones cortas (pausa, siguiente) siguen yendo a Spotify.
       Si tus auriculares usan la pulsación larga para su propia app (algunos Galaxy Buds o Pixel Buds), cámbiala allí a «asistente de voz».
+      Mientras haya una macro vinculada, otra app del móvil también podría lanzarla con unos auriculares conectados, incluso bloqueado: no vincules una que no quieras que se ejecute sola.
     </p>
 
     <div v-if="elegibles.length" class="grid grid-cols-2 gap-2 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-2" role="radiogroup" aria-label="Macro del botón">

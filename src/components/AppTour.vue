@@ -141,7 +141,6 @@ const STEPS = [
     points: [
       { icono: 'feature:salto', titulo: 'Saltar repetidas', detalle: 'Salta las canciones que ya has oído hace poco.' },
       { icono: 'ajuste:brujula', titulo: 'Modo de escucha', detalle: 'Elige un modo: Descubrir, Casual o A mi medida.' },
-      { icono: 'feature:anuncios', titulo: 'Sin anuncios', detalle: 'Silencia los anuncios si no tienes Premium.' },
       { icono: 'feature:luna', titulo: 'Temporizador', detalle: 'Programa un temporizador para dormirte con música.' }
     ]
   },

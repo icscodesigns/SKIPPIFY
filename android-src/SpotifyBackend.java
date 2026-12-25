@@ -25,6 +25,8 @@ import java.net.URLEncoder;
  */
 public final class SpotifyBackend {
 
+    /** Único servidor que puede recibir el token de acceso. */
+    static final String API_HOST = "https://api.spotify.com/";
     public static final String TOKEN_URL = "https://accounts.spotify.com/api/token";
 
     private SpotifyBackend() { }
@@ -229,6 +231,9 @@ public final class SpotifyBackend {
 
         @Override
         public MacroRunner.Response send(String method, String url, String jsonBody) {
+            // El token sólo viaja a la API de Spotify, venga la URL de donde venga
+            // (la paginación llega como URL completa en sus respuestas).
+            if (url == null || !url.startsWith(API_HOST)) return new MacroRunner.Response(0, null);
             String bearer = session.bearer();
             if (bearer == null) return new MacroRunner.Response(401, null);
 

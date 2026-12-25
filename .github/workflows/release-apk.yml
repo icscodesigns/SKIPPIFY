@@ -15,20 +15,21 @@ concurrency:
   group: release-apk
   cancel-in-progress: true
 
+# Tres jobs a propósito: npm y Gradle ejecutan código de terceros, así que donde
+# corren no hay ni clave de firma ni permiso para publicar. La clave sólo existe en
+# «firmar», que no instala nada, y el permiso de escritura sólo en «publicar».
+permissions:
+  contents: read
+
 jobs:
-  build:
+  compilar:
     # windows-latest a propósito: build-apk.ps1 es el mismo script probado en
     # local, con todo el parcheado del manifiesto y los servicios nativos.
     # Portarlo a bash duplicaría esa lógica delicada por dos sitios.
     runs-on: windows-latest
 
-    permissions:
-      contents: write   # necesario para crear la release
-
     # Las acciones van fijadas a un commit concreto (con la versión en el
-    # comentario): una etiqueta se puede mover, un SHA no. Este job tiene
-    # acceso a la clave de firma, así que no debe ejecutar código que cambie
-    # sin que nadie lo vea.
+    # comentario): una etiqueta se puede mover, un SHA no.
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -36,6 +37,7 @@ jobs:
           # El versionCode es el número de commits: hace falta la historia
           # entera, no el clon superficial que hace checkout por defecto.
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -49,87 +51,81 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      # Este paso comprueba los cuatro secrets ANTES de compilar, y dice cuál
-      # falla. Un fallo aquí costaba antes una compilación entera de cinco
-      # minutos para acabar en un error mudo.
-      #
-      # No imprime nada derivado de los secrets (ni siquiera su longitud): sólo
-      # si están presentes y si el keystore abre.
-      - name: Restaurar y comprobar el keystore
+      - name: Compilar APK sin firmar
         shell: pwsh
+        run: .\scripts\build-apk.ps1 -SinFirmar
+
+      - name: Pasar la APK al job de firma
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: apk-sin-firmar
+          path: |
+            dist/*.apk
+            dist/latest.json
+          if-no-files-found: error
+          retention-days: 1
+
+  firmar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Recoger la APK
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          name: apk-sin-firmar
+          path: entrada
+
+      # Comprueba los cuatro secrets antes de firmar y dice cuál falla. No imprime
+      # nada derivado de ellos (ni siquiera su longitud). Los mensajes salen como
+      # anotaciones porque se pueden leer desde fuera sin dar acceso a los logs.
+      - name: Comprobar el keystore y firmar
         env:
           KEYSTORE_BASE64: ${{ secrets.SKIPPIFY_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.SKIPPIFY_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.SKIPPIFY_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.SKIPPIFY_KEY_PASSWORD }}
+          KS_PASS: ${{ secrets.SKIPPIFY_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.SKIPPIFY_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.SKIPPIFY_KEY_PASSWORD }}
+          # Huella (pública) del certificado con el que se firma desde el principio.
+          CERT_SHA256: 1EE85E4042100ACB496D4B710B5EBF8F0AB15E8D4346717B8B986F447CCD5EE1
         run: |
-          # Los mensajes salen como anotaciones (::notice:: / ::error::) además
-          # de por consola: las anotaciones se pueden consultar por la API en un
-          # repo público, mientras que los logs exigen autenticación. Así el
-          # diagnóstico es legible desde fuera sin dar acceso a nadie.
-          function Aviso ($texto) { Write-Host "::notice::$texto" }
-          function Abortar ($texto) {
-            Write-Host "::error::$texto"
-            exit 1
-          }
+          set -euo pipefail
+          abortar () { echo "::error::$1"; exit 1; }
+          for n in KEYSTORE_BASE64 KS_PASS KS_ALIAS KEY_PASS; do
+            [ -n "${!n//[[:space:]]/}" ] || abortar "Falta un secret de firma ($n). Revisa Settings > Secrets and variables > Actions, pestaña 'Secrets' (no 'Variables')."
+          done
 
-          $problemas = @()
-          foreach ($nombre in 'KEYSTORE_BASE64', 'KEYSTORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD') {
-            $valor = [Environment]::GetEnvironmentVariable($nombre)
-            if ([string]::IsNullOrWhiteSpace($valor)) {
-              $problemas += "SKIPPIFY_$nombre VACIO"
-            }
-          }
-          if ($problemas.Count) {
-            $detalle = $problemas -join '; '
-            Abortar "Secrets no visibles para el workflow ($detalle). Revisa que estén en Settings > Secrets and variables > Actions, pestaña 'Secrets' (no 'Variables'), como Repository secrets."
-          }
+          export KS_FILE="$RUNNER_TEMP/skippify-release.jks"
+          trap 'rm -f "$KS_FILE"' EXIT
+          tr -d '[:space:]' <<<"$KEYSTORE_BASE64" | base64 -d > "$KS_FILE" || abortar "SKIPPIFY_KEYSTORE_BASE64 no es base64 válido: vuelve a copiarlo entero."
+          [ "$(stat -c %s "$KS_FILE")" -ge 1000 ] || abortar "El keystore decodificado es demasiado pequeño: el secret está truncado."
+          keytool -list -keystore "$KS_FILE" -storepass:env KS_PASS -alias "$KS_ALIAS" > /dev/null 2>&1 ||
+            abortar "keytool no pudo abrir el keystore. Revisa SKIPPIFY_KEYSTORE_PASSWORD y SKIPPIFY_KEY_ALIAS contra android-keystore.properties."
 
-          # Los saltos de línea que mete un copiar/pegar no rompen la decodificación,
-          # pero un recorte a medias sí: por eso se comprueba el tamaño resultante.
-          $limpio = $env:KEYSTORE_BASE64 -replace '\s', ''
-          try {
-            $bytes = [Convert]::FromBase64String($limpio)
-          } catch {
-            Abortar "SKIPPIFY_KEYSTORE_BASE64 no es base64 valido. Vuelve a copiarlo entero con: Get-Content android-keystore.base64.txt -Raw | Set-Clipboard"
-          }
-          if ($bytes.Length -lt 1000) {
-            Abortar "El keystore decodificado es demasiado pequeño: el secret esta truncado."
-          }
+          bash scripts/firmar-apk.sh entrada dist
 
-          $path = Join-Path $env:RUNNER_TEMP 'skippify-release.jks'
-          [System.IO.File]::WriteAllBytes($path, $bytes)
+      - name: Pasar la APK firmada
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: apk-firmada
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
 
-          # keytool falla si la contraseña o el alias no son los del keystore, que
-          # es justo el error que de otro modo aparecería enterrado en Gradle.
-          #
-          # $ErrorActionPreference vale 'stop' en los runners y PowerShell 7.4
-          # convierte por su cuenta el código de salida de un ejecutable en
-          # excepción, así que la llamada se envuelve para poder dar un mensaje
-          # propio en vez de un volcado de PowerShell.
-          $salida = ''
-          try {
-            $salida = (& keytool -list -keystore $path -storepass $env:KEYSTORE_PASSWORD -alias $env:KEY_ALIAS 2>&1 | Out-String)
-          } catch {
-            $salida = "$_"
-          }
-          if ($LASTEXITCODE -ne 0) {
-            # Se recorta y se limpia de saltos: una anotación es de una línea.
-            $motivo = ($salida -replace '\s+', ' ').Trim()
-            if ($motivo.Length -gt 300) { $motivo = $motivo.Substring(0, 300) }
-            Abortar "keytool no pudo abrir el keystore (codigo $LASTEXITCODE). Revisa SKIPPIFY_KEYSTORE_PASSWORD y SKIPPIFY_KEY_ALIAS contra android-keystore.properties. Detalle: $motivo"
-          }
-
-          Aviso "Keystore verificado correctamente."
-          "SKIPPIFY_KEYSTORE_FILE=$path" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
-      - name: Compilar APK firmada
-        shell: pwsh
-        env:
-          SKIPPIFY_KEYSTORE_PASSWORD: ${{ secrets.SKIPPIFY_KEYSTORE_PASSWORD }}
-          SKIPPIFY_KEY_ALIAS: ${{ secrets.SKIPPIFY_KEY_ALIAS }}
-          SKIPPIFY_KEY_PASSWORD: ${{ secrets.SKIPPIFY_KEY_PASSWORD }}
-        run: .\scripts\build-apk.ps1
+  publicar:
+    needs: firmar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # necesario para crear la release
+    steps:
+      - name: Recoger la APK firmada
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          name: apk-firmada
+          path: dist
 
       - name: Leer datos de la build
         id: meta

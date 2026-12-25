@@ -21,7 +21,8 @@
       @expulsar="onExpulsar"
       @renombrar="onRenombrar"
     >
-      <template v-if="activeStatus !== 'ready' || message || error" #aviso>
+      <template v-if="activeStatus !== 'ready' || message || error || llenos[activeGroupId]" #aviso>
+        <p v-if="llenos[activeGroupId]" class="rounded-2xl bg-amber-400/[0.16] px-4 py-3 text-sm font-semibold leading-snug text-amber-100" role="status">Has llegado al límite de 50 MB en este grupo: lo nuevo ya no se comparte en él. Para empezar de cero, sal y vuelve a entrar con otra invitación.</p>
         <div v-if="activeStatus !== 'ready'" class="flex items-start gap-3.5 rounded-card bg-sky-500/[0.16] p-4 text-sm font-semibold leading-snug text-sky-100" role="status">
           <GrupoIcono :name="activeStatus === 'expelled' ? 'userX' : activeStatus === 'joining' ? 'key' : 'restore'" class="h-7 w-7 shrink-0 text-sky-300" />
           <p class="min-w-0">
@@ -45,6 +46,9 @@
         <InvitacionExpres :codigo="expres.codigo" :caduca="expres.caduca" :nombre-grupo="activeGroup.name" @nueva="onExpres" />
       </template>
     </GrupoDetalle>
+
+    <!-- Al salir del último grupo no queda ficha donde contar cómo ha ido. -->
+    <p v-if="!activeGroup && !nuevo && (message || error)" class="mx-auto mt-4 w-full max-w-2xl rounded-2xl px-4 py-3 text-sm font-semibold leading-snug" :class="error ? 'bg-rose-400/[0.16] text-rose-200' : 'bg-white/[0.07] text-slate-300'" role="status" data-aviso-salida>{{ error || message }}</p>
 
     <!-- Crear o unirme: sube desde abajo al pulsar el «+». -->
     <HojaInferior :abierta="!!nuevo" titulo="Nuevo grupo" @cerrar="$emit('update:nuevo', '')">
@@ -81,7 +85,9 @@
           <p class="text-sm leading-relaxed text-slate-300">
             En un grupo, todos los miembros ven tu nombre y lo que escuchas de los últimos 40 días: título,
             artista, hora y duración. Viaja cifrado de extremo a extremo por relays públicos de Nostr, que no
-            pueden leerlo pero sí ven la IP de tu móvil. Al salir se retira lo tuyo del grupo.
+            pueden leerlo pero sí ven la IP de tu móvil. También se comparten la estructura de tus macros (se
+            apaga en Macros), cuándo estás activo y la versión de tu app. Al salir, lo tuyo se borra de los
+            móviles del grupo cuando sincronicen.
           </p>
           <label class="flex min-h-[44px] items-center gap-3 text-[15px] font-bold leading-tight text-white">
             <input v-model="aceptaAviso" type="checkbox" class="h-6 w-6 shrink-0 accent-[#1ed760]" data-acepto-grupos>
@@ -142,6 +148,7 @@ const {
   createGroup,
   joinGroup,
   leaveGroup,
+  llenos,
   setActiveGroup,
   createExpressInvite,
   expulsarMiembro,

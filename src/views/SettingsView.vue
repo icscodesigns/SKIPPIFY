@@ -594,16 +594,6 @@ function applyImportedFeatures (incoming) {
   if (typeof incoming.skipDuplicatesInterval === 'string') {
     featureState.skipDuplicatesInterval = sanitizeSkipInterval(incoming.skipDuplicatesInterval)
   }
-  if (typeof incoming.silenceAds === 'boolean') featureState.silenceAds = incoming.silenceAds
-  if (Array.isArray(incoming.silenceAdsKeywords)) {
-    const keywords = incoming.silenceAdsKeywords
-      .map(v => (v || '').toString().trim().toLowerCase())
-      .filter((v, i, arr) => v && arr.indexOf(v) === i)
-    for (const kw of ['publicidad', 'anuncio', 'anuncios']) {
-      if (!keywords.includes(kw)) keywords.push(kw)
-    }
-    featureState.silenceAdsKeywords = keywords
-  }
 }
 
 async function onImportFileChange (ev) {
@@ -733,7 +723,7 @@ const ajustesRegistro = computed(() => [
     tono: 'rose',
     valor: fundidoCompartir.value,
     poner: setFundidoCompartir,
-    ayuda: 'Activado por defecto. Todos los miembros de tus grupos pueden ver y descargar los títulos, artistas y horas de lo que escuchas. Desactívalo y se retira de tus grupos; la versión de tu app se sigue mostrando.'
+    ayuda: 'Apagado salvo que lo enciendas. Con él, todos los miembros de tus grupos pueden ver y descargar los títulos, artistas y horas de lo que escuchas. Al apagarlo se borra de tus grupos; la versión de tu app se sigue mostrando.'
   }
 ])
 const playLogMessage = ref('')

@@ -23,7 +23,12 @@ param(
     #     REQUEST_INSTALL_PACKAGES ni USE_EXACT_ALARM, que Play restringe.
     [Parameter(Mandatory = $false)]
     [ValidateSet("github", "play")]
-    [string]$Canal = "github"
+    [string]$Canal = "github",
+
+    # Compila la release sin firmarla y sin necesitar el keystore. Es lo que usa
+    # GitHub: la firma va en otro job, donde no se ejecuta código de terceros.
+    [Parameter(Mandatory = $false)]
+    [switch]$SinFirmar
 )
 
 $ErrorActionPreference = "Stop"
@@ -323,7 +328,7 @@ if ($manifestContent -notmatch "SkippifyForegroundService") {
             android:exported="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Detecta la reproduccion de Spotify mediante NotificationListenerService para saltar duplicadas, silenciar anuncios y ejecutar las macros del usuario; necesita seguir activo mientras suena musica." />
+                android:value="Detecta la reproduccion de Spotify mediante NotificationListenerService para saltar duplicadas y ejecutar las macros del usuario; necesita seguir activo mientras suena musica." />
         </service>
 '@
     $manifestContent = $manifestContent -replace '</application>', "$fgServiceXml`n    </application>"
@@ -331,6 +336,12 @@ if ($manifestContent -notmatch "SkippifyForegroundService") {
     Write-Step "AndroidManifest.xml parcheado con SkippifyForegroundService"
 } else {
     Write-Step "AndroidManifest.xml ya contiene SkippifyForegroundService"
+}
+
+# Un android/ generado antes de retirar «Callar anuncios» aún lo declaraba.
+if ($manifestContent -match 'saltar duplicadas, silenciar anuncios y') {
+    $manifestContent = $manifestContent -replace 'saltar duplicadas, silenciar anuncios y', 'saltar duplicadas y'
+    $manifestChanged = $true
 }
 
 # Deep link OAuth de Spotify (pestaña Macros): la vuelta del navegador entra por
@@ -422,6 +433,15 @@ if ($manifestContent -notmatch "BootCompletedReceiver") {
     $manifestContent = $manifestContent -replace '</application>', "$bootXml`n    </application>"
     $manifestChanged = $true
     Write-Step "AndroidManifest.xml parcheado con BootCompletedReceiver"
+}
+
+# La pantalla principal no comparte tarea con ninguna otra app: en Android 10 y
+# anteriores, una app maliciosa podía colocar la suya encima de Skippify.
+if ($manifestContent -notmatch '(?s)<activity[^>]*android:name="\.MainActivity"[^>]*android:taskAffinity|<activity[^>]*android:taskAffinity=""[^>]*android:name="\.MainActivity"') {
+    $manifestContent = $manifestContent -replace '(android:name="\.MainActivity")', '$1 android:taskAffinity=""'
+    if ($manifestContent -notmatch 'MainActivity" android:taskAffinity=""') { throw "No se pudo aislar la tarea de MainActivity" }
+    $manifestChanged = $true
+    Write-Step "AndroidManifest.xml: MainActivity con su propia tarea"
 }
 
 # AlarmasReceiver: el vigilante del servicio, el temporizador, el aviso de los
@@ -566,7 +586,7 @@ $appGradle = $appGradle -replace 'versionCode\s+\d+', "versionCode $appVersionCo
 $appGradle = $appGradle -replace 'versionName\s+"[^"]*"', "versionName `"$appVersion`""
 Write-Step "build.gradle: versionCode $appVersionCode / versionName $appVersion"
 
-if ($BuildType -eq "release") {
+if ($BuildType -eq "release" -and -not $SinFirmar) {
     # ── Resolución del keystore ────────────────────────────────────────────────
     # En CI llegan por variables de entorno (desde los secrets del repo); en
     # local, del fichero que genera scripts/create-keystore.ps1.
@@ -743,9 +763,10 @@ if ($Canal -eq "play") {
     return
 }
 
-$sourceApk = Join-Path $androidDir "app\build\outputs\apk\$BuildType\app-$BuildType.apk"
+$sufijoApk = if ($BuildType -eq "release" -and $SinFirmar) { "$BuildType-unsigned" } else { $BuildType }
+$sourceApk = Join-Path $androidDir "app\build\outputs\apk\$BuildType\app-$sufijoApk.apk"
 if (-not (Test-Path $sourceApk)) {
-    throw "No se generó app-$BuildType.apk"
+    throw "No se generó app-$sufijoApk.apk"
 }
 
 $versionedApkName = "Skippify-$apkVersionLabel.apk"

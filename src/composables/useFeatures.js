@@ -17,9 +17,7 @@ const FEATURE_DEFAULTS = {
    */
   listeningModeChosen: false,
   skipDuplicates: true,
-  skipDuplicatesInterval: '1w',
-  silenceAds: false,
-  silenceAdsKeywords: ['publicidad', 'anuncio', 'anuncios']
+  skipDuplicatesInterval: '1w'
 }
 
 const CUSTOM_SKIP_DEFAULTS = {
@@ -50,19 +48,8 @@ function load () {
     next.listeningMode = sanitizeListeningMode(next.listeningMode)
     next.listeningModeChosen = !!next.listeningModeChosen
     next.skipDuplicatesInterval = sanitizeSkipInterval(next.skipDuplicatesInterval)
-    // Backward compatibility: migrate legacy `skipAds` to `silenceAds`.
-    if (typeof next.silenceAds !== 'boolean' && typeof parsed?.skipAds === 'boolean') {
-      next.silenceAds = !!parsed.skipAds
-    }
-    if (!Array.isArray(next.silenceAdsKeywords)) {
-      next.silenceAdsKeywords = [...FEATURE_DEFAULTS.silenceAdsKeywords]
-    }
-    next.silenceAdsKeywords = next.silenceAdsKeywords
-      .map(v => (v || '').toString().trim().toLowerCase())
-      .filter((v, i, arr) => v && arr.indexOf(v) === i)
-    for (const kw of FEATURE_DEFAULTS.silenceAdsKeywords) {
-      if (!next.silenceAdsKeywords.includes(kw)) next.silenceAdsKeywords.push(kw)
-    }
+    // «Callar anuncios» se retiró: lo guardado por versiones anteriores se olvida.
+    for (const k of ['silenceAds', 'silenceAdsKeywords', 'skipAds']) delete next[k]
     return next
   } catch {
     return { ...FEATURE_DEFAULTS }
@@ -257,17 +244,6 @@ function applyNativeFeatureConfig (config = {}) {
     ? config.skipDuplicates
     : FEATURE_DEFAULTS.skipDuplicates
   state.skipDuplicatesInterval = sanitizeSkipInterval(config.skipDuplicatesInterval)
-  state.silenceAds = typeof config.silenceAds === 'boolean'
-    ? config.silenceAds
-    : FEATURE_DEFAULTS.silenceAds
-  state.silenceAdsKeywords = Array.isArray(config.silenceAdsKeywords)
-    ? config.silenceAdsKeywords
-      .map(v => (v || '').toString().trim().toLowerCase())
-      .filter((v, i, arr) => v && arr.indexOf(v) === i)
-    : [...FEATURE_DEFAULTS.silenceAdsKeywords]
-  for (const kw of FEATURE_DEFAULTS.silenceAdsKeywords) {
-    if (!state.silenceAdsKeywords.includes(kw)) state.silenceAdsKeywords.push(kw)
-  }
 
   customSkipConfig.skipDuplicates = typeof config.customSkipDuplicates === 'boolean'
     ? config.customSkipDuplicates
@@ -291,8 +267,6 @@ async function syncNativeFeatureConfig () {
         listeningMode: state.listeningMode,
         skipDuplicates: !!state.skipDuplicates,
         skipDuplicatesInterval: sanitizeSkipInterval(state.skipDuplicatesInterval),
-        silenceAds: !!state.silenceAds,
-        silenceAdsKeywords: Array.isArray(state.silenceAdsKeywords) ? [...state.silenceAdsKeywords] : [...FEATURE_DEFAULTS.silenceAdsKeywords],
         customSkipDuplicates: !!customSkipConfig.skipDuplicates,
         customSkipDuplicatesInterval: sanitizeSkipInterval(customSkipConfig.skipDuplicatesInterval)
       })
@@ -303,16 +277,6 @@ async function syncNativeFeatureConfig () {
       await NL.setSkipConfig({
         enabled: !!state.skipDuplicates,
         interval: sanitizeSkipInterval(state.skipDuplicatesInterval)
-      })
-    }
-    if (NL?.setAdsMuteConfig) {
-      await NL.setAdsMuteConfig({
-        enabled: !!state.silenceAds
-      })
-    }
-    if (NL?.setAdsMuteKeywords) {
-      await NL.setAdsMuteKeywords({
-        keywords: Array.isArray(state.silenceAdsKeywords) ? [...state.silenceAdsKeywords] : [...FEATURE_DEFAULTS.silenceAdsKeywords]
       })
     }
   } catch { /* ignored */ }

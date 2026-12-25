@@ -1,6 +1,6 @@
 # Política de privacidad de Skippify
 
-Última actualización: 22 de diciembre de 2026
+Última actualización: 26 de diciembre de 2026
 
 Skippify es una app para Android que mejora la escucha en Spotify: salta
 canciones repetidas, ejecuta macros y te enseña estadísticas de lo que escuchas.
@@ -21,7 +21,7 @@ sonando o en pausa. Ignora las notificaciones de cualquier otra app.
 
 Las usa para:
 
-- saber qué suena y saltar las canciones repetidas o silenciar anuncios;
+- saber qué suena y saltar las canciones repetidas;
 - guardar tu historial de escuchas y calcular tus estadísticas (Inicio, Wrapped,
   widgets);
 - ejecutar las macros que tú configures.
@@ -31,8 +31,8 @@ Ese historial se guarda **solo en tu teléfono**.
 ### Cuenta de Spotify (opcional)
 
 Si vinculas tu cuenta, la app inicia sesión directamente con Spotify (OAuth con
-PKCE) usando **tu propio Client ID**. El token de acceso se guarda en el
-teléfono y las llamadas van directamente de tu teléfono a `api.spotify.com`.
+PKCE) usando **tu propio Client ID**. La sesión se guarda en el
+teléfono, cifrada con una clave del almacén seguro de Android, y las llamadas van directamente de tu teléfono a `api.spotify.com`.
 
 Permisos que se piden: perfil básico, playlists (leer y modificar), biblioteca
 (leer y modificar), canciones escuchadas recientemente, canción actual y estado
@@ -58,8 +58,11 @@ Si creas un grupo o te unes a uno, compartes con sus miembros:
 
 - el nombre que elijas para el grupo;
 - tus escuchas (canción, artista y hora) y la puntuación semanal derivada de ellas;
-- tu presencia (si la app está activa) y, si los activas, tu registro de
-  funcionalidad y las macros que decidas compartir;
+- tu presencia (cuándo estuvo activa la app) y la versión que tienes instalada;
+- tus macros, para que puedan verlas y clonarlas. Puedes dejar de compartirlas
+  cuando quieras;
+- **solo si lo activas** (viene apagado), tu registro de funcionalidad: cada
+  canción y lo que decidió la app con ella;
 - las canciones que recomiendas a otro miembro, con su nota. La app solo se las
   enseña al destinatario, pero las reciben los teléfonos de todo el grupo. Se
   retiran a los 60 días;
@@ -84,8 +87,11 @@ anónima y, como cualquier servidor de internet, tu dirección IP. Esos relés n
 son de Skippify y tienen sus propias políticas.
 
 Antes de crear o unirte a un grupo la app te pide confirmar que entiendes qué se
-comparte. Al salir de un grupo, la app retira tus registros de él y avisa al
-resto; los miembros que ya los hubiesen recibido pueden conservar una copia.
+comparte. Al salir de un grupo, la app ordena borrar tus datos y los teléfonos
+de los demás los eliminan cuando sincronizan. Hay tres límites: si sales sin
+conexión o te expulsan, tus datos dejan de verse pero pueden seguir guardados en
+esos teléfonos; los relés pueden conservar mensajes cifrados hasta 60 días; y no
+podemos impedir que alguien haya guardado una copia por su cuenta.
 
 ### Comprobación de actualizaciones (solo la versión distribuida por GitHub)
 

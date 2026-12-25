@@ -932,8 +932,6 @@ public class NotifListenerPlugin extends Plugin
         String listeningMode = call.getString("listeningMode", "custom");
         boolean skipDuplicates = call.getBoolean("skipDuplicates", true);
         String skipDuplicatesInterval = call.getString("skipDuplicatesInterval", "1w");
-        boolean silenceAds = call.getBoolean("silenceAds", false);
-        List<String> silenceAdsKeywords = parseKeywords(call.getArray("silenceAdsKeywords"));
         boolean customSkipDuplicates = call.getBoolean("customSkipDuplicates", skipDuplicates);
         String customSkipDuplicatesInterval = call.getString("customSkipDuplicatesInterval", skipDuplicatesInterval);
 
@@ -942,8 +940,6 @@ public class NotifListenerPlugin extends Plugin
             listeningMode,
             skipDuplicates,
             skipDuplicatesInterval,
-            silenceAds,
-            silenceAdsKeywords,
             customSkipDuplicates,
             customSkipDuplicatesInterval
         );
@@ -965,26 +961,6 @@ public class NotifListenerPlugin extends Plugin
         call.resolve();
     }
 
-    /**
-     * Persists "silence ads" setting so native listener can mute/unmute
-     * media volume when Spotify notifications indicate ads.
-     */
-    @PluginMethod
-    public void setAdsMuteConfig(PluginCall call) {
-        boolean enabled = call.getBoolean("enabled", false);
-        SpotifyNotificationListener.configureSilenceAds(getContext(), enabled);
-        emitFeatureConfigChanged();
-        call.resolve();
-    }
-
-    @PluginMethod
-    public void setAdsMuteKeywords(PluginCall call) {
-        List<String> keywords = parseKeywords(call.getArray("keywords"));
-        SpotifyNotificationListener.configureSilenceAdsKeywords(getContext(), keywords);
-        emitFeatureConfigChanged();
-        call.resolve();
-    }
-
     // ── Internal helpers ──────────────────────────────────────────────────────
 
     private JSObject buildFeatureConfig() {
@@ -994,37 +970,8 @@ public class NotifListenerPlugin extends Plugin
         result.put("skipDuplicatesInterval", SpotifyNotificationListener.getSkipDuplicatesInterval(getContext()));
         result.put("customSkipDuplicates", SpotifyNotificationListener.getCustomSkipDuplicates(getContext()));
         result.put("customSkipDuplicatesInterval", SpotifyNotificationListener.getCustomSkipDuplicatesInterval(getContext()));
-        result.put("silenceAds", SpotifyNotificationListener.isSilenceAdsEnabled(getContext()));
         result.put("silenceAdsKeywords", toJSArray(SpotifyNotificationListener.getSilenceAdsKeywords(getContext())));
         return result;
-    }
-
-    private List<String> parseKeywords(JSArray arr) {
-        List<String> out = new ArrayList<>();
-        if (arr == null) return out;
-        try {
-            for (int i = 0; i < arr.length(); i++) {
-                String raw = arr.optString(i, "");
-                if (raw == null) continue;
-                String trimmed = raw.trim();
-                if (!trimmed.isEmpty() && !out.contains(trimmed)) {
-                    out.add(trimmed);
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return out;
-    }
-
-    private JSArray toJSArray(List<String> list) {
-        JSArray out = new JSArray();
-        if (list == null) return out;
-        for (String item : list) {
-            if (item != null) {
-                out.put(item);
-            }
-        }
-        return out;
     }
 
     // ── Temporizador de escucha ───────────────────────────────────────────────

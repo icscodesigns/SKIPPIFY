@@ -63,6 +63,7 @@ jobs:
           $fallos = @()
           if ($x -notmatch 'android:allowBackup="false"') { $fallos += 'allowBackup no está en false' }
           if ($x -notmatch 'AlarmasReceiver') { $fallos += 'falta AlarmasReceiver' }
+          if ($x -notmatch '(?s)<activity[^>]*android:name="com\.skippify\.app\.MainActivity"[^>]*android:taskAffinity=""') { $fallos += 'MainActivity sin su propia tarea' }
           if ('${{ matrix.canal }}' -eq 'play') {
             if ($x -match 'REQUEST_INSTALL_PACKAGES') { $fallos += 'Play con REQUEST_INSTALL_PACKAGES' }
             if ($x -match 'USE_EXACT_ALARM') { $fallos += 'Play con USE_EXACT_ALARM' }
@@ -71,3 +72,68 @@ jobs:
           }
           if ($fallos.Count) { Write-Host "::error::$($fallos -join '; ')"; exit 1 }
           Write-Host "Manifiesto correcto ($($m.FullName))"
+
+  # Ensayo de la publicación: la misma release sin firmar y el mismo script de firma
+  # que usa main, pero con una clave de usar y tirar.
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Compilar APK sin firmar
+        shell: pwsh
+        run: .\scripts\build-apk.ps1 -SinFirmar
+
+      - name: Pasar la APK al ensayo de firma
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: apk-ensayo
+          path: |
+            dist/*.apk
+            dist/latest.json
+          if-no-files-found: error
+          retention-days: 1
+
+  firma:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Recoger la APK
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          name: apk-ensayo
+          path: entrada
+
+      - name: Firmar con una clave de prueba
+        env:
+          KS_PASS: solo-para-probar
+          KEY_PASS: solo-para-probar
+          KS_ALIAS: prueba
+        run: |
+          set -euo pipefail
+          export KS_FILE="$RUNNER_TEMP/prueba.jks"
+          keytool -genkeypair -keystore "$KS_FILE" -storepass:env KS_PASS -keypass:env KEY_PASS \
+            -alias prueba -keyalg RSA -keysize 2048 -validity 1 -dname CN=Prueba
+          bash scripts/firmar-apk.sh entrada dist
+          cat dist/latest.json

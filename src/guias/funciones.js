@@ -1,6 +1,6 @@
 /**
- * Guía animada de la pestaña Funciones, en seis pasos: cómo decide el salto de
- * repetidas, los tres modos, la calibración, el silenciamiento de anuncios, el
+ * Guía animada de la pestaña Funciones, en cinco pasos: cómo decide el salto de
+ * repetidas, los tres modos, la calibración, el
  * temporizador y dónde se enciende cada cosa. Las escenas animadas
  * están en `components/guias/EscenaFunciones.vue`.
  */
@@ -51,17 +51,6 @@ export const guiaFunciones = crearGuia({
       ]
     },
     {
-      id: 'anuncios',
-      titulo: 'Silencia los anuncios',
-      escena: EscenaFunciones,
-      escenaProps: { paso: 'anuncios' },
-      puntos: [
-        { icono: 'feature:anuncios', titulo: 'Baja el volumen', detalle: 'Mientras dura un anuncio, el volumen baja. Al terminar, vuelve a como estaba.', tono: 'amber' },
-        { icono: 'ajuste:etiqueta', titulo: 'Palabras clave', detalle: 'Detecta el anuncio por su título. Puedes añadir tus propias palabras.', tono: 'amber' },
-        { icono: 'ajuste:escudo', titulo: 'Solo cuentas gratuitas', detalle: 'En Premium no hay anuncios, así que no hace nada. Es experimental.', tono: 'amber' }
-      ]
-    },
-    {
       id: 'temporizador',
       titulo: 'Temporizador',
       escena: EscenaFunciones,
@@ -78,8 +67,8 @@ export const guiaFunciones = crearGuia({
       escena: EscenaFunciones,
       escenaProps: { paso: 'vista' },
       puntos: [
-        { icono: 'ajuste:ojo', titulo: 'Su estado, de un vistazo', detalle: 'Cada función tiene su tarjeta, siempre abierta: el modo, los anuncios o el tiempo que queda.' },
-        { icono: 'ajuste:comprobado', titulo: 'Se enciende ahí mismo', detalle: 'Las repetidas y los anuncios, con su interruptor. El temporizador, con su botón.' },
+        { icono: 'ajuste:ojo', titulo: 'Su estado, de un vistazo', detalle: 'Cada función tiene su tarjeta, siempre abierta: el modo o el tiempo que queda.' },
+        { icono: 'ajuste:comprobado', titulo: 'Se enciende ahí mismo', detalle: 'Las repetidas, con su interruptor. El temporizador, con su botón.' },
         { icono: 'ajuste:campana', titulo: 'También sin abrir la app', detalle: 'El modo se cambia desde la notificación y desde el widget de la pantalla de inicio.' }
       ]
     }

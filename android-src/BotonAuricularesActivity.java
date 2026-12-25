@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -59,6 +61,9 @@ public class BotonAuricularesActivity extends Activity {
         // Theme.NoDisplay exige cerrar antes de onResume.
         finish();
         if (rebote) return;
+        // Esta pantalla la puede abrir cualquier app instalada: sin auriculares (ni
+        // altavoz o coche) conectados, la orden no viene de un botón.
+        if (!hayAudioExterno(app)) return;
 
         new Thread(new Runnable() {
             public void run() {
@@ -72,6 +77,32 @@ public class BotonAuricularesActivity extends Activity {
                 avisar(app, texto(r));
             }
         }, "skippify-boton").start();
+    }
+
+    /** ¿Hay alguna salida de audio que no sea la del propio móvil? En caso de duda, sí. */
+    private static boolean hayAudioExterno(Context app) {
+        try {
+            AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+            if (am == null) return true;
+            for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_ALL)) {
+                switch (d.getType()) {
+                    case AudioDeviceInfo.TYPE_BUILTIN_EARPIECE:
+                    case AudioDeviceInfo.TYPE_BUILTIN_SPEAKER:
+                    case AudioDeviceInfo.TYPE_BUILTIN_MIC:
+                    case AudioDeviceInfo.TYPE_TELEPHONY:
+                    case AudioDeviceInfo.TYPE_FM_TUNER:
+                    case 24: // TYPE_BUILTIN_SPEAKER_SAFE (API 30)
+                    case 25: // TYPE_REMOTE_SUBMIX (API 30)
+                    case 28: // TYPE_ECHO_REFERENCE (sistema)
+                        break;
+                    default:
+                        return true;
+                }
+            }
+            return false;
+        } catch (Throwable t) {
+            return true;
+        }
     }
 
     /** Lo que se le dice al usuario tras la pulsación. */
