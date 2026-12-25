@@ -270,7 +270,8 @@ function guardarClon () {
     name: d.name,
     source: { ...d.source },
     action: { ...d.action },
-    target: accionMeta.value?.needsTarget ? { ...d.target } : null
+    target: accionMeta.value?.needsTarget ? { ...d.target } : null,
+    filtros: { ...d.filtros }
   })
   clon.value = null
   aviso.value = `Añadida a «Tus macros»: ${macro.name}`

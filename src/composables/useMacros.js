@@ -19,7 +19,9 @@ import { reactive, watch } from 'vue'
 import { useSpotify } from '@/composables/useSpotify'
 import { useEventStore } from '@/stores/events'
 import { claveCancion } from '@/lib/temas'
-import { LOTE_BIBLIOTECA, anadirSinRepetir, asegurarPlaylist, buscarUri, reemplazarPlaylist } from '@/lib/spotifyTemas'
+import { LOTE_BIBLIOTECA, anadirSinRepetir, asegurarPlaylist, buscarUri, consultarGuardadas, esUriDeCancion, leerPlaylist, reemplazarPlaylist } from '@/lib/spotifyTemas'
+import { aplicarFiltros, hayFiltros, normalizarFiltros } from '@/lib/macrosFiltros'
+import { aIds, deshacerEntrada, podarDeshacer } from '@/lib/macrosDeshacer'
 import { leerFuente } from '@/lib/fuentesMacro'
 import { ventanaSemana } from '@/lib/localhost/escuchas'
 
@@ -348,10 +350,17 @@ function podarHistorial (entradas) {
  */
 function anotarEnHistorial (macro, status, applied, message) {
   if (!Array.isArray(macro.historial)) macro.historial = []
+  const at = Date.now()
   macro.historial = podarHistorial([
-    { at: Date.now(), status, applied: Number(applied) || 0, message: message || '', origen: 'app' },
+    { at, status, applied: Number(applied) || 0, message: message || '', origen: 'app' },
     ...macro.historial
   ])
+  return at
+}
+
+/** Deja apuntado cómo deshacer la ejecución recién anotada en el historial. */
+function guardarDeshacer (macro, at, ops) {
+  if (ops.length) macro.deshacer = podarDeshacer([{ at, ops }, ...(macro.deshacer || [])])
 }
 
 export function normalizeMacro (macro) {
@@ -375,6 +384,7 @@ export function normalizeMacro (macro) {
   }
 
   macro.historial = podarHistorial(Array.isArray(macro.historial) ? macro.historial : [])
+  macro.deshacer = podarDeshacer(macro.deshacer)
 
   if (typeof macro.enabled !== 'boolean') macro.enabled = true
   if (!macro.source || typeof macro.source !== 'object') macro.source = { type: '' }
@@ -416,6 +426,7 @@ export function createMacro (draft) {
     source: sourceParaGuardar(draft.source),
     action: { ...draft.action },
     target: draft.target ? { ...draft.target } : null,
+    filtros: normalizarFiltros(draft),
     cursor: { seen: [], lastRunAt: null, tras: {} },
     stats: { runs: 0, applied: 0, lastResult: '' },
     ...(draft.preset ? { preset: draft.preset } : {})
@@ -450,6 +461,7 @@ export function updateMacro (id, draft) {
   macro.source = source
   macro.action = { ...draft.action }
   macro.target = target
+  macro.filtros = normalizarFiltros({ ...macro, filtros: draft.filtros })
   macro.name = (draft.name || '').trim() || describeMacro(macro)
   return macro
 }
@@ -851,13 +863,42 @@ async function writeLibrary (api, uris, method) {
   }
 }
 
-/** Añade canciones a una playlist. */
-async function addToPlaylist (api, playlistId, uris) {
+/** Más canciones que éstas y no se mira dónde estaba lo que se quita: no se podrá deshacer. */
+const TOPE_DESHACER = 3000
+
+/** Quita canciones de una playlist y apunta qué había y dónde, para poder deshacerlo. */
+async function quitarApuntando (spotify, playlistId, uris, ops) {
+  const antes = (await spotify.apiPaged(`/playlists/${playlistId}/items?limit=100&fields=items(item(uri)),next`, TOPE_DESHACER))
+    .map(i => (i?.item || i?.track)?.uri)
+  const fuera = new Set(uris)
+  const u = []
+  const p = []
+  antes.forEach((uri, i) => { if (fuera.has(uri)) { u.push(uri); p.push(i) } })
+  await removeFromPlaylist(spotify.api, playlistId, uris)
+  if (u.length && antes.length < TOPE_DESHACER) ops.push({ t: 'del', pl: playlistId, u: aIds(u), p })
+}
+
+/** Guarda o quita de «Tus me gusta», apuntando sólo las que de verdad cambian. */
+async function bibliotecaApuntando (spotify, uris, metodo, ops) {
+  const poner = metodo === 'PUT'
+  let guardadas = null
+  // Sin poder mirar qué había, la macro actúa igual, pero no se podrá deshacer.
+  try { guardadas = await consultarGuardadas(spotify, uris) } catch { /* ver arriba */ }
+  await writeLibrary(spotify.api, uris, metodo)
+  const cambian = guardadas ? [...new Set(uris)].filter(u => esUriDeCancion(u) && guardadas.get(u) !== poner) : []
+  if (cambian.length) ops.push({ t: poner ? 'like' : 'unlike', u: aIds(cambian) })
+}
+
+/** Añade canciones a una playlist, y apunta en `ops` cada lote en cuanto entra. */
+async function addToPlaylist (api, playlistId, uris, ops) {
+  let op = null
   for (const group of chunk(uris, WRITE_BATCH)) {
     await api(`/playlists/${playlistId}/${PLAYLIST_ITEMS}`, {
       method: 'POST',
       body: JSON.stringify({ uris: group })
     })
+    if (!op) ops.push(op = { t: 'add', pl: playlistId, u: [] })
+    op.u.push(...aIds(group))
   }
 }
 
@@ -878,7 +919,8 @@ async function enqueue (api, uris) {
   }
 }
 
-async function applyAction (macro, tracks, spotify) {
+/** Ejecuta la acción. En `ops` va dejando cómo deshacer cada cambio que Spotify acepta. */
+async function applyAction (macro, tracks, spotify, ops) {
   const { api } = spotify
   const action = macro.action.type
   const uris = tracks.map(track => track.uri)
@@ -890,7 +932,7 @@ async function applyAction (macro, tracks, spotify) {
 
   if (action === 'remove_from_source') {
     if (!macro.source?.playlistId) throw new Error('No hay playlist de origen que vaciar')
-    await removeFromPlaylist(api, macro.source.playlistId, uris)
+    await quitarApuntando(spotify, macro.source.playlistId, uris, ops)
     return tracks.length
   }
 
@@ -899,30 +941,36 @@ async function applyAction (macro, tracks, spotify) {
   if (action === 'copy' && sourceMeta(macro.source?.type)?.semanal && (targetType === 'new_playlist' || targetType === 'playlist')) {
     // Cada semana trae otra lista. La playlist que creó la macro se renueva entera;
     // una tuya sólo recibe lo que le falte, nunca se vacía.
-    if (targetType === 'playlist') return anadirSinRepetir(spotify, macro.target.playlistId, uris)
+    if (targetType === 'playlist') {
+      const nuevas = await anadirSinRepetir(spotify, macro.target.playlistId, uris)
+      if (nuevas.length) ops.push({ t: 'add', pl: macro.target.playlistId, u: aIds(nuevas) })
+      return nuevas.length
+    }
     const pl = await asegurarPlaylist(spotify, macro.target.playlistId, {
       nombre: macro.target.newPlaylistName,
       descripcion: 'Creada automáticamente por Skippify'
     })
     macro.target.playlistId = pl.id
     macro.target.playlistName = macro.target.newPlaylistName
+    const habia = pl.nueva ? [] : await leerPlaylist(spotify, pl.id)
     await reemplazarPlaylist(spotify, pl.id, uris)
+    ops.push({ t: 'set', pl: pl.id, u: aIds(habia) })
     return tracks.length
   }
 
   if (action === 'copy' || action === 'move') {
     if (targetType === 'liked') {
-      await writeLibrary(api, uris, 'PUT')
+      await bibliotecaApuntando(spotify, uris, 'PUT', ops)
     } else if (targetType === 'queue') {
       await enqueue(api, uris)
     } else {
       const playlistId = await resolveTargetPlaylistId(macro, spotify)
       if (!playlistId) throw new Error('No se pudo determinar la playlist de destino')
-      await addToPlaylist(api, playlistId, uris)
+      await addToPlaylist(api, playlistId, uris, ops)
     }
 
     if (action === 'move' && macro.source.playlistId) {
-      await removeFromPlaylist(api, macro.source.playlistId, uris)
+      await quitarApuntando(spotify, macro.source.playlistId, uris, ops)
     }
 
     return tracks.length
@@ -930,11 +978,11 @@ async function applyAction (macro, tracks, spotify) {
 
   if (action === 'remove') {
     if (targetType === 'liked') {
-      await writeLibrary(api, uris, 'DELETE')
+      await bibliotecaApuntando(spotify, uris, 'DELETE', ops)
     } else {
       const playlistId = await resolveTargetPlaylistId(macro, spotify)
       if (!playlistId) throw new Error('No se pudo determinar la playlist de destino')
-      await removeFromPlaylist(api, playlistId, uris)
+      await quitarApuntando(spotify, playlistId, uris, ops)
     }
     return tracks.length
   }
@@ -949,7 +997,7 @@ async function applyAction (macro, tracks, spotify) {
  * previa del navegador puede diferir en una escucha del servicio nativo, que
  * cuenta sobre el registro del motor.
  */
-async function runTrasEscuchas (macro, spotify, { dryRun, events }, result) {
+async function runTrasEscuchas (macro, spotify, { dryRun, events, ops }, result) {
   const { plays, windowDays } = normalizeAfterPlays(macro.source)
   const playing = await spotify.api('/me/player/currently-playing')
   const track = normalizeTrack(playing?.item)
@@ -980,11 +1028,17 @@ async function runTrasEscuchas (macro, spotify, { dryRun, events }, result) {
     return result
   }
 
+  if (!(await aplicarFiltros(macro, [track], { spotify, eventos: historial })).length) {
+    result.descartadas = 1
+    result.nota = `«${track.name}» no pasa los filtros.`
+    return result
+  }
+
   result.matched = 1
   result.tracks = [track]
   if (dryRun) return result
 
-  result.applied = await applyAction(macro, [track], spotify)
+  result.applied = await applyAction(macro, [track], spotify, ops)
 
   const tras = { ...(macro.cursor.tras || {}), [clave]: ahora }
   const vigentes = Object.entries(tras)
@@ -996,7 +1050,7 @@ async function runTrasEscuchas (macro, spotify, { dryRun, events }, result) {
   macro.stats.runs += 1
   macro.stats.applied += result.applied
   macro.stats.lastResult = `Tras ${plays} escuchas: «${track.name}» procesada.`
-  anotarEnHistorial(macro, HIST_APLICADA, result.applied, macro.stats.lastResult)
+  guardarDeshacer(macro, anotarEnHistorial(macro, HIST_APLICADA, result.applied, macro.stats.lastResult), ops)
   return result
 }
 
@@ -1039,6 +1093,7 @@ export async function runMacro (macro, spotify, options = {}) {
 
   const meta = sourceMeta(macro.source?.type)
   const result = { matched: 0, applied: 0, tracks: [], error: '' }
+  const ops = []
 
   try {
     // Se comprueba antes de tocar nada, también en la vista previa: así el
@@ -1054,7 +1109,7 @@ export async function runMacro (macro, spotify, options = {}) {
     }
 
     if (meta?.afterPlays) {
-      return await runTrasEscuchas(macro, spotify, { dryRun, events: options.events }, result)
+      return await runTrasEscuchas(macro, spotify, { dryRun, events: options.events, ops }, result)
     }
 
     const all = await resolveSource(macro, spotify)
@@ -1081,6 +1136,16 @@ export async function runMacro (macro, spotify, options = {}) {
       }
     }
 
+    // Lo que no pasa los filtros se da por visto: una novedad se juzga al llegar.
+    let descartadas = []
+    if (hayFiltros(normalizarFiltros(macro)) && pending.length) {
+      const pasan = await aplicarFiltros(macro, pending, { spotify, eventos: options.events || useEventStore().state.events })
+      const siguen = new Set(pasan)
+      descartadas = pending.filter(t => !siguen.has(t))
+      pending = pasan
+    }
+    result.descartadas = descartadas.length
+
     result.matched = pending.length
     result.tracks = pending.slice(0, 25)
 
@@ -1095,17 +1160,22 @@ export async function runMacro (macro, spotify, options = {}) {
       if (!dryRun) {
         macro.cursor.lastRunAt = new Date().toISOString()
         macro.stats.runs += 1
-        macro.stats.lastResult = 'Sin canciones nuevas que procesar.'
+        if (meta?.incremental && descartadas.length) macro.cursor.seen = [...descartadas.map(t => t.id), ...macro.cursor.seen].slice(0, MAX_TRACKED_IDS)
+        // Una semanal que ya se ha mirado entera no se repite hasta el lunes.
+        if (meta?.semanal && descartadas.length) macro.cursor.semana = semanaActual()
+        macro.stats.lastResult = descartadas.length
+          ? `Ninguna pasa los filtros (${descartadas.length} fuera).`
+          : 'Sin canciones nuevas que procesar.'
         anotarEnHistorial(macro, HIST_OMITIDA, 0, macro.stats.lastResult)
       }
       return result
     }
 
-    result.applied = await applyAction(macro, pending, spotify)
+    result.applied = await applyAction(macro, pending, spotify, ops)
 
     if (meta?.incremental) {
-      const seen = [...pending.map(t => t.id), ...(macro.cursor?.seen || [])]
-      macro.cursor = { seen: seen.slice(0, MAX_TRACKED_IDS), lastRunAt: new Date().toISOString() }
+      const seen = [...pending.map(t => t.id), ...descartadas.map(t => t.id), ...(macro.cursor?.seen || [])]
+      macro.cursor = { ...macro.cursor, seen: seen.slice(0, MAX_TRACKED_IDS), lastRunAt: new Date().toISOString() }
     } else {
       macro.cursor.lastRunAt = new Date().toISOString()
       if (meta?.semanal) macro.cursor.semana = semanaActual()
@@ -1116,7 +1186,8 @@ export async function runMacro (macro, spotify, options = {}) {
     macro.stats.lastResult = result.limited
       ? `${result.applied} canción(es) procesadas; el resto queda para la próxima ejecución.`
       : `${result.applied} canción(es) procesadas.`
-    anotarEnHistorial(macro, HIST_APLICADA, result.applied, macro.stats.lastResult)
+    if (descartadas.length) macro.stats.lastResult += ` ${descartadas.length} fuera por los filtros.`
+    guardarDeshacer(macro, anotarEnHistorial(macro, HIST_APLICADA, result.applied, macro.stats.lastResult), ops)
     return result
   } catch (error) {
     const path = error?.path || ''
@@ -1134,7 +1205,8 @@ export async function runMacro (macro, spotify, options = {}) {
     result.error = explainSpotifyError(error, { scope, playlistName })
     if (!dryRun) {
       macro.stats.lastResult = `Error: ${result.error}`
-      anotarEnHistorial(macro, HIST_ERROR, 0, `Error: ${result.error}`)
+      // Lo que llegó a hacer antes de fallar también se puede deshacer.
+      guardarDeshacer(macro, anotarEnHistorial(macro, HIST_ERROR, 0, `Error: ${result.error}`), ops)
     }
     return result
   }
@@ -1181,7 +1253,8 @@ function paraNativo (macro) {
     target: macro.target?.type || '',
     targetPlaylistId: macro.target?.playlistId || '',
     sourcePlaylistId: macro.source?.playlistId || '',
-    ...(macro.source?.type === 'after_plays' ? normalizeAfterPlays(macro.source) : {})
+    ...(macro.source?.type === 'after_plays' ? normalizeAfterPlays(macro.source) : {}),
+    ...normalizarFiltros(macro)
   }
 }
 
@@ -1322,6 +1395,45 @@ export function historialDe (macro) {
     .slice(0, HISTORIAL_MAX)
 }
 
+// ── Deshacer ────────────────────────────────────────────────────────────────
+
+/**
+ * La ejecución que se desharía ahora (la última que cambió algo), o null. Junta
+ * lo que hizo el servicio con lo que hizo la app: { at, ops, origen }
+ */
+export function ultimaDeshacible (macro) {
+  if (!macro) return null
+  const nativas = podarDeshacer(estadisticasNativas(macro)?.deshacer).map(e => ({ ...e, origen: 'servicio' }))
+  const propias = podarDeshacer(macro.deshacer).map(e => ({ ...e, origen: 'app' }))
+  return [...nativas, ...propias].sort((a, b) => b.at - a.at)[0] || null
+}
+
+const deshaciendo = new Set()
+
+/** Deshace la última ejecución. Devuelve el motivo si no se ha podido. */
+export async function deshacerUltima (macro, spotify) {
+  const entrada = ultimaDeshacible(macro)
+  if (!entrada || deshaciendo.has(macro.id)) return ''
+  deshaciendo.add(macro.id)
+  try {
+    await deshacerEntrada(spotify, entrada)
+    const hora = new Date(entrada.at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    const mensaje = `Deshecha la ejecución del ${hora}.`
+    if (entrada.origen === 'servicio') {
+      absorberEstado(await nativePlugin().forgetMacroUndo({ id: macro.id, at: entrada.at }))
+    } else {
+      macro.deshacer = macro.deshacer.filter(e => e.at !== entrada.at)
+    }
+    macro.stats.lastResult = mensaje
+    anotarEnHistorial(macro, HIST_OMITIDA, 0, mensaje)
+    return ''
+  } catch (error) {
+    return explainSpotifyError(error, { scope: /\/playlists\//.test(error?.path || '') ? 'playlist' : '' })
+  } finally {
+    deshaciendo.delete(macro.id)
+  }
+}
+
 /** El mismo historial agrupado por día, que es como se enseña. */
 export function historialPorDia (macro) {
   const dias = new Map()
@@ -1385,7 +1497,7 @@ async function ejecutarEnNativo (macro) {
 // Cualquier cambio en las macros viaja al servicio. Sin esto, una macro recién
 // creada no existiría para el segundo plano hasta el siguiente arranque.
 watch(
-  () => macros.map(m => `${m.id}|${m.enabled}|${m.source?.type}|${m.source?.playlistId}|${m.source?.plays}|${m.source?.windowDays}|${m.action?.type}|${m.target?.type}|${m.target?.playlistId}`).join(';'),
+  () => macros.map(m => `${m.id}|${m.enabled}|${m.source?.type}|${m.source?.playlistId}|${m.source?.plays}|${m.source?.windowDays}|${m.action?.type}|${m.target?.type}|${m.target?.playlistId}|${JSON.stringify(m.filtros || {})}`).join(';'),
   () => { sincronizarConNativo() },
   { immediate: false }
 )
@@ -1474,6 +1586,8 @@ export function useMacros () {
     correEnSegundoPlano,
     motivoSinSegundoPlano,
     estadisticasNativas,
+    ultimaDeshacible,
+    deshacerUltima: macro => deshacerUltima(macro, spotify),
     historialDe,
     historialPorDia,
     vincularBoton,

@@ -49,6 +49,8 @@ public final class PruebasMacros {
         noCortarLaReproduccion();
         botonDeAuriculares();
         trasNEscuchas();
+        filtros();
+        deshacer();
 
         System.out.println();
         if (fallos > 0) {
@@ -170,7 +172,7 @@ public final class PruebasMacros {
 
         h = new HttpFalso();
         MacroRunner.run(pista(), lista(macro("l", C, "copy", "liked", null)), h, new Memoria(), new Reloj());
-        check("me gusta: alta por query", h.llamadas.get(0),
+        check("me gusta: alta por query (tras mirar si ya estaba)", h.llamadas.get(1),
                 "PUT " + MacroRunner.API + "/me/library?uris=" + ENC);
 
         h = new HttpFalso();
@@ -180,12 +182,12 @@ public final class PruebasMacros {
 
         h = new HttpFalso();
         MacroRunner.run(pista(), lista(macro("rl", C, "remove", "liked", null)), h, new Memoria(), new Reloj());
-        check("me gusta: baja por query", h.llamadas.get(0),
+        check("me gusta: baja por query", h.llamadas.get(1),
                 "DELETE " + MacroRunner.API + "/me/library?uris=" + ENC);
 
         h = new HttpFalso();
         MacroRunner.run(pista(), lista(macro("rp", C, "remove", "playlist", "PL1")), h, new Memoria(), new Reloj());
-        check("playlist: baja con cuerpo items", h.llamadas.get(0),
+        check("playlist: baja con cuerpo items", h.llamadas.get(1),
                 "DELETE " + MacroRunner.API + "/playlists/PL1/items :: {\"items\":[{\"uri\":\"" + URI + "\"}]}");
 
         h = new HttpFalso();
@@ -193,7 +195,7 @@ public final class PruebasMacros {
                 macro("m1", C, "queue", null, null),
                 macro("m2", C, "copy", "liked", null),
                 macro("m3", "top_tracks", "copy", "liked", null)), h, new Memoria(), new Reloj());
-        check("varias macros: sólo las que corresponden", h.llamadas.size(), 2);
+        check("varias macros: sólo las que corresponden", contarEscrituras(h), 2);
 
         check("las comillas del JSON se escapan",
                 MacroRunner.jsonString("di \"hola\"\\fin"), "\"di \\\"hola\\\"\\\\fin\"");
@@ -236,7 +238,7 @@ public final class PruebasMacros {
         Reloj c2 = new Reloj();
         MacroRunner.run(pista(), lista(macro("uno", C, "queue", null, null)), h2, s2, c2);
         MacroRunner.run(pista(), lista(macro("dos", C, "copy", "liked", null)), h2, s2, c2);
-        check("el deduplicado es por macro, no global", h2.llamadas.size(), 2);
+        check("el deduplicado es por macro, no global", contarEscrituras(h2), 2);
     }
 
     static void forzado() {
@@ -858,8 +860,8 @@ public final class PruebasMacros {
         check("aplicada", r.get(0).status, MacroRunner.APLICADA);
         check("dos escrituras: añadir y quitar", http.escrituras(), 2);
         contiene("primero añade al destino", http.llamadas.get(1), "POST https://api.spotify.com/v1/playlists/PLT/items");
-        contiene("después quita del origen", http.llamadas.get(2), "DELETE https://api.spotify.com/v1/playlists/PLS/items");
-        contiene("con el cuerpo que espera Spotify", http.llamadas.get(2), "{\"items\":[{\"uri\":\"spotify:track:t2\"}]}");
+        contiene("después quita del origen (tras mirar qué había)", http.llamadas.get(3), "DELETE https://api.spotify.com/v1/playlists/PLS/items");
+        contiene("con el cuerpo que espera Spotify", http.llamadas.get(3), "{\"items\":[{\"uri\":\"spotify:track:t2\"}]}");
     }
 
     static void botonDeAuriculares() {
@@ -1123,7 +1125,7 @@ public final class PruebasMacros {
         Reloj reloj2 = new Reloj();
         MacroRunner.Macro t = macroLista("m10", "top_tracks", "copy", "liked", null, null);
         for (int i = 0; i < MacroRunner.MAX_HISTORIAL + 20; i++) {
-            MacroRunner.registrar(t, store2, reloj2, MacroRunner.OMITIDA, 0, "vuelta " + i);
+            MacroRunner.registrar(t, store2, reloj2, reloj2.now(), MacroRunner.OMITIDA, 0, "vuelta " + i);
             reloj2.avanzar(60_000L);
         }
         check("el historial se recorta", MacroRunner.historial(t, store2, reloj2).size(),
@@ -1195,9 +1197,9 @@ public final class PruebasMacros {
         MacroRunner.Track otra = new MacroRunner.Track("spotify:track:zzz999", "Otra", "Alguien");
         MacroRunner.EnReproduccion ahoraOtra = new MacroRunner.EnReproduccion(otra, "PL1");
         MacroRunner.run(otra, ms, h, store, reloj, false, ahoraOtra);
-        contiene("al cambiar de canción se aplica la aplazada", h.llamadas.get(0),
+        contiene("al cambiar de canción se aplica la aplazada", h.llamadas.get(1),
                 "DELETE " + MacroRunner.API + "/playlists/PL1/items");
-        contiene("y es la canción correcta", h.llamadas.get(0), "spotify:track:abc123");
+        contiene("y es la canción correcta", h.llamadas.get(1), "spotify:track:abc123");
         // La nueva pasa a ocupar su sitio: ahora es ella la que suena.
         check("y la que suena ahora toma el relevo en la lista",
                 MacroRunner.leerAplazadas(ms.get(0), store).get(0), otra.uri);
@@ -1208,7 +1210,7 @@ public final class PruebasMacros {
         HttpFalso h2 = new HttpFalso();
         MacroRunner.run(pista(), lista(macro("rp2", C, "remove", "playlist", "PL1")),
                 h2, new Memoria(), new Reloj(), false, sinContexto);
-        check("reproducción sin playlist: se borra al momento", h2.llamadas.size(), 1);
+        check("reproducción sin playlist: se borra al momento", contarEscrituras(h2), 1);
 
         // El repaso de listas aparta la canción viva y la deja para la próxima.
         HttpFalso h3 = new HttpFalso();
@@ -1222,6 +1224,193 @@ public final class PruebasMacros {
         h3.llamadas.clear();
         MacroRunner.runListas(lista(lista3), h3, store3, reloj3, true, null, desdePL1);
         check("repaso de listas: no se borra lo que suena", contarEscrituras(h3), 0);
+    }
+
+    // ── Filtros y deshacer ───────────────────────────────────────────────────
+
+    /** Un Spotify con memoria: playlists y «Tus me gusta» que cambian de verdad. */
+    static final class HttpVivo implements MacroRunner.Http {
+        final Map<String, List<String>> playlists = new HashMap<String, List<String>>();
+        final List<String> megusta = new ArrayList<String>();
+        final Map<String, String> artistas = new HashMap<String, String>();
+        final List<String> llamadas = new ArrayList<String>();
+        String falla = "";
+
+        HttpVivo con(String pl, String... ids) {
+            playlists.put(pl, new ArrayList<String>(Arrays.asList(ids)));
+            return this;
+        }
+
+        int contar(String prefijo) {
+            int n = 0;
+            for (String l : llamadas) if (l.startsWith(prefijo)) n++;
+            return n;
+        }
+
+        public MacroRunner.Response send(String metodo, String url, String cuerpo) {
+            String ruta = url.substring(MacroRunner.API.length());
+            llamadas.add(metodo + " " + ruta);
+            if (falla.length() > 0 && (metodo + " " + ruta).startsWith(falla)) return new MacroRunner.Response(500, "");
+            if (ruta.startsWith("/me/library")) {
+                String[] uris = ruta.substring(ruta.indexOf("uris=") + 5).replace("%3A", ":").split("%2C");
+                StringBuilder sb = new StringBuilder("[");
+                for (String u : uris) {
+                    String id = u.substring(u.lastIndexOf(':') + 1);
+                    if ("PUT".equals(metodo) && !megusta.contains(id)) megusta.add(id);
+                    if ("DELETE".equals(metodo)) megusta.remove(id);
+                    if (sb.length() > 1) sb.append(',');
+                    sb.append(megusta.contains(id));
+                }
+                return new MacroRunner.Response(200, "GET".equals(metodo) ? sb.append(']').toString() : "");
+            }
+            String pl = ruta.split("/")[2];
+            List<String> lista = playlists.get(pl);
+            if ("GET".equals(metodo)) {
+                int desde = ruta.contains("offset=") ? Integer.parseInt(ruta.substring(ruta.indexOf("offset=") + 7)) : 0;
+                int hasta = Math.min(desde + 100, lista.size());
+                StringBuilder sb = new StringBuilder("{\"total\":" + lista.size() + ",\"items\":[");
+                for (int i = desde; i < hasta; i++) {
+                    String id = lista.get(i);
+                    if (i > desde) sb.append(',');
+                    sb.append("{\"item\":{\"id\":\"").append(id).append("\",\"uri\":\"spotify:track:").append(id)
+                      .append("\",\"type\":\"track\",\"name\":\"").append(id).append("\",\"artists\":[{\"name\":\"")
+                      .append(artistas.containsKey(id) ? artistas.get(id) : "A-" + id).append("\"}]}}");
+                }
+                return new MacroRunner.Response(200, sb + "],\"next\":" + (hasta < lista.size()
+                        ? "\"" + MacroRunner.API + "/playlists/" + pl + "/items?offset=" + hasta + "\"" : "null") + "}");
+            }
+            for (String trozo : cuerpo.split("spotify:track:")) {
+                if (trozo.startsWith("{")) continue;
+                String id = trozo.substring(0, trozo.indexOf('"'));
+                if ("POST".equals(metodo)) lista.add(id);
+                else while (lista.remove(id)) { /* quitar por canción se lleva todas sus copias */ }
+            }
+            return new MacroRunner.Response(200, "{}");
+        }
+    }
+
+    static MacroRunner.Macro conFiltros(String id, String source, String action, String target, String targetPl,
+                                        String sourcePl, boolean sinMeGusta, int sinOir, int max) {
+        return new MacroRunner.Macro(id, id, true, source, action, target, targetPl, sourcePl, 0, 0,
+                new MacroRunner.Filtros(sinMeGusta, sinOir, max));
+    }
+
+    static void filtros() {
+        titulo("Filtros: lo que no pasa no se toca");
+        Memoria store = new Memoria();
+        Reloj reloj = new Reloj();
+        HttpVivo http = new HttpVivo().con("ORI", "v1").con("DES", "d1", "d2");
+        http.megusta.add("n1");
+        http.artistas.put("d1", "Rosalía");
+        http.artistas.put("d2", "ROSALIA");
+        http.artistas.put("n3", "Rosalía");
+        HistorialFalso oidas = new HistorialFalso();
+        oidas.anotar("n2", "A-n2", reloj.now() - 5L * 86400000L);
+        oidas.anotar("n4", "A-n4", reloj.now() - 40L * 86400000L);
+
+        MacroRunner.Macro m = conFiltros("f1", "playlist_new", "copy", "playlist", "DES", "ORI", true, 30, 2);
+        MacroRunner.runListas(lista(m), http, store, reloj, true, null, null, oidas);
+        http.playlists.get("ORI").addAll(Arrays.asList("n1", "n2", "n3", "n4", "n5"));
+        reloj.avanzar(1000L);
+        MacroRunner.Outcome o = MacroRunner.runListas(lista(m), http, store, reloj, true, null, null, oidas).get(0);
+        check("fuera: me gusta (n1), oída hace 5 días (n2) y tercer tema de Rosalía (n3)",
+                http.playlists.get("DES").toString(), "[d1, d2, n4, n5]");
+        contiene("y lo cuenta", o.message, "3 fuera por los filtros");
+        check("dos aplicadas", o.aplicadas, 2);
+        reloj.avanzar(1000L);
+        MacroRunner.runListas(lista(m), http, store, reloj, true, null, null, oidas);
+        check("las descartadas no vuelven a intentarse", http.playlists.get("DES").size(), 4);
+
+        // Playlist entera: lo que hoy no pasa se vuelve a mirar mañana, no cada 15 minutos.
+        HttpVivo h2 = new HttpVivo().con("ORI", "a", "b").con("DES");
+        h2.megusta.add("a");
+        MacroRunner.Macro t = conFiltros("f2", "playlist_all", "copy", "playlist", "DES", "ORI", true, 0, 0);
+        MacroRunner.runListas(lista(t), h2, store, reloj, false, null, null, oidas);
+        check("entra sólo la que no está en Me gusta", h2.playlists.get("DES").toString(), "[b]");
+        h2.megusta.clear();
+        reloj.avanzar(MacroRunner.INTERVALO_LISTAS_MS + 1);
+        int consultas = h2.contar("GET /me/library/contains");
+        MacroRunner.runListas(lista(t), h2, store, reloj, false, null, null, oidas);
+        check("a los 15 minutos no se vuelve a preguntar", h2.contar("GET /me/library/contains"), consultas);
+        reloj.avanzar(MacroRunner.FUERA_MS);
+        MacroRunner.runListas(lista(t), h2, store, reloj, false, null, null, oidas);
+        check("al día siguiente, sí, y ahora entra", h2.playlists.get("DES").toString(), "[b, a]");
+
+        // La canción que suena.
+        HttpVivo h3 = new HttpVivo().con("DES");
+        h3.megusta.add("abc123");
+        MacroRunner.Macro c = conFiltros("f3", "current_track", "copy", "playlist", "DES", null, true, 0, 0);
+        o = MacroRunner.run(pista(), lista(c), h3, store, reloj, true, null, oidas).get(0);
+        check("la que suena y no pasa no se copia", h3.playlists.get("DES").size(), 0);
+        contiene("y se explica", o.message, "no pasa los filtros");
+        h3.falla = "GET /me/library";
+        o = MacroRunner.run(pista(), lista(c), h3, store, reloj, true, null, oidas).get(0);
+        check("si no se puede mirar, error y no se actúa", o.status + "/" + h3.playlists.get("DES").size(), "2/0");
+        MacroRunner.Macro pausada = new MacroRunner.Macro("f4", "f4", false, "manual", "copy", "playlist", "DES", null, 0, 0, c.filtros);
+        check("el botón de los auriculares conserva los filtros", MacroRunner.paraBoton(pausada).filtros.sinMeGusta, true);
+    }
+
+    static void deshacer() {
+        titulo("Deshacer: se apunta lo que de verdad cambió");
+        Memoria store = new Memoria();
+        Reloj reloj = new Reloj();
+        HttpVivo http = new HttpVivo().con("ORI", "v").con("DES", "x");
+        MacroRunner.Macro mover = macroLista("u1", "playlist_new", "move", "playlist", "DES", "ORI");
+        MacroRunner.runListas(lista(mover), http, store, reloj, true, null);
+        check("fijar el punto de partida no se puede deshacer", MacroRunner.deshacibles(mover, store, reloj).size(), 0);
+        http.con("ORI", "n1", "v", "n2", "n1");
+        reloj.avanzar(1000L);
+        MacroRunner.runListas(lista(mover), http, store, reloj, true, null);
+        check("mover: añadidas, y quitadas con todas sus copias y su sitio",
+                MacroRunner.deshacibles(mover, store, reloj).get(0).split("\\|", 2)[1],
+                "[{\"t\":\"add\",\"pl\":\"DES\",\"u\":[\"n1\",\"n2\",\"n1\"]},"
+                        + "{\"t\":\"del\",\"pl\":\"ORI\",\"u\":[\"n1\",\"n2\",\"n1\"],\"p\":[0,2,3]}]");
+        check("con la misma marca que su entrada del historial",
+                MacroRunner.deshacibles(mover, store, reloj).get(0).split("\\|")[0],
+                MacroRunner.historial(mover, store, reloj).get(0).split("\\|")[0]);
+
+        // «Tus me gusta»: sólo las que no estaban.
+        MacroRunner.Macro gustar = macroLista("u2", "playlist_all", "copy", "liked", null, "ORI");
+        http.con("ORI", "g1", "g2");
+        http.megusta.add("g1");
+        MacroRunner.runListas(lista(gustar), http, store, reloj, true, null);
+        contiene("a Me gusta, sólo la nueva", MacroRunner.deshacibles(gustar, store, reloj).get(0),
+                "[{\"t\":\"like\",\"u\":[\"g2\"]}]");
+
+        // Falla a medias: lo hecho también se puede deshacer.
+        HttpVivo h = new HttpVivo().con("ORI", "v").con("DES");
+        MacroRunner.Macro medias = macroLista("u3", "playlist_new", "move", "playlist", "DES", "ORI");
+        MacroRunner.runListas(lista(medias), h, store, reloj, true, null);
+        h.playlists.get("ORI").add("n");
+        h.falla = "DELETE";
+        check("copiada pero no quitada: error", MacroRunner.runListas(lista(medias), h, store, reloj, true, null).get(0).status, MacroRunner.ERROR);
+        contiene("y se puede deshacer la copia", MacroRunner.deshacibles(medias, store, reloj).get(0), "[{\"t\":\"add\"");
+
+        // Cola y límites.
+        MacroRunner.Macro cola = macro("u4", MacroRunner.SOURCE_CURRENT_TRACK, "queue", null, null);
+        MacroRunner.run(pista(), lista(cola), new HttpFalso(), store, reloj, true);
+        check("la cola no se puede deshacer", MacroRunner.deshacibles(cola, store, reloj).size(), 0);
+        MacroRunner.Macro copia = macro("u5", MacroRunner.SOURCE_CURRENT_TRACK, "copy", "playlist", "DES");
+        for (int i = 0; i < 13; i++) {
+            reloj.avanzar(1000L);
+            MacroRunner.run(pista(), lista(copia), new HttpFalso(), store, reloj, true);
+        }
+        List<String> pila = MacroRunner.deshacibles(copia, store, reloj);
+        check("se guardan 10", pila.size(), 10);
+        MacroRunner.olvidarDeshacer(copia, Long.parseLong(pila.get(0).split("\\|")[0]), store, reloj);
+        check("olvidar quita sólo esa", MacroRunner.deshacibles(copia, store, reloj), pila.subList(1, 10));
+        reloj.avanzar(8L * 86400000L);
+        check("y caducan a los 7 días", MacroRunner.deshacibles(copia, store, reloj).size(), 0);
+
+        // Una playlist enorme no se lee entera por cada canción.
+        String[] muchas = new String[1500];
+        for (int i = 0; i < muchas.length; i++) muchas[i] = "p" + i;
+        HttpVivo g = new HttpVivo().con("DES", muchas);
+        g.playlists.get("DES").add("abc123");
+        MacroRunner.Macro quitar = macro("u6", MacroRunner.SOURCE_CURRENT_TRACK, "remove", "playlist", "DES");
+        MacroRunner.run(pista(), lista(quitar), g, store, reloj, true);
+        check("playlist enorme: una lectura, se quita, y no se ofrece deshacer",
+                g.contar("GET") + "/" + g.playlists.get("DES").size() + "/" + MacroRunner.deshacibles(quitar, store, reloj).size(), "1/1500/0");
     }
 
     /** Peticiones que modifican algo, ignorando las lecturas del origen. */

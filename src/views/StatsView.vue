@@ -42,7 +42,7 @@
               class="absolute inset-y-0 left-0 bg-gradient-to-r from-brand-400/[0.22] to-transparent"
               :style="{ width: `${leadShare(board.items.value, item)}%` }"
             />
-            <div class="relative flex w-full items-center gap-3 px-3 py-2.5 text-left">
+            <button type="button" class="relative flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-white/[0.06]" :data-abrir-ficha="board.id" @click="abrirFicha(board, item)">
               <span
                 class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold"
                 :class="i === 0 ? 'bg-brand-400 text-black' : 'bg-white/[0.08] text-slate-300'"
@@ -56,13 +56,20 @@
               </span>
               <span v-else class="min-w-0 flex-1 line-clamp-2 text-sm font-semibold text-white [overflow-wrap:anywhere]">{{ item.name }}</span>
               <span class="shrink-0 font-mono text-sm font-bold tabular-nums text-brand-400">{{ item.count }}</span>
-            </div>
+              <span class="-ml-1 shrink-0 text-slate-500" aria-hidden="true">›</span>
+            </button>
           </li>
           <li v-if="!board.items.value.length" class="rounded-md border border-dashed border-white/[0.14] px-3 py-6 text-center text-xs text-slate-400">
             Sin datos en este período
           </li>
         </ul>
       </article>
+    </section>
+
+    <!-- ── Etapas y récords ────────────────────────────────────────────────── -->
+    <section class="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+      <EtapasCard @artista="ficha = { artista: $event }" />
+      <RecordsCard @cancion="ficha = $event" />
     </section>
 
     <!-- ── Rachas ──────────────────────────────────────────────────────────── -->
@@ -178,6 +185,8 @@
         <span class="text-[10px] text-slate-500">Más</span>
       </div>
     </section>
+
+    <FichaHoja :abierta="ficha" @cerrar="ficha = null" />
   </div>
 </template>
 
@@ -194,6 +203,9 @@ import {
 } from 'chart.js'
 import { useEventStore } from '@/stores/events'
 import WrappedPanel from '@/components/WrappedPanel.vue'
+import EtapasCard from '@/components/EtapasCard.vue'
+import FichaHoja from '@/components/FichaHoja.vue'
+import RecordsCard from '@/components/RecordsCard.vue'
 import DispositivosCard from '@/components/DispositivosCard.vue'
 import { calcularRacha, esExcluida, msDeEvento } from '@/lib/wrapped'
 import {
@@ -305,6 +317,13 @@ const boards = [
     withArtist: true
   }
 ]
+
+/** Ficha abierta: { artista, titulo? } o null. */
+const ficha = ref(null)
+
+function abrirFicha (board, item) {
+  ficha.value = board.withArtist ? { titulo: item.name, artista: item.sub } : { artista: item.name }
+}
 
 function leadShare (items, item) {
   const max = items[0]?.count || 0

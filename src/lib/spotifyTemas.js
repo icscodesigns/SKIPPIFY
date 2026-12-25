@@ -208,14 +208,14 @@ export async function leerPlaylist (spotify, id, max = 500) {
   return items.map(i => (i?.item || i?.track)?.uri).filter(esUriDeCancion)
 }
 
-/** Añade sólo lo que la playlist aún no tiene. Devuelve cuántas entraron. */
+/** Añade sólo lo que la playlist aún no tiene. Devuelve las que entraron. */
 export async function anadirSinRepetir (spotify, id, lista) {
   const ya = new Set(await leerPlaylist(spotify, id, 2000))
   const nuevas = lista.filter(u => !ya.has(u))
   for (const lote of enLotes(nuevas, LOTE_PLAYLIST)) {
     await spotify.api(`/playlists/${id}/items`, { method: 'POST', body: JSON.stringify({ uris: lote }) })
   }
-  return nuevas.length
+  return nuevas
 }
 
 /**

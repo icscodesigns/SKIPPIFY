@@ -183,7 +183,11 @@ public final class MacroBackground {
                         vacioANull(o.optString("targetPlaylistId", null)),
                         vacioANull(o.optString("sourcePlaylistId", null)),
                         o.optInt("plays", 0),
-                        o.optInt("windowDays", 0)
+                        o.optInt("windowDays", 0),
+                        new MacroRunner.Filtros(
+                                o.optBoolean("sinMeGusta", false),
+                                o.optInt("sinOirDias", 0),
+                                o.optInt("maxPorArtista", 0))
                 ));
             }
         } catch (Throwable t) {
@@ -239,6 +243,7 @@ public final class MacroBackground {
                 o.put("lastResult", valor(MacroRunner.lastResult(m, st)));
                 o.put("lastRunAt", MacroRunner.lastRunAt(m, st));
                 o.put("historial", historial(m, st));
+                o.put("deshacer", deshacer(m, st));
                 arr.put(o);
             } catch (Throwable ignored) { }
         }
@@ -266,6 +271,29 @@ public final class MacroBackground {
             } catch (Throwable ignored) { }
         }
         return arr;
+    }
+
+    /** Lo que la app puede deshacer de esta macro: [{ at, ops }]. */
+    static JSONArray deshacer(MacroRunner.Macro m, MacroRunner.Store st) {
+        JSONArray arr = new JSONArray();
+        List<String> lineas = MacroRunner.deshacibles(m, st, RELOJ);
+        for (int i = 0; i < lineas.size(); i++) {
+            String[] campos = lineas.get(i).split("\\|", 2);
+            if (campos.length < 2) continue;
+            try {
+                JSONObject o = new JSONObject();
+                o.put("at", MacroRunner.leerLong(campos[0]));
+                o.put("ops", new JSONArray(campos[1]));
+                arr.put(o);
+            } catch (Throwable ignored) { }
+        }
+        return arr;
+    }
+
+    /** La app ha deshecho la ejecución de `at`. */
+    public static void olvidarDeshacer(Context ctx, String macroId, long at) {
+        MacroRunner.Macro m = buscar(macros(ctx), macroId);
+        if (m != null) MacroRunner.olvidarDeshacer(m, at, store(ctx), RELOJ);
     }
 
     // ── Botón de los auriculares ─────────────────────────────────────────────
@@ -480,7 +508,8 @@ public final class MacroBackground {
                 resumen.put("track", track == null ? JSONObject.NULL : track.uri);
             } catch (Throwable ignored) { }
             if (track != null) {
-                res.addAll(MacroRunner.run(track, objetivo, http, store, RELOJ, forzar, vivo));
+                res.addAll(MacroRunner.run(track, objetivo, http, store, RELOJ, forzar, vivo,
+                        escuchas(app)));
                 res.addAll(MacroRunner.runEscuchas(track, objetivo, http, store, RELOJ,
                         escuchas(app), vivo));
             }
@@ -495,7 +524,8 @@ public final class MacroBackground {
         if (vivo == null && alguna(MacroRunner.deLista(objetivo))) {
             vivo = MacroRunner.sonandoAhora(http);
         }
-        res.addAll(MacroRunner.runListas(objetivo, http, store, RELOJ, forzar, null, vivo));
+        res.addAll(MacroRunner.runListas(objetivo, http, store, RELOJ, forzar, null, vivo,
+                escuchas(app)));
 
         for (int i = 0; i < res.size(); i++) {
             MacroRunner.Outcome o = res.get(i);

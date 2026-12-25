@@ -164,7 +164,7 @@
 
         <div class="border-t border-white/[0.07] pt-4">
           <p class="text-sm font-bold text-white">Historial de Spotify</p>
-          <p class="mb-3 mt-1 text-[11px] leading-relaxed text-slate-400">Suma a «Hace un año» y a «¿Te acuerdas de esta?» lo que escuchaste antes de instalar Skippify. No cambia tus estadísticas.</p>
+          <p class="mb-3 mt-1 text-[11px] leading-relaxed text-slate-400">Suma lo que escuchaste antes de instalar Skippify a «Hace un año», «¿Te acuerdas de esta?», las fichas, tus etapas y tus récords. No cambia el resto de tus estadísticas.</p>
           <ImportarHistorial />
         </div>
 

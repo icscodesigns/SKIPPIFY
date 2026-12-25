@@ -3,7 +3,9 @@
  * API de verdad: 40 URIs por llamada en la biblioteca, 100 canciones por llamada
  * en las playlists, 10 resultados por búsqueda, 403 en playlists ajenas.
  *
- *   const sp = crearSpotify({ catalogo: [['Título', 'Artista']] })
+ * Quitar una canción de una playlist se lleva todas sus copias, como allí.
+ *
+ *   const sp = crearSpotify({ catalogo: [['Título', 'Artista', duración?, disco?]] })
  *   sp.responder('PUT', '/me/library?uris=…', cuerpo) → { status, json }
  */
 const PERMISOS = 'user-read-private playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public user-library-read user-library-modify user-read-recently-played user-read-currently-playing user-read-playback-state user-modify-playback-state user-top-read'
@@ -20,8 +22,11 @@ export function idDe (texto) {
 }
 
 export function crearSpotify ({ usuario = 'yo', nombre = 'Prueba', producto = 'premium', catalogo = [], sonando = null, clientes = null, reloj = Date.now } = {}) {
-  const pista = (titulo, artista) => ({ type: 'track', id: idDe(`${titulo}|${artista}`), uri: `spotify:track:${idDe(`${titulo}|${artista}`)}`, name: titulo, artists: String(artista).split(', ').map(name => ({ name })) })
-  const canciones = catalogo.map(([t, a]) => pista(t, a))
+  const pista = (titulo, artista, ms = 200000, disco = '') => {
+    const id = idDe(`${titulo}|${artista}${disco && `|${disco}`}`)
+    return { type: 'track', id, uri: `spotify:track:${id}`, name: titulo, duration_ms: ms, artists: String(artista).split(', ').map(name => ({ name })) }
+  }
+  const canciones = catalogo.map(c => pista(...c))
   const s = {
     PERMISOS, canciones, pista,
     biblioteca: new Set(),
@@ -33,6 +38,8 @@ export function crearSpotify ({ usuario = 'yo', nombre = 'Prueba', producto = 'p
     top: [],
     /** Reproductor: desde cuándo suena y por dónde iba; `desde` null, siempre en el minuto uno. */
     player: { suena: true, posicion: 60000, desde: null },
+    /** URI de la playlist que está dando la música, o ''. */
+    contexto: '',
     dispositivo: true,
     duracion: 200000,
     /** Lo que haría la persona en su Spotify: poner una canción a mano, o pausar. */
@@ -82,7 +89,7 @@ export function crearSpotify ({ usuario = 'yo', nombre = 'Prueba', producto = 'p
     if (camino === '/me/player/currently-playing' || camino === '/me/player') {
       const p = s.progreso()
       return s.sonando
-        ? { status: 200, json: { is_playing: s.player.suena && p < s.duracion, progress_ms: Math.min(p, s.duracion), item: { ...s.sonando, duration_ms: s.duracion }, device: { id: 'd', name: 'Móvil' } } }
+        ? { status: 200, json: { is_playing: s.player.suena && p < s.duracion, progress_ms: Math.min(p, s.duracion), item: { ...s.sonando, duration_ms: s.duracion }, context: s.contexto ? { type: 'playlist', uri: s.contexto } : null, device: { id: 'd', name: 'Móvil' } } }
         : { status: 204, json: null }
     }
     if (/^\/me\/player\/(play|pause|seek)$/.test(camino)) {
@@ -122,13 +129,24 @@ export function crearSpotify ({ usuario = 'yo', nombre = 'Prueba', producto = 'p
         const desde = Number(q.get('offset') || 0)
         const tope = Number(q.get('limit') || 100)
         if (tope > 100) return malo(400, 'Invalid limit')
-        const items = p.uris.slice(desde, desde + tope).map(uri => ({ item: canciones.find(c => c.uri === uri) || { uri, type: 'track' }, added_at: '2026-01-01T00:00:00Z' }))
+        const items = p.uris.slice(desde, desde + tope).map(uri => ({ item: canciones.find(c => c.uri === uri) || { uri, type: 'track' }, added_at: p.puestas?.get(uri) || '2026-01-01T00:00:00Z' }))
         const next = desde + tope < p.uris.length ? `https://api.spotify.com/v1/playlists/${p.id}/items?offset=${desde + tope}&limit=${tope}` : null
         return { status: 200, json: { items, next, total: p.uris.length } }
       }
       if (p.owner.id !== usuario) return malo(403, 'Forbidden')
+      if (metodo === 'DELETE') {
+        if (!Array.isArray(datos?.items) || !datos.items.length || datos.items.length > 100) return malo(400, 'Too many ids requested')
+        const fuera = new Set(datos.items.map(i => i.uri))
+        p.uris = p.uris.filter(u => !fuera.has(u))
+        for (const u of fuera) p.puestas?.delete(u)
+        return { status: 200, json: { snapshot_id: 'x' } }
+      }
       if (!Array.isArray(datos?.uris) || datos.uris.length > 100) return malo(400, 'Too many ids requested')
-      p.uris = metodo === 'PUT' ? [...datos.uris] : [...p.uris, ...datos.uris]
+      const sitio = datos.position ?? p.uris.length
+      if (sitio > p.uris.length) return malo(400, 'Index out of bounds.')
+      p.puestas ||= new Map()
+      for (const u of datos.uris) p.puestas.set(u, new Date().toISOString())
+      p.uris = metodo === 'PUT' ? [...datos.uris] : [...p.uris.slice(0, sitio), ...datos.uris, ...p.uris.slice(sitio)]
       return { status: 200, json: { snapshot_id: 'x' } }
     }
     return malo(404, `Sin simular: ${metodo} ${camino}`)

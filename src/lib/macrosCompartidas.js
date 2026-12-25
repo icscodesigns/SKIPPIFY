@@ -7,14 +7,14 @@
  * por macro:
  *
  *   { v: 1, t: 'macro', mid, nombre, origen: { tipo, plays?, dias? },
- *     accion, destino, at }
+ *     accion, destino, filtros?: { megusta, dias, artista }, at }
  *
  * PRIVACIDAD (regla de este módulo, comprobada por las pruebas):
  *   · Sólo se publica con consentimiento (el conmutador «Compartir mis macros
  *     con mis grupos», apagado por defecto). Apagarlo retira lo publicado.
- *   · Sólo viajan los TIPOS de origen, acción y destino y los parámetros de
- *     «tras N escuchas». Nunca ids ni nombres de playlist, ni nada de la cuenta
- *     de Spotify, ni el id local de la macro, ni su historial o contadores.
+ *   · Sólo viajan los TIPOS de origen, acción y destino, los parámetros de
+ *     «tras N escuchas» y los filtros (sí/no y números). Nunca ids ni nombres de
+ *     playlist, ni nada de la cuenta de Spotify, ni el id local de la macro, ni su historial o contadores.
  *   · El nombre de la macro es texto libre del usuario: si menciona alguna de
  *     sus playlists (el nombre por defecto lo hace) se sustituye por una
  *     descripción de la estructura. Recorte a 60 caracteres.
@@ -26,6 +26,7 @@
  * cualquier campo extra (un id de playlist colado, por ejemplo) se descarta. La
  * persona autora sale de la firma del evento, no del contenido.
  */
+import { describirFiltros, hayFiltros, normalizarFiltros } from '@/lib/macrosFiltros'
 import { MACRO_SOURCES, MACRO_ACTIONS, MACRO_TARGETS, describeMacro, normalizeAfterPlays, validateDraft } from '@/composables/useMacros'
 
 export const COLL_MACROS = 'macros'
@@ -171,8 +172,15 @@ export function macroCompartible (macro, ahora = Date.now()) {
     origen: origenOut,
     accion,
     destino,
+    ...filtrosParaCompartir(macro),
     at: ahora
   }
+}
+
+/** Sólo si hay alguno: el registro de una macro sin filtros no cambia. */
+function filtrosParaCompartir (macro) {
+  const f = normalizarFiltros(macro)
+  return hayFiltros(f) ? { filtros: { megusta: f.sinMeGusta, dias: f.sinOirDias, artista: f.maxPorArtista } } : {}
 }
 
 /** Las macros compartibles de una lista local (descarta las que no lo son). */
@@ -187,7 +195,7 @@ export function macrosCompartibles (macros, ahora = Date.now()) {
 
 /** Huella del contenido (sin la marca de tiempo), para saber si cambió. */
 export function huella (dato) {
-  return JSON.stringify([dato?.nombre, dato?.origen, dato?.accion, dato?.destino])
+  return JSON.stringify([dato?.nombre, dato?.origen, dato?.accion, dato?.destino, ...(dato?.filtros ? [dato.filtros] : [])])
 }
 
 /**
@@ -217,6 +225,10 @@ export function validarMacroCompartida (dato) {
     source: origen,
     action: completa.action,
     target: completa.target,
+    filtros: normalizarFiltros({
+      ...completa,
+      filtros: { sinMeGusta: dato.filtros?.megusta, sinOirDias: dato.filtros?.dias, maxPorArtista: dato.filtros?.artista }
+    }),
     at: Number.isFinite(dato.at) ? dato.at : 0
   }
 }
@@ -260,7 +272,8 @@ export function leerMacrosDelGrupo (entradas, nombres, yo = '') {
         source: m.source,
         action: m.action,
         target: m.target,
-        descripcion: describeMacro(m),
+        filtros: m.filtros,
+        descripcion: [describeMacro(m), ...describirFiltros(m)].join(' · '),
         at: m.at
       })
     }
@@ -306,7 +319,7 @@ export function planDePublicacion ({ compartir, mias, publicadas }) {
     const m = validarMacroCompartida(p.data)
     if (!m) { retirar.push(p.id); continue }
     const previo = vigentes.get(m.mid)
-    const h = huella({ nombre: m.nombre, origen: p.data.origen, accion: m.action.type, destino: m.target?.type || null })
+    const h = huella({ nombre: m.nombre, origen: p.data.origen, accion: m.action.type, destino: m.target?.type || null, ...filtrosParaCompartir(m) })
     if (!previo) {
       vigentes.set(m.mid, { id: p.id, hlc: p.hlc, huella: h })
     } else if (String(p.hlc) > String(previo.hlc)) {
@@ -354,6 +367,7 @@ export function borradorDesdeCompartida (m) {
       ...(src?.afterPlays ? normalizeAfterPlays(m.source) : {})
     },
     action: { type: m?.action?.type || '' },
+    filtros: normalizarFiltros(m),
     target: tgt
       ? { type: tgt.type, playlistId: '', playlistName: '', newPlaylistName: '', playlistWritable: null }
       : (m?.target ? { type: '', playlistId: '', playlistName: '', newPlaylistName: '', playlistWritable: null } : null)

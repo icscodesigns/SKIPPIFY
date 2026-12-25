@@ -1,6 +1,6 @@
 # Funcionalidades de Skippify
 
-Qué hace la app, pantalla a pantalla. **Versión descrita: 4.11.0.**
+Qué hace la app, pantalla a pantalla. **Versión descrita: 4.12.0.**
 
 > **Cómo se mantiene.** Todo cambio que añada, quite o modifique una función actualiza este documento en el mismo commit (ver `NORMAS.md`). Si cambia la versión de la app, se actualiza también la de arriba. La descripción sale del código; las funciones marcadas como experimentales lo están también en la app.
 
@@ -45,7 +45,10 @@ Leyenda: 🔗 necesita la cuenta de Spotify vinculada · ⭐ además necesita Sp
 ## 3. Estadísticas
 
 - **Tu Wrapped del mes:** imagen vertical con tu mes (canción, artista, descubrimiento, artistas y canciones distintas, variedad, sesión media y mejor día), para compartir o guardar.
-- **Top artistas y Top canciones:** por 7 días, 30 días, 6 meses o 1 año.
+- **Top artistas y Top canciones:** por 7 días, 30 días, 6 meses o 1 año. Al tocar uno se abre su ficha.
+- **Ficha de artista o de canción:** primera y última escucha, tiempo, escuchas y saltos, evolución de los últimos 12 meses y mejor mes. La de un artista lleva a sus canciones más oídas, y la de una canción a su artista.
+- **Tus etapas:** franja de 12 meses con el artista que más sonó en cada uno (mínimo 5 escuchas) y lista de etapas con su tiempo. Se puede retroceder a años anteriores.
+- **Récords personales:** día con más música, sesión más larga y canción más repetida en un día, de todo el historial. Un récord de los últimos 7 días sale marcado como nuevo.
 - **Rachas de escucha:** racha actual frente a la mejor del último año y días activos.
 - **Este dispositivo vs otros:** reparto de las escuchas de los últimos 30 días.
 - **Horas de escucha por mes.**
@@ -112,18 +115,21 @@ Automatizaciones con Spotify (🔗): **de dónde salen las canciones → qué se
 - **Orígenes:** canción que suena; ejecución manual; novedades de una playlist; playlist entera; reproducciones recientes; novedades en «Tus me gusta»; tu top; tras N escuchas (2 a 10, en 7 o 30 días); canciones olvidadas; tu semana de hace un año; himnos de tus grupos; la nº 1 de cada amigo.
 - **Acciones:** copiar, mover, eliminar, quitar del origen y poner en cola (⭐).
 - **Destinos:** playlist existente, playlist nueva, «Tus me gusta» o la cola.
+- **Filtros** (opcionales): que la canción no esté en «Tus me gusta», que no la hayas oído en 7, 30 o 90 días y un máximo de 1 a 5 por artista. Solo se ofrecen los que tienen sentido en cada macro. Valen también con la app cerrada.
 - **Listas para usar:** Enganches, Me gusta automático, Botón de favoritos, Para luego, Mi top siempre a mano, Buzón de amigos, Olvidadas, Tal día como hoy, Himnos del grupo y Lo que me falta.
 - **Gestión:** activar, vista previa, ejecutar una o todas, historial de 7 días, editar y borrar.
+- **Deshacer:** revierte la última ejecución que cambió algo (hasta 10, durante 7 días), diciendo antes qué va a pasar. Lo puesto en la cola no se puede deshacer.
+- **Limpiar repetidas:** busca en una playlist tuya las canciones repetidas, también la misma grabación de otro disco, y quita las que elijas dejando la primera. Se puede deshacer durante 7 días.
 - **Cuándo se ejecutan:** muchas en segundo plano (al cambiar de canción o cada 15 minutos); las manuales solo al pulsar; las semanales, al abrir la app a partir del lunes.
 - **Botón de los auriculares:** mantener pulsado el botón de función ejecuta la macro elegida, con aviso sonoro opcional.
-- **Compartir mis macros** con los grupos (activado por defecto): solo estructura y nombre.
+- **Compartir mis macros** con los grupos (activado por defecto): solo estructura, filtros y nombre.
 - Las playlists que genera Spotify (Descubrimiento semanal, Release Radar) no se pueden leer: hay que copiarlas a una propia.
 
 ## 8. Configuración
 
 - **Permisos:** acceso a notificaciones, mostrar notificaciones y optimización de batería, con ayuda manual.
 - **Respaldo:** exportar e importar historial y configuración (importar sustituye el historial, con vista previa).
-- **Historial de Spotify:** importar el archivo que entrega Spotify; alimenta «Hace un año» y «¿Te acuerdas de esta?», no las estadísticas. Se puede borrar.
+- **Historial de Spotify:** importar el archivo que entrega Spotify; alimenta «Hace un año», «¿Te acuerdas de esta?», las fichas, las etapas y los récords, no el resto de las estadísticas. Se puede borrar.
 - **Registro de funcionalidad:** exportar cada canción y la decisión del motor; **medir fundido** 🧪 (crossfade, DJ, Mix), que pregunta en una notificación; **compartir registro** con tus grupos (activado por defecto).
 - **Actualizaciones** (versión de GitHub): versión instalada, búsqueda manual e instalación desde la app. Se avisa 6 horas después de publicarse; pasada una semana es obligatoria. La versión de Google Play la actualiza la tienda.
 - **Ayuda:** tour, política de privacidad ([PRIVACIDAD.md](PRIVACIDAD.md)) y diagnóstico «¿Por qué no detecta?» con arreglo en un toque.

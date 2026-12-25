@@ -81,6 +81,34 @@ public final class MacroRunner {
         }
     }
 
+    /**
+     * Qué canciones se quedan fuera antes de actuar. Mismas reglas que
+     * `lib/macrosFiltros.js`, que ya manda aquí sólo los que tocan a cada macro.
+     */
+    public static final class Filtros {
+        public static final Filtros NINGUNO = new Filtros(false, 0, 0);
+        /** Fuera las que ya están en «Tus me gusta». */
+        public final boolean sinMeGusta;
+        /** Fuera las oídas en los últimos N días (0 = no se mira). */
+        public final int sinOirDias;
+        /** Como mucho N del mismo artista (0 = sin tope). */
+        public final int maxPorArtista;
+
+        public Filtros(boolean sinMeGusta, int sinOirDias, int maxPorArtista) {
+            this.sinMeGusta = sinMeGusta;
+            this.sinOirDias = Math.max(0, Math.min(365, sinOirDias));
+            this.maxPorArtista = Math.max(0, maxPorArtista);
+        }
+
+        boolean hay() {
+            return sinMeGusta || sinOirDias > 0 || maxPorArtista > 0;
+        }
+
+        String firma() {
+            return sinMeGusta + "/" + sinOirDias + "/" + maxPorArtista;
+        }
+    }
+
     public static final class Macro {
         public final String id;
         public final String name;
@@ -94,6 +122,7 @@ public final class MacroRunner {
         public final int plays;
         /** «Tras N escuchas»: ventana en días (0 = sin indicar, vale 7). */
         public final int windowDays;
+        public final Filtros filtros;
 
         public Macro(String id, String name, boolean enabled, String source,
                      String action, String target, String targetPlaylistId) {
@@ -110,6 +139,13 @@ public final class MacroRunner {
         public Macro(String id, String name, boolean enabled, String source,
                      String action, String target, String targetPlaylistId,
                      String sourcePlaylistId, int plays, int windowDays) {
+            this(id, name, enabled, source, action, target, targetPlaylistId,
+                    sourcePlaylistId, plays, windowDays, Filtros.NINGUNO);
+        }
+
+        public Macro(String id, String name, boolean enabled, String source,
+                     String action, String target, String targetPlaylistId,
+                     String sourcePlaylistId, int plays, int windowDays, Filtros filtros) {
             this.id = id;
             this.name = name;
             this.enabled = enabled;
@@ -120,6 +156,7 @@ public final class MacroRunner {
             this.sourcePlaylistId = sourcePlaylistId;
             this.plays = plays;
             this.windowDays = windowDays;
+            this.filtros = filtros == null ? Filtros.NINGUNO : filtros;
         }
     }
 
@@ -351,7 +388,7 @@ public final class MacroRunner {
         if (m.enabled && !manual) return m;
         // La manual se resuelve como «la canción que suena»: es lo que pide el botón.
         return new Macro(m.id, m.name, true, manual ? SOURCE_CURRENT_TRACK : m.source,
-                m.action, m.target, m.targetPlaylistId, m.sourcePlaylistId, m.plays, m.windowDays);
+                m.action, m.target, m.targetPlaylistId, m.sourcePlaylistId, m.plays, m.windowDays, m.filtros);
     }
 
     /** Motivo por el que el botón no puede ejecutarla, o null si puede. */
@@ -446,7 +483,7 @@ public final class MacroRunner {
      * Aplica lo aplazado que ya no esté sonando. Devuelve cuántas canciones se
      * llegaron a tratar; los fallos se dejan en la lista para la próxima.
      */
-    static int aplicarAplazadas(Macro m, Http http, Store store, EnReproduccion vivo) {
+    static int aplicarAplazadas(Macro m, Http http, Store store, Clock clock, EnReproduccion vivo) {
         List<String> pendientes = leerAplazadas(m, store);
         if (pendientes.isEmpty()) return 0;
 
@@ -464,13 +501,17 @@ public final class MacroRunner {
             return 0;
         }
 
-        String error = aplicarLote(m, listas, http);
+        List<String> ops = new ArrayList<String>();
+        String error = aplicarLote(m, listas, http, ops);
         if (error != null) {
             // Ha fallado la red o la API: se conserva todo para reintentar.
             return 0;
         }
 
         guardarAplazadas(m, siguen, store);
+        anotar(m, store, clock, APLICADA, listas.size(),
+                "En segundo plano: " + listas.size() + " canción(es) aplazadas ya aplicadas.");
+        guardarDeshacer(m, ops, store, clock);
         return listas.size();
     }
 
@@ -655,11 +696,7 @@ public final class MacroRunner {
         for (int i = 0; i < aplicables.size(); i++) {
             Macro m = aplicables.get(i);
 
-            int rescatadas = aplicarAplazadas(m, http, store, vivo);
-            if (rescatadas > 0) {
-                anotar(m, store, clock, APLICADA, rescatadas,
-                        "En segundo plano: " + rescatadas + " canción(es) aplazadas ya aplicadas.");
-            }
+            aplicarAplazadas(m, http, store, clock, vivo);
 
             String cancion = claveCancion(track.name, track.artists);
             if (cancion.length() == 0) {
@@ -688,6 +725,19 @@ public final class MacroRunner {
                 continue;
             }
 
+            List<Track> una = new ArrayList<Track>();
+            una.add(track);
+            Filtrado f = filtrarPistas(m, una, http, historial, clock);
+            if (f.error != null) {
+                anotar(m, store, clock, ERROR, 0, "Error: " + f.error);
+                out.add(new Outcome(m.id, ERROR, f.error, 1, 0));
+                continue;
+            }
+            if (f.pasan.isEmpty()) {
+                out.add(new Outcome(m.id, OMITIDA, noPasa(track), 0, 0));
+                continue;
+            }
+
             if (cortariaLaReproduccion(m, track.uri, vivo)) {
                 aplazar(m, track.uri, store);
                 anotarHecha(m, cancion, store, clock);
@@ -697,9 +747,8 @@ public final class MacroRunner {
                 continue;
             }
 
-            List<Track> una = new ArrayList<Track>();
-            una.add(track);
-            String error = aplicarLote(m, una, http);
+            List<String> ops = new ArrayList<String>();
+            String error = aplicarLote(m, una, http, ops);
             if (error == null) {
                 anotarHecha(m, cancion, store, clock);
                 String msg = "Tras " + n + " escuchas: " + descripcionCorta(m, track);
@@ -709,6 +758,7 @@ public final class MacroRunner {
                 anotar(m, store, clock, ERROR, 0, "Error: " + error);
                 out.add(new Outcome(m.id, ERROR, error, 1, 0));
             }
+            guardarDeshacer(m, ops, store, clock);
         }
         return out;
     }
@@ -738,6 +788,13 @@ public final class MacroRunner {
     public static List<Outcome> run(Track track, List<Macro> macros,
                                     Http http, Store store, Clock clock, boolean forzar,
                                     EnReproduccion vivo) {
+        return run(track, macros, http, store, clock, forzar, vivo, null);
+    }
+
+    /** @param historial escuchas locales, para el filtro «sin oír en N días». */
+    public static List<Outcome> run(Track track, List<Macro> macros,
+                                    Http http, Store store, Clock clock, boolean forzar,
+                                    EnReproduccion vivo, Escuchas historial) {
         List<Outcome> out = new ArrayList<Outcome>();
         if (track == null || !esPistaDelCatalogo(track.uri)) return out;
 
@@ -748,14 +805,26 @@ public final class MacroRunner {
             // Lo que quedó aplazado se reintenta SIEMPRE, incluso si esta
             // canción se salta por el freno de repetición: si no, una macro con
             // trabajo pendiente se quedaría esperando al siguiente cambio.
-            int rescatadas = aplicarAplazadas(m, http, store, vivo);
-            if (rescatadas > 0) {
-                anotar(m, store, clock, APLICADA, rescatadas,
-                        "En segundo plano: " + rescatadas + " canción(es) aplazadas ya aplicadas.");
-            }
+            aplicarAplazadas(m, http, store, clock, vivo);
 
             if (!forzar && yaProcesada(m, track.uri, store, clock)) {
                 out.add(new Outcome(m.id, OMITIDA, "Ya procesada hace poco.", 0, 0));
+                continue;
+            }
+
+            List<Track> una = new ArrayList<Track>();
+            una.add(track);
+            // Fuera por los filtros: no se anota en el historial, que con una canción
+            // tras otra se llenaría de pasadas en las que no ha hecho nada.
+            Filtrado f = filtrarPistas(m, una, http, historial, clock);
+            if (f.error != null) {
+                anotar(m, store, clock, ERROR, 0, "Error: " + f.error);
+                out.add(new Outcome(m.id, ERROR, f.error, 1, 0));
+                continue;
+            }
+            if (f.pasan.isEmpty()) {
+                marcarProcesada(m, track.uri, store, clock);
+                out.add(new Outcome(m.id, OMITIDA, noPasa(track), 0, 0));
                 continue;
             }
 
@@ -770,9 +839,8 @@ public final class MacroRunner {
                 continue;
             }
 
-            List<Track> una = new ArrayList<Track>();
-            una.add(track);
-            String error = aplicarLote(m, una, http);
+            List<String> ops = new ArrayList<String>();
+            String error = aplicarLote(m, una, http, ops);
             marcarProcesada(m, track.uri, store, clock);
 
             if (error == null) {
@@ -782,6 +850,7 @@ public final class MacroRunner {
                 anotar(m, store, clock, ERROR, 0, "Error: " + error);
                 out.add(new Outcome(m.id, ERROR, error, 1, 0));
             }
+            guardarDeshacer(m, ops, store, clock);
         }
         return out;
     }
@@ -805,6 +874,13 @@ public final class MacroRunner {
     public static List<Outcome> runListas(List<Macro> macros, Http http, Store store,
                                           Clock clock, boolean forzar, String soloId,
                                           EnReproduccion vivo) {
+        return runListas(macros, http, store, clock, forzar, soloId, vivo, null);
+    }
+
+    /** @param historial escuchas locales, para el filtro «sin oír en N días». */
+    public static List<Outcome> runListas(List<Macro> macros, Http http, Store store,
+                                          Clock clock, boolean forzar, String soloId,
+                                          EnReproduccion vivo, Escuchas historial) {
         List<Outcome> out = new ArrayList<Outcome>();
         List<Macro> aplicables = deLista(macros);
 
@@ -818,7 +894,7 @@ public final class MacroRunner {
             }
             store.put(clave(m, "listaAt"), Long.toString(clock.now()));
 
-            out.add(ejecutarLista(m, http, store, clock, vivo));
+            out.add(ejecutarLista(m, http, store, clock, vivo, historial, forzar));
         }
         return out;
     }
@@ -829,12 +905,8 @@ public final class MacroRunner {
         return (clock.now() - ultima) >= INTERVALO_LISTAS_MS;
     }
 
-    static Outcome ejecutarLista(Macro m, Http http, Store store, Clock clock) {
-        return ejecutarLista(m, http, store, clock, null);
-    }
-
     static Outcome ejecutarLista(Macro m, Http http, Store store, Clock clock,
-                                 EnReproduccion vivo) {
+                                 EnReproduccion vivo, Escuchas historial, boolean forzar) {
         Origen origen = resolverOrigen(m, http);
         if (origen.error != null) {
             anotar(m, store, clock, ERROR, 0, "Error: " + origen.error);
@@ -867,6 +939,42 @@ public final class MacroRunner {
             return new Outcome(m.id, OMITIDA, "Sin canciones nuevas que procesar.", 0, 0);
         }
 
+        List<String> fuera = new ArrayList<String>();
+        if (m.filtros.hay()) {
+            // En una lista que se recorre entera, lo que hoy no pasa puede pasar otro
+            // día: no se da por visto, pero tampoco se vuelve a mirar hasta mañana.
+            Set<String> yaFuera = forzar ? new HashSet<String>() : leerFuera(m, store, clock);
+            List<Track> porMirar = new ArrayList<Track>();
+            for (int i = 0; i < pendientes.size(); i++) {
+                if (!yaFuera.contains(pendientes.get(i).id())) porMirar.add(pendientes.get(i));
+            }
+            Filtrado f = filtrarPistas(m, porMirar, http, historial, clock);
+            if (f.error != null) {
+                anotar(m, store, clock, ERROR, 0, "Error: " + f.error);
+                return new Outcome(m.id, ERROR, f.error, porMirar.size(), 0);
+            }
+            Set<String> pasan = new HashSet<String>();
+            for (int i = 0; i < f.pasan.size(); i++) pasan.add(f.pasan.get(i).id());
+            for (int i = 0; i < porMirar.size(); i++) {
+                if (!pasan.contains(porMirar.get(i).id())) fuera.add(porMirar.get(i).id());
+            }
+            if (!fuera.isEmpty() && !incremental(m.source)) guardarFuera(m, yaFuera, fuera, store, clock);
+            pendientes = f.pasan;
+
+            if (pendientes.isEmpty()) {
+                // Una novedad se juzga al llegar: la que no pasa ya está vista.
+                if (incremental(m.source)) {
+                    fuera.addAll(vistas);
+                    guardarVistas(m, fuera, store, clock);
+                } else {
+                    store.put(clave(m, "cursorAt"), Long.toString(clock.now()));
+                }
+                String msg = "Ninguna canción nueva pasa los filtros.";
+                anotar(m, store, clock, OMITIDA, 0, msg);
+                return new Outcome(m.id, OMITIDA, msg, 0, 0);
+            }
+        }
+
         // La canción viva se aparta del lote si borrarla cortaría la música. No
         // se marca como vista, así que vuelve a salir en el próximo repaso, ya
         // sin sonar.
@@ -888,9 +996,11 @@ public final class MacroRunner {
         boolean recortado = encontradas > limite;
         List<Track> lote = recortado ? new ArrayList<Track>(pendientes.subList(0, limite)) : pendientes;
 
-        String error = aplicarLote(m, lote, http);
+        List<String> ops = new ArrayList<String>();
+        String error = aplicarLote(m, lote, http, ops);
         if (error != null) {
             anotar(m, store, clock, ERROR, 0, "Error: " + error);
+            guardarDeshacer(m, ops, store, clock);
             return new Outcome(m.id, ERROR, error, encontradas, 0);
         }
 
@@ -898,13 +1008,16 @@ public final class MacroRunner {
         // el tope vuelve a salir en la próxima vuelta.
         List<String> nuevas = new ArrayList<String>();
         for (int i = 0; i < lote.size(); i++) nuevas.add(lote.get(i).id());
+        if (incremental(m.source)) nuevas.addAll(fuera);
         for (String id : vistas) nuevas.add(id);
         guardarVistas(m, nuevas, store, clock);
 
         String msg = recortado
                 ? lote.size() + " canción(es) procesadas; el resto queda para la próxima."
                 : lote.size() + " canción(es) procesadas.";
+        if (!fuera.isEmpty()) msg += " " + fuera.size() + " fuera por los filtros.";
         anotar(m, store, clock, APLICADA, lote.size(), "En segundo plano: " + msg);
+        guardarDeshacer(m, ops, store, clock);
         return new Outcome(m.id, APLICADA, msg, encontradas, lote.size());
     }
 
@@ -919,6 +1032,226 @@ public final class MacroRunner {
     static int maxPorEjecucion(Macro m) {
         boolean usaCola = "queue".equals(m.action) || "queue".equals(m.target);
         return usaCola ? 40 : 400;
+    }
+
+    // ── Filtros ──────────────────────────────────────────────────────────────
+
+    static final class Filtrado {
+        final List<Track> pasan;
+        final String error;
+
+        Filtrado(List<Track> pasan, String error) {
+            this.pasan = pasan;
+            this.error = error;
+        }
+    }
+
+    static String noPasa(Track t) {
+        return (noVacio(t.name) ? "«" + t.name + "»" : "La canción") + " no pasa los filtros.";
+    }
+
+    /**
+     * Las canciones que pasan los filtros de la macro, en el mismo orden. Va de lo
+     * que no cuesta peticiones a lo que sí. Si algo no se puede mirar, error: es
+     * mejor no actuar que saltarse un filtro que la persona ha puesto.
+     */
+    static Filtrado filtrarPistas(Macro m, List<Track> pistas, Http http, Escuchas historial, Clock clock) {
+        List<Track> quedan = new ArrayList<Track>(pistas);
+        Filtros f = m.filtros;
+
+        if (f.sinOirDias > 0 && !quedan.isEmpty()) {
+            if (historial == null) return new Filtrado(null, "No se pudo leer el registro de escuchas.");
+            long desde = clock.now() - f.sinOirDias * 24L * 60L * 60L * 1000L;
+            for (int i = quedan.size() - 1; i >= 0; i--) {
+                Track t = quedan.get(i);
+                if (historial.contar(t.name, t.artists, desde) > 0) quedan.remove(i);
+            }
+        }
+
+        if (f.sinMeGusta && !quedan.isEmpty()) {
+            Guardadas g = guardadas(http, urisDe(quedan));
+            if (g.error != null) return new Filtrado(null, g.error);
+            for (int i = quedan.size() - 1; i >= 0; i--) {
+                if (g.uris.contains(quedan.get(i).uri)) quedan.remove(i);
+            }
+        }
+
+        if (f.maxPorArtista > 0 && !quedan.isEmpty()) {
+            Map<String, Integer> van = new LinkedHashMap<String, Integer>();
+            if (esPlaylist(m.target) && noVacio(m.targetPlaylistId)) {
+                Origen destino = paginado(http, API + "/playlists/" + m.targetPlaylistId + "/items"
+                        + "?limit=100&fields=items(is_local,item(id,uri,name,type,is_local,artists(name))),next",
+                        TOPE_DESTINO, "playlist");
+                if (destino.error != null) return new Filtrado(null, destino.error);
+                for (int i = 0; i < destino.pistas.size(); i++) sumar(van, claveArtista(destino.pistas.get(i).artists));
+            }
+            List<Track> caben = new ArrayList<Track>();
+            for (int i = 0; i < quedan.size(); i++) {
+                String a = claveArtista(quedan.get(i).artists);
+                Integer n = van.get(a);
+                if (n != null && n.intValue() >= f.maxPorArtista) continue;
+                sumar(van, a);
+                caben.add(quedan.get(i));
+            }
+            quedan = caben;
+        }
+        return new Filtrado(quedan, null);
+    }
+
+    static final int TOPE_DESTINO = 2000;
+
+    static void sumar(Map<String, Integer> van, String clave) {
+        Integer n = van.get(clave);
+        van.put(clave, Integer.valueOf(n == null ? 1 : n.intValue() + 1));
+    }
+
+    /** El primer artista, sin tildes ni mayúsculas. Vale para cualquier alfabeto. */
+    static String claveArtista(String artistas) {
+        String a = artistas == null ? "" : artistas;
+        int coma = a.indexOf(',');
+        if (coma > 0) a = a.substring(0, coma);
+        return java.text.Normalizer.normalize(a, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "").toLowerCase(java.util.Locale.ROOT).trim();
+    }
+
+    static List<String> urisDe(List<Track> pistas) {
+        List<String> out = new ArrayList<String>();
+        for (int i = 0; i < pistas.size(); i++) out.add(pistas.get(i).uri);
+        return out;
+    }
+
+    static final class Guardadas {
+        final Set<String> uris = new HashSet<String>();
+        String error;
+    }
+
+    /** Cuáles de estas canciones están en «Tus me gusta». */
+    static Guardadas guardadas(Http http, List<String> uris) {
+        Guardadas out = new Guardadas();
+        for (List<String> grupo : lotes(uris, LOTE_BIBLIOTECA)) {
+            Response r = http.send("GET", API + "/me/library/contains?uris=" + enc(unir(grupo)), null);
+            out.error = revisar(r, "library");
+            if (out.error != null) return out;
+            List<Object> si = Json.array(Json.parse(r.body));
+            if (si.size() != grupo.size()) {
+                out.error = "Spotify no ha dicho cuáles están en Tus me gusta.";
+                return out;
+            }
+            for (int i = 0; i < grupo.size(); i++) {
+                if (Boolean.TRUE.equals(si.get(i))) out.uris.add(grupo.get(i));
+            }
+        }
+        return out;
+    }
+
+    static final long FUERA_MS = 24L * 60L * 60L * 1000L;
+
+    /** Las descartadas por los filtros en las últimas 24 horas. Cambiar los filtros las olvida. */
+    static Set<String> leerFuera(Macro m, Store store, Clock clock) {
+        Set<String> out = new HashSet<String>();
+        String crudo = store.get(clave(m, "fuera"));
+        if (crudo == null) return out;
+        String[] partes = crudo.split("\\|", 3);
+        if (partes.length < 3 || !partes[1].equals(m.filtros.firma())) return out;
+        if (clock.now() - leerLong(partes[0]) >= FUERA_MS) return out;
+        String[] ids = partes[2].split(",");
+        for (int i = 0; i < ids.length; i++) if (ids[i].length() > 0) out.add(ids[i]);
+        return out;
+    }
+
+    static void guardarFuera(Macro m, Set<String> antes, List<String> nuevas, Store store, Clock clock) {
+        // La marca es la de la primera del lote: a las 24 horas se miran todas otra vez.
+        long at = clock.now();
+        if (!antes.isEmpty()) at = leerLong(store.get(clave(m, "fuera")).split("\\|", 2)[0]);
+        List<String> ids = new ArrayList<String>(antes);
+        ids.addAll(nuevas);
+        if (ids.size() > TOPE_PLAYLIST) ids = ids.subList(0, TOPE_PLAYLIST);
+        store.put(clave(m, "fuera"), at + "|" + m.filtros.firma() + "|" + unir(ids));
+    }
+
+    // ── Deshacer ─────────────────────────────────────────────────────────────
+    //
+    // El servicio sólo apunta qué cambió; deshacerlo lo hace la app, que es quien
+    // lo pide (lib/macrosDeshacer.js, donde está descrito el formato). Una línea por
+    // ejecución, `milis|[operaciones en JSON]`, con la misma marca que su entrada
+    // en el historial.
+
+    static final int MAX_DESHACER = 10;
+    /** Playlist con más canciones: no se mira qué había, y no se podrá deshacer. */
+    static final int TOPE_DESHACER = 1000;
+
+    static void guardarDeshacer(Macro m, List<String> ops, Store store, Clock clock) {
+        if (ops.isEmpty()) return;
+        StringBuilder sb = new StringBuilder();
+        sb.append(leerLong(store.get(clave(m, "lastRunAt")))).append("|[").append(unir(ops)).append(']');
+        List<String> previas = deshacibles(m, store, clock);
+        for (int i = 0; i < previas.size() && i < MAX_DESHACER - 1; i++) sb.append('\n').append(previas.get(i));
+        store.put(clave(m, "deshacer"), sb.toString());
+    }
+
+    /** Lo que se puede deshacer, de lo más reciente a lo más antiguo. */
+    public static List<String> deshacibles(Macro m, Store store, Clock clock) {
+        return lineasVivas(store.get(clave(m, "deshacer")), clock);
+    }
+
+    /** La app ya ha deshecho la ejecución de `at`: se olvida. */
+    public static void olvidarDeshacer(Macro m, long at, Store store, Clock clock) {
+        StringBuilder sb = new StringBuilder();
+        for (String linea : deshacibles(m, store, clock)) {
+            if (leerLong(linea.substring(0, linea.indexOf('|'))) == at) continue;
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(linea);
+        }
+        store.put(clave(m, "deshacer"), sb.toString());
+    }
+
+    static String op(String tipo, String playlistId, List<String> uris, List<Integer> posiciones) {
+        StringBuilder sb = new StringBuilder("{\"t\":\"").append(tipo).append('"');
+        if (playlistId != null) sb.append(",\"pl\":").append(jsonString(playlistId));
+        sb.append(",\"u\":[");
+        for (int i = 0; i < uris.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(jsonString(idDeUri(uris.get(i))));
+        }
+        sb.append(']');
+        if (posiciones != null) {
+            sb.append(",\"p\":[");
+            for (int i = 0; i < posiciones.size(); i++) {
+                if (i > 0) sb.append(',');
+                sb.append(posiciones.get(i));
+            }
+            sb.append(']');
+        }
+        return sb.append('}').toString();
+    }
+
+    /**
+     * Qué se podrá reponer si se quitan estas canciones de la playlist: cuáles hay de
+     * verdad y en qué sitio. null si no se ha podido mirar o es demasiado grande.
+     */
+    static String opDeQuitar(Http http, String playlistId, List<String> uris) {
+        List<String> estan = new ArrayList<String>();
+        List<Integer> donde = new ArrayList<Integer>();
+        String url = API + "/playlists/" + playlistId + "/items?limit=100&fields=total,items(item(uri)),next";
+        int pos = 0;
+        while (url != null) {
+            Response r = http.send("GET", url, null);
+            if (revisar(r, "playlist") != null) return null;
+            Object pagina = Json.parse(r.body);
+            Object total = Json.get(pagina, "total");
+            if (total instanceof Double && ((Double) total).intValue() > TOPE_DESHACER) return null;
+            List<Object> items = Json.array(Json.get(pagina, "items"));
+            for (int i = 0; i < items.size(); i++, pos++) {
+                Object t = Json.get(items.get(i), "item");
+                String uri = Json.string(Json.object(t == null ? Json.get(items.get(i), "track") : t), "uri");
+                if (uri == null || !uris.contains(uri)) continue;
+                estan.add(uri);
+                donde.add(Integer.valueOf(pos));
+            }
+            Object next = Json.get(pagina, "next");
+            url = next instanceof String && !items.isEmpty() && pos < TOPE_DESHACER ? (String) next : null;
+        }
+        return estan.isEmpty() ? null : op("del", playlistId, estan, donde);
     }
 
     // ── Orígenes ─────────────────────────────────────────────────────────────
@@ -1089,43 +1422,68 @@ public final class MacroRunner {
 
     // ── Acciones ─────────────────────────────────────────────────────────────
 
-    /** Devuelve null si fue bien, o el motivo en castellano si falló. */
-    static String aplicarLote(Macro m, List<Track> pistas, Http http) {
-        List<String> uris = new ArrayList<String>();
-        for (int i = 0; i < pistas.size(); i++) uris.add(pistas.get(i).uri);
+    /**
+     * Devuelve null si fue bien, o el motivo en castellano si falló. En `ops` deja
+     * cómo deshacer cada cambio que Spotify haya aceptado.
+     */
+    static String aplicarLote(Macro m, List<Track> pistas, Http http, List<String> ops) {
+        List<String> uris = urisDe(pistas);
         if (uris.isEmpty()) return null;
 
         if ("queue".equals(m.action)) return encolar(http, uris);
 
         if ("remove_from_source".equals(m.action)) {
-            return quitarDePlaylist(http, m.sourcePlaylistId, uris);
+            return quitarApuntando(http, m.sourcePlaylistId, uris, ops);
         }
 
         if ("copy".equals(m.action) || "move".equals(m.action)) {
             String e;
             if ("liked".equals(m.target)) {
-                e = biblioteca(http, uris, "PUT");
+                e = bibliotecaApuntando(http, uris, "PUT", ops);
             } else if ("queue".equals(m.target)) {
                 e = encolar(http, uris);
             } else {
                 e = anadirAPlaylist(http, m.targetPlaylistId, uris);
+                if (e == null) ops.add(op("add", m.targetPlaylistId, uris, null));
             }
             if (e != null) return e;
 
             // «Mover» borra del origen. Si el copiado salió bien y esto falla, la
             // canción queda duplicada; por eso va después y no antes.
             if ("move".equals(m.action) && noVacio(m.sourcePlaylistId)) {
-                return quitarDePlaylist(http, m.sourcePlaylistId, uris);
+                return quitarApuntando(http, m.sourcePlaylistId, uris, ops);
             }
             return null;
         }
 
         if ("remove".equals(m.action)) {
-            if ("liked".equals(m.target)) return biblioteca(http, uris, "DELETE");
-            return quitarDePlaylist(http, m.targetPlaylistId, uris);
+            if ("liked".equals(m.target)) return bibliotecaApuntando(http, uris, "DELETE", ops);
+            return quitarApuntando(http, m.targetPlaylistId, uris, ops);
         }
 
         return "Esta macro no se puede ejecutar en segundo plano.";
+    }
+
+    static String quitarApuntando(Http http, String playlistId, List<String> uris, List<String> ops) {
+        String op = noVacio(playlistId) ? opDeQuitar(http, playlistId, uris) : null;
+        String e = quitarDePlaylist(http, playlistId, uris);
+        if (e == null && op != null) ops.add(op);
+        return e;
+    }
+
+    /** Apunta sólo las que cambian: deshacer no debe tocar las que ya estaban así. */
+    static String bibliotecaApuntando(Http http, List<String> uris, String metodo, List<String> ops) {
+        boolean poner = "PUT".equals(metodo);
+        Guardadas antes = guardadas(http, uris);
+        String e = biblioteca(http, uris, metodo);
+        if (e != null || antes.error != null) return e;
+        List<String> cambian = new ArrayList<String>();
+        for (int i = 0; i < uris.size(); i++) {
+            String u = uris.get(i);
+            if (antes.uris.contains(u) != poner && !cambian.contains(u)) cambian.add(u);
+        }
+        if (!cambian.isEmpty()) ops.add(op(poner ? "like" : "unlike", null, cambian, null));
+        return null;
     }
 
     /** La cola no admite lotes: hay un POST por canción. */
@@ -1293,8 +1651,9 @@ public final class MacroRunner {
         store.put(clave(m, "runs"), Long.toString(runs));
         store.put(clave(m, "applied"), Long.toString(applied));
         store.put(clave(m, "result"), mensaje);
-        store.put(clave(m, "lastRunAt"), Long.toString(clock.now()));
-        registrar(m, store, clock, estado, aplicadas, mensaje);
+        long at = clock.now();
+        store.put(clave(m, "lastRunAt"), Long.toString(at));
+        registrar(m, store, clock, at, estado, aplicadas, mensaje);
     }
 
     /**
@@ -1308,10 +1667,10 @@ public final class MacroRunner {
     static final int MAX_HISTORIAL = 60;
     static final long VENTANA_HISTORIAL_MS = 7L * 24L * 60L * 60L * 1000L;
 
-    static void registrar(Macro m, Store store, Clock clock, int estado, int aplicadas, String mensaje) {
+    static void registrar(Macro m, Store store, Clock clock, long at, int estado, int aplicadas, String mensaje) {
         String limpio = mensaje == null ? "" : mensaje.replace('\n', ' ').replace('|', '/');
         StringBuilder sb = new StringBuilder();
-        sb.append(clock.now()).append('|').append(estado).append('|')
+        sb.append(at).append('|').append(estado).append('|')
           .append(Math.max(0, aplicadas)).append('|').append(limpio);
 
         int n = 1;

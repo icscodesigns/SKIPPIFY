@@ -163,6 +163,12 @@
       <path d="M3.6 20C4 17.8 4.2 15.6 4.4 13.4C6.6 13.4 8.8 13.6 10.8 14" />
     </template>
 
+    <!-- Deshacer: flecha que vuelve sobre sus pasos. -->
+    <template v-else-if="name === 'deshacer'">
+      <path d="M8.4 4.6C6.8 6.2 5.3 7.7 3.8 9.4C5.3 11 6.8 12.6 8.4 14.2" />
+      <path d="M4.2 9.4C8 9.2 11.4 9.2 14.2 9.3C17.6 9.4 20 11.6 20 14.6C20 17.6 17.6 19.6 14.4 19.6L10.6 19.6" />
+    </template>
+
     <!-- Desconectar: puerta abierta con una flecha de salida hacia la derecha. -->
     <template v-else-if="name === 'desconectar'">
       <path d="M10.4 4.2L6 4.2C4.9 4.2 4.2 4.9 4.2 6L4.3 18C4.3 19.1 5 19.8 6.1 19.8L10.4 19.8" />
@@ -178,7 +184,7 @@ defineProps({
    * 'manual' | 'actual' | 'novedades' | 'playlist' | 'reciente' | 'megusta' |
    * 'top' | 'escuchas' | 'copiar' | 'mover' | 'eliminar' | 'vaciar' | 'cola' | 'nueva' |
    * 'atras' | 'siguiente' | 'reiniciar' | 'guardar' | 'actualizar' |
-   * 'desconectar'
+   * 'deshacer' | 'desconectar'
    */
   name: { type: String, required: true }
 })

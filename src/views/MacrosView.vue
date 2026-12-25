@@ -290,12 +290,18 @@
               >
             </div>
 
+            <!-- ── Filtros (opcionales) ───────────────────────────────────── -->
+            <div v-else-if="pasoActual === 'filtros'">
+              <p class="sk-eyebrow">¿Alguna condición? Es opcional</p>
+              <MacroFiltros v-model="draft.filtros" class="mt-2.5" :macro="draft" />
+            </div>
+
             <!-- ── Nombre y confirmación ──────────────────────────────────── -->
             <div v-else>
               <p class="sk-eyebrow">Revisa y ponle nombre</p>
 
               <p class="mt-2.5 rounded-xl bg-black/30 px-3.5 py-3 text-xs leading-relaxed text-slate-300">
-                {{ draftSummary }}
+                {{ draftSummary }}<template v-if="describirFiltros(draft).length">. Sólo si: {{ describirFiltros(draft).join(', ') }}.</template>
               </p>
 
               <input
@@ -501,6 +507,7 @@
                 <span v-if="correEnSegundoPlano(macro)" class="inline-flex items-center gap-1 rounded-full bg-brand-400/[0.18] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-brand-200"><span class="h-1 w-1 rounded-full bg-brand-400" />segundo plano</span>
                 <span v-if="esManual(macro)" class="inline-flex rounded-full bg-violet-400/[0.18] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-violet-200">manual</span>
                 <span v-if="vinculadaAlBoton(macro)" class="inline-flex items-center gap-1 rounded-full bg-sky-400/[0.18] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-sky-200"><FeatureIcon name="auriculares" class="h-3 w-3" />botón</span>
+                <span v-for="f in describirFiltros(macro)" :key="f" class="inline-flex rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] font-semibold text-slate-300" data-chip-filtro>{{ f }}</span>
               </p>
               <p
                 v-if="!correEnSegundoPlano(macro) && !esManual(macro) && motivoSinSegundoPlano(macro)"
@@ -510,7 +517,7 @@
               </p>
 
               <!-- Acciones como teselas: icono arriba, nombre debajo. -->
-              <div class="grid grid-cols-3 gap-2 min-[420px]:grid-cols-5">
+              <div class="grid grid-cols-3 gap-2 min-[560px]:grid-cols-6">
                 <button
                   type="button"
                   class="sk-option flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-[11px] font-semibold text-sky-100 disabled:opacity-40"
@@ -549,6 +556,17 @@
                 </button>
                 <button
                   type="button"
+                  class="sk-option flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-[11px] font-semibold text-amber-100 disabled:opacity-40"
+                  :disabled="running || !ultimaDeshacible(macro)"
+                  :title="ultimaDeshacible(macro) ? undefined : sinDeshacer(macro)"
+                  data-deshacer-macro
+                  @click="porDeshacer = porDeshacer === macro.id ? '' : macro.id"
+                >
+                  <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-400/[0.2]"><MacroIcon name="deshacer" class="h-6 w-6" /></span>
+                  Deshacer
+                </button>
+                <button
+                  type="button"
                   class="sk-option flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-[11px] font-semibold text-rose-200"
                   @click="deleteMacro(macro.id)"
                 >
@@ -556,6 +574,18 @@
                   Borrar
                 </button>
               </div>
+              <!-- Antes de deshacer se dice exactamente qué va a pasar. -->
+              <div v-if="porDeshacer === macro.id && ultimaDeshacible(macro)" class="mt-2.5 rounded-xl bg-amber-400/[0.10] p-3" data-confirmar-deshacer>
+                <p class="text-xs font-bold text-amber-100">Deshacer la ejecución del {{ momento(ultimaDeshacible(macro).at) }}</p>
+                <ul class="mt-1.5 space-y-1 text-[11px] leading-relaxed text-slate-300 [overflow-wrap:anywhere]">
+                  <li v-for="frase in describirDeshacer(ultimaDeshacible(macro), nombreDePlaylist)" :key="frase">{{ frase }}</li>
+                </ul>
+                <div class="mt-3 flex flex-wrap gap-2">
+                  <button type="button" class="sk-btn sk-btn-primary sk-btn-sm" :disabled="running" data-deshacer-si @click="onDeshacer(macro)">{{ running ? 'Deshaciendo…' : 'Deshacer' }}</button>
+                  <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm" :disabled="running" @click="porDeshacer = ''">Cancelar</button>
+                </div>
+              </div>
+
               <p class="mt-2 text-right font-mono text-[10px] text-slate-500">
                 {{ ejecuciones(macro) }} ejec. · {{ aplicadas(macro) }} canciones
               </p>
@@ -595,6 +625,11 @@
                         <span class="font-mono text-slate-500">{{ hora(entrada.at) }}</span>
                         <span class="shrink-0 text-slate-500">{{ entrada.origen === 'servicio' ? 'servicio' : 'app' }}</span>
                         <span class="min-w-0 flex-1 truncate">{{ entrada.message }}</span>
+                        <button
+                          v-if="ultimaDeshacible(macro)?.at === entrada.at"
+                          type="button" class="shrink-0 font-semibold text-amber-200 underline-offset-2 hover:underline" :disabled="running" data-deshacer-historial
+                          @click="porDeshacer = macro.id"
+                        >Deshacer</button>
                       </li>
                     </ul>
                   </li>
@@ -621,6 +656,8 @@
           </li>
         </ul>
       </FeaturePanel>
+
+      <LimpiarRepetidas :playlists="writablePlaylists" @cambiada="loadPlaylists" />
 
       <!-- ══ 4 · Botón de los auriculares ════════════════════════════════════ -->
       <!--
@@ -818,6 +855,10 @@ import FeaturePanel from '@/components/FeaturePanel.vue'
 import MacroIcon from '@/components/MacroIcon.vue'
 import GrupoIcono from '@/components/grupos/GrupoIcono.js'
 import SpotifyCuentaPanel from '@/components/SpotifyCuentaPanel.vue'
+import MacroFiltros from '@/components/MacroFiltros.vue'
+import LimpiarRepetidas from '@/components/LimpiarRepetidas.vue'
+import { SIN_FILTROS, describirFiltros } from '@/lib/macrosFiltros'
+import { describirDeshacer } from '@/lib/macrosDeshacer'
 import MacrosPredefinidas from '@/components/MacrosPredefinidas.vue'
 import { ejecutarSemanales } from '@/composables/useMacrosSemanales'
 import { useAviso } from '@/composables/useAviso'
@@ -846,7 +887,7 @@ const { state, connected, loadProfile, missingScopes, api, apiPaged } = spotify
 const {
   macros, createMacro, updateMacro, prepararMacro, deleteMacro, toggleMacro, runMacro, runAllEnabled,
   sincronizarConNativo, refrescarEstadoNativo, correEnSegundoPlano, motivoSinSegundoPlano,
-  estadisticasNativas, historialPorDia,
+  estadisticasNativas, historialPorDia, ultimaDeshacible, deshacerUltima,
   nativeState, vincularBoton, fijarSonidoBoton, probarBoton, vinculadaAlBoton
 } = useMacros()
 
@@ -956,6 +997,7 @@ const results = reactive({})
 
 const draft = reactive({
   name: '',
+  filtros: { ...SIN_FILTROS },
   source: { type: '', playlistId: '', playlistName: '', playlistWritable: null, plays: PLAYS_DEFECTO, windowDays: VENTANAS_DIAS[0] },
   action: { type: '' },
   target: { type: '', playlistId: '', playlistName: '', newPlaylistName: '', playlistWritable: null }
@@ -1037,6 +1079,7 @@ const pasos = computed(() => {
     { key: 'action', letter: 'B', label: 'Acción' }
   ]
   if (selectedAction.value?.needsTarget) lista.push({ key: 'target', letter: 'C', label: 'Destino' })
+  lista.push({ key: 'filtros', letter: selectedAction.value?.needsTarget ? 'D' : 'C', label: 'Filtros' })
   lista.push({ key: 'save', letter: '✓', label: 'Guardar' })
   return lista
 })
@@ -1055,7 +1098,7 @@ const puedeAvanzar = computed(() => {
     if (selectedTarget.value?.needsName && !draft.target.newPlaylistName.trim()) return false
     return true
   }
-  return false
+  return pasoActual.value === 'filtros'
 })
 
 function avanzar () {
@@ -1079,6 +1122,7 @@ async function rellenar (borrador, id = '') {
   draft.source = { ...draft.source, ...borrador.source }
   draft.action = { ...borrador.action }
   draft.target = { ...draft.target, ...(borrador.target || {}) }
+  draft.filtros = { ...SIN_FILTROS, ...borrador.filtros }
   presetBorrador = borrador.preset || ''
   asistente.value?.abrir()
   // Puede haber playlists nuevas desde la última lectura (las que crean otras macros).
@@ -1093,13 +1137,14 @@ async function rellenar (borrador, id = '') {
 }
 let presetBorrador = ''
 
-const editar = macro => rellenar({ name: macro.name, source: macro.source, action: macro.action, target: macro.target }, macro.id)
+const editar = macro => rellenar({ name: macro.name, source: macro.source, action: macro.action, target: macro.target, filtros: macro.filtros }, macro.id)
 
 function reiniciarBorrador () {
   draft.name = ''
   draft.source = { type: '', playlistId: '', playlistName: '', playlistWritable: null, plays: PLAYS_DEFECTO, windowDays: VENTANAS_DIAS[0] }
   draft.action = { type: '' }
   draft.target = { type: '', playlistId: '', playlistName: '', newPlaylistName: '', playlistWritable: null }
+  draft.filtros = { ...SIN_FILTROS }
   pasoIdx.value = 0
   editandoId.value = ''
   presetBorrador = ''
@@ -1237,7 +1282,8 @@ async function onCreate () {
     preset: presetBorrador,
     source: { ...draft.source },
     action: { ...draft.action },
-    target: selectedAction.value?.needsTarget ? { ...draft.target } : null
+    target: selectedAction.value?.needsTarget ? { ...draft.target } : null,
+    filtros: { ...draft.filtros }
   }
   const id = editandoId.value
   const enlazada = id && nativeState.boton.macroId === id
@@ -1262,9 +1308,37 @@ async function onPreview (macro) {
       : result.matched
         ? `Se procesarían ${result.matched} canción(es)${result.limited ? ' (por tandas, para no agotar el cupo de Spotify)' : ''}: `
           + `${result.tracks.map(t => t.name).slice(0, 5).join(', ')}${result.matched > 5 ? '…' : ''}`
-        : result.nota || 'No hay canciones pendientes ahora mismo.'
+        : result.nota || (result.descartadas ? 'Ninguna pasa los filtros.' : 'No hay canciones pendientes ahora mismo.')
   }
+  if (result.matched && result.descartadas) results[macro.id].message += ` · ${result.descartadas} fuera por los filtros`
   running.value = false
+}
+
+/** Macro con la confirmación de «Deshacer» abierta. */
+const porDeshacer = ref('')
+
+const momento = at => new Date(at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+function nombreDePlaylist (id) {
+  const m = macros.find(x => x.source?.playlistId === id || x.target?.playlistId === id)
+  return playlists.value.find(pl => pl.id === id)?.name ||
+    (m?.target?.playlistId === id ? m.target.playlistName || m.target.newPlaylistName : m?.source?.playlistName) || ''
+}
+
+/** Por qué «Deshacer» está apagado. */
+function sinDeshacer (macro) {
+  return macro.action?.type === 'queue' || macro.target?.type === 'queue'
+    ? 'Spotify no deja quitar canciones de la cola.'
+    : 'No hay ninguna ejecución de los últimos 7 días que deshacer.'
+}
+
+async function onDeshacer (macro) {
+  running.value = true
+  const fallo = await deshacerUltima(macro)
+  running.value = false
+  if (!fallo) porDeshacer.value = ''
+  results[macro.id] = { error: !!fallo, message: fallo || 'Deshecho: todo vuelve a estar como antes de esa ejecución.' }
+  await loadLibrary()
 }
 
 async function onRun (macro) {

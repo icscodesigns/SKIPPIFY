@@ -616,6 +616,13 @@ public class NotifListenerPlugin extends Plugin
         call.resolve(estadoDeMacros());
     }
 
+    /** La app ha deshecho una ejecución del servicio: se quita de lo que se puede deshacer. */
+    @PluginMethod
+    public void forgetMacroUndo(PluginCall call) {
+        MacroBackground.olvidarDeshacer(getContext(), call.getString("id"), call.getLong("at", 0L));
+        call.resolve(estadoDeMacros());
+    }
+
     /**
      * Ejecuta ahora las macros de canción actual, saltándose la ventana de
      * repetición. Lo llama el botón «Ejecutar» de la app para que exista un

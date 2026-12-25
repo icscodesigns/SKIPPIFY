@@ -92,7 +92,7 @@ async function main () {
   await T.reemplazarPlaylist(c, pl.id, lote)
   check('una playlist de 130 entra entera y en orden', igual(sp.playlists.get(pl.id).uris, lote))
   check('se lee entera, página a página', igual(await T.leerPlaylist(c, pl.id), lote))
-  check('añadir sólo mete lo que falta', await T.anadirSinRepetir(c, pl.id, [lote[0], sp.canciones[2].uri]) === 1 && sp.playlists.get(pl.id).uris.length === 131)
+  check('añadir sólo mete lo que falta, y dice qué', igual(await T.anadirSinRepetir(c, pl.id, [lote[0], sp.canciones[2].uri]), [sp.canciones[2].uri]) && sp.playlists.get(pl.id).uris.length === 131)
   await T.reemplazarPlaylist(c, pl.id, [])
   check('vaciarla la deja vacía', sp.playlists.get(pl.id).uris.length === 0)
   check('reutiliza la que sigue en la biblioteca', (await T.asegurarPlaylist(c, pl.id, { nombre: 'P' })).id === pl.id)

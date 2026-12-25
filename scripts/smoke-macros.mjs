@@ -242,7 +242,7 @@ console.log('\nPuente con el servicio nativo')
   check('las macros llegan al servicio', Array.isArray(recibido.macros), true)
   check('en la forma reducida que entiende',
     JSON.stringify(recibido.macros.find(m => m.id === enVivo.id)),
-    JSON.stringify({ id: enVivo.id, name: enVivo.name, enabled: true, source: 'current_track', action: 'queue', target: '', targetPlaylistId: '', sourcePlaylistId: '' }))
+    JSON.stringify({ id: enVivo.id, name: enVivo.name, enabled: true, source: 'current_track', action: 'queue', target: '', targetPlaylistId: '', sourcePlaylistId: '', sinMeGusta: false, sinOirDias: 0, maxPorArtista: 0 }))
 
   check('el servicio gobierna la de canción actual', api.correEnSegundoPlano(enVivo), true)
   // Con la playlist de origen puesta, esta también la gobierna el servicio.
