@@ -4,7 +4,7 @@
     <GuiaInteractiva :guia="guiaGrupos" />
 
     <!-- ── Tus grupos: uno elegido, los demás a un toque ────────────────── -->
-    <div v-if="grupos.length" class="flex flex-wrap items-stretch gap-2.5">
+    <div v-if="grupos.length" class="flex flex-wrap items-stretch justify-center gap-2.5">
       <button
         v-for="g in grupos" :key="g.id" type="button" :aria-pressed="elegido === g.id" :data-grupo="g.id" data-grupo-panel
         class="flex min-h-[68px] min-w-0 max-w-md flex-1 basis-[10.5rem] items-center gap-3 rounded-3xl border-[3px] bg-ink-700 px-3 py-2 text-left transition-colors"

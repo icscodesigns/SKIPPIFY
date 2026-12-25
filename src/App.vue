@@ -62,7 +62,7 @@
         class="sk-header sticky top-0 z-30"
         :class="scrolled ? 'sk-header--solid' : ''"
       >
-        <div class="mx-auto flex h-[4.5rem] max-w-[90rem] items-center gap-3 px-4 sm:px-6">
+        <div class="mx-auto flex h-[4.5rem] max-w-[90rem] items-center gap-3 px-4">
           <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-400 text-tinta max-[359px]:h-10 max-[359px]:w-10 md:hidden">
             <BrandMark class="h-[27px] w-[27px]" />
           </div>
@@ -139,7 +139,7 @@
         <button
           v-if="ajustesPendientes.length && !tour.state.open && route.path !== '/settings'"
           type="button"
-          class="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-[87rem] items-center gap-3 rounded-pozo bg-amber-400 px-4 py-3 text-left text-tinta transition-colors hover:bg-amber-300 sm:w-[calc(100%-3rem)]"
+          class="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-[88rem] items-center gap-3 rounded-pozo bg-amber-400 px-4 py-3 text-left text-tinta transition-colors hover:bg-amber-300"
           @click="router.push('/settings')"
         >
           <AjusteIcon name="alerta" class="h-7 w-7 shrink-0" />
@@ -153,7 +153,7 @@
         </button>
       </header>
 
-      <main class="sk-main mx-auto w-full max-w-[90rem] flex-1 px-4 pt-1 sm:px-6">
+      <main class="sk-main mx-auto w-full max-w-[90rem] flex-1 px-4 pt-1">
         <router-view v-slot="{ Component }">
           <Transition name="view" mode="out-in">
             <component
