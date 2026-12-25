@@ -44,7 +44,7 @@ Leyenda: 🔗 necesita la cuenta de Spotify vinculada · ⭐ además necesita Sp
 
 ## 3. Estadísticas
 
-- **Tu Wrapped del mes:** imagen vertical del último mes cerrado, para compartir o guardar: tus horas y la media al día junto a un disco con el reparto entre tus tres artistas, tu canción, cuántas canciones y artistas distintos, las horas de cada mes del año y tu reloj musical con la hora punta.
+- **Tu resumen del mes:** imagen vertical del último mes cerrado, para compartir o guardar: tus horas y la media al día junto a un disco con el reparto entre tus tres artistas, tu canción, cuántas canciones y artistas distintos, las horas de cada mes del año y tu reloj musical con la hora punta.
 - **Top artistas y Top canciones:** por 7 días, 30 días, 6 meses o 1 año. Al tocar uno se abre su ficha.
 - **Ficha de artista o de canción:** primera y última escucha, tiempo, escuchas y saltos, evolución de los últimos 12 meses y mejor mes. La de un artista lleva a sus canciones más oídas, y la de una canción a su artista.
 - **Tus etapas:** franja de 12 meses con el artista que más sonó en cada uno (mínimo 5 escuchas) y lista de etapas con su tiempo. Se puede retroceder a años anteriores.
@@ -106,7 +106,7 @@ Grupos entre amigos sin servidor: cada móvil guarda una copia y sincroniza cifr
 - **Playlist del grupo** (🔗): pública, con lo más escuchado por cada miembro, renovada cada lunes; puede guardar aparte la anterior.
 - **Recomendaciones:** una canción con nota para un miembro, con «Me ha gustado». Caducan a los 60 días.
 - **Quién lo trajo:** quién puso primero una canción que luego se pegó al resto.
-- **Wrapped del grupo:** resumen del mes, con una imagen para compartir como la del Wrapped mensual: horas entre todos, quiénes se parecen más, quien va por libre, quien más oye, el himno, canciones y artistas distintos, los meses del año y la hora punta.
+- **Resumen del grupo:** resumen del mes, con una imagen para compartir como la del resumen mensual: horas entre todos, quiénes se parecen más, quien va por libre, quien más oye, el himno, canciones y artistas distintos, los meses del año y la hora punta.
 - **Macros del grupo:** ver y clonar las de tus amigos (en la pestaña Macros).
 - **Registro de funcionalidad:** descargar el de un miembro que lo comparta.
 - **Bajas:** abandonar retira tus datos; quien pasa 30 días sin enviar nada se da de baja.

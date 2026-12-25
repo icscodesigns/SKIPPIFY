@@ -45,7 +45,7 @@ async function compartir () {
     dibujarWrappedGrupo(canvas, props.nombre, props.datos)
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
     if (!blob) throw new Error('sin imagen')
-    const r = await compartirPng(blob, `skippify-grupo-${props.datos.clave}.png`, { titulo: `Wrapped de ${props.nombre}`, texto: `Lo que hemos escuchado en ${props.datos.mes}` })
+    const r = await compartirPng(blob, `skippify-grupo-${props.datos.clave}.png`, { titulo: `Resumen de ${props.nombre}`, texto: `Lo que hemos escuchado en ${props.datos.mes}` })
     if (r.estado === 'guardado') avisar(`Imagen guardada en ${r.ruta}.`)
     else if (r.estado === 'descargado') avisar('Imagen descargada.')
   } catch {
