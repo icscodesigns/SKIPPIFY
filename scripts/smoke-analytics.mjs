@@ -378,6 +378,8 @@ async function main () {
   check('la cifra más grande son las horas', mayor.t, wm.horas)
   const centroDe = l => { const c = l.registro.filter(r => r.zona === 'protagonista'); return (Math.min(...c.map(r => r.x0)) + Math.max(...c.map(r => r.x1))) / 2 }
   check('disco y horas, centrados como un bloque', casi(centroDe(normal), WRAPPED_ANCHO / 2), true)
+  const medio = t => { const d = normal.dibujados.find(x => x.t === t); return (d.x0 + d.x1) / 2 }
+  check('las horas, «horas» y la media al día, centradas entre sí', [`horas`, `${wm.mediaDia} al día`].every(t => casi(medio(t), medio(wm.horas))), true)
   const barras = normal.registro.filter(r => r.barra)
   check('doce barras en la gráfica del año', barras.length, 12)
   check('las barras de los meses que no han llegado son una raya', barras.filter(b => b.valor === null).every(b => casi(b.y1 - b.y0, 6)), true)

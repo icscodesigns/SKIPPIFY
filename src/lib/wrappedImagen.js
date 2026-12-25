@@ -272,7 +272,8 @@ function dibujarProtagonista (L, b, { nombre, horas, sub, dia, partes }) {
     l.px = L.ajustar(l.t, l.peso, l.px, l.min, max, l.ls)
     l.ancho = Math.min(max, L.medir(l.t, l.peso, l.px, l.px * l.ls))
   }
-  const x = CENTRO - (d + hueco + Math.max(...lineas.map(l => l.ancho))) / 2
+  const columna = Math.max(...lineas.map(l => l.ancho))
+  const x = CENTRO - (d + hueco + columna) / 2
   const cx = x + d / 2
   const cy = b.y + d / 2
   const tramo = (desde, hasta, color) => {
@@ -296,7 +297,7 @@ function dibujarProtagonista (L, b, { nombre, horas, sub, dia, partes }) {
   let y = cy - (lineas.reduce((s, l) => s + cap(l.px), 0) + aire * (lineas.length - 1)) / 2
   for (const l of lineas) {
     y += cap(l.px)
-    L.texto('protagonista', l.t, x + d + hueco, y, { peso: l.peso, px: l.px, ls: l.px * l.ls, color: l.color, max })
+    L.texto('protagonista', l.t, x + d + hueco + columna / 2, y, { peso: l.peso, px: l.px, ls: l.px * l.ls, color: l.color, align: 'center', max })
     y += aire
   }
 }
