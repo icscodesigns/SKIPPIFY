@@ -6,10 +6,10 @@
       <!-- La imagen en pequeño, sólo de adorno. -->
       <span class="flex h-[152px] w-[92px] shrink-0 -rotate-[5deg] flex-col gap-2 rounded-2xl bg-ink-800 p-3 text-[13px] font-extrabold leading-none text-white" aria-hidden="true">
         <span class="capitalize">{{ nombreMes }}</span>
-        <Disco color="#ff6b88" class="h-auto w-full" />
-        <span class="h-[7px] rounded-full bg-violet-400" />
-        <span class="h-[7px] w-[70%] rounded-full bg-amber-400" />
-        <span class="h-[7px] w-[45%] rounded-full bg-sky-400" />
+        <Aro :valor="68" color="#8b9cff" :grosor="14" class="w-full" />
+        <span class="h-[7px] rounded-full bg-[#8b9cff]" />
+        <span class="h-[7px] w-[70%] rounded-full bg-[#4fb8ff]" />
+        <span class="h-[7px] w-[45%] rounded-full bg-[#b5e655]" />
       </span>
       <span class="min-w-0 flex-1">
         <span class="block text-2xl font-black leading-[1.05] tracking-[-0.03em]">Tu Wrapped del mes</span>
@@ -68,7 +68,7 @@
  * sin datos del motor queda en null y la imagen pinta «—».
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import Disco from '@/components/visual/Disco.vue'
+import Aro from '@/components/visual/Aro.vue'
 import StatIcon from '@/components/StatIcon.vue'
 import { useEventStore } from '@/stores/events'
 import { useDuplicateStats } from '@/composables/useDuplicateStats'

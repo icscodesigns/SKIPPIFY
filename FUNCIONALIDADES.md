@@ -44,7 +44,7 @@ Leyenda: 🔗 necesita la cuenta de Spotify vinculada · ⭐ además necesita Sp
 
 ## 3. Estadísticas
 
-- **Tu Wrapped del mes:** imagen vertical con tu mes (canción, artista, descubrimiento, artistas y canciones distintas, variedad, sesión media y mejor día), para compartir o guardar.
+- **Tu Wrapped del mes:** imagen vertical con tus horas en un anillo repartido entre tus tres artistas, tu canción, el descubrimiento, el año por meses con tu mejor día, y artistas, canciones, variedad y sesión media, para compartir o guardar.
 - **Top artistas y Top canciones:** por 7 días, 30 días, 6 meses o 1 año. Al tocar uno se abre su ficha.
 - **Ficha de artista o de canción:** primera y última escucha, tiempo, escuchas y saltos, evolución de los últimos 12 meses y mejor mes. La de un artista lleva a sus canciones más oídas, y la de una canción a su artista.
 - **Tus etapas:** franja de 12 meses con el artista que más sonó en cada uno (mínimo 5 escuchas) y lista de etapas con su tiempo. Se puede retroceder a años anteriores.

@@ -305,7 +305,7 @@ async function main () {
   check('gráfica del año: los meses posteriores van sin dato', wm.anio.horas.slice(wm.anio.mes + 1).every(v => v === null), true)
 
   // ── Wrapped: dibujo (contexto simulado) y recorte con measureText ─────────
-  console.log('\nWrapped: imagen (A1·2, para Instagram Stories)')
+  console.log('\nWrapped: imagen (para Instagram Stories)')
   const {
     recortarTexto, dibujarWrapped, WRAPPED_ANCHO, WRAPPED_ALTO, DISPOSICION, BLOQUES, REJILLA, ALTO_CAP,
     M: MARGEN, ZONA_SEGURA
@@ -328,12 +328,13 @@ async function main () {
   check('todos los bloques dentro de la zona segura', bloques.every(b => contiene(segura, caja(b))), true)
   check('mismo hueco entre bloques consecutivos', bloques.every((b, i) => i === 0 || casi(b.y - (bloques[i - 1].y + bloques[i - 1].h), REJILLA.hueco)), true)
   check('ningún bloque solapa a otro', bloques.every((a, i) => bloques.every((b, j) => i === j || !solapan(caja(a), caja(b)))), true)
-  check('los paneles van de margen a margen', [DISPOSICION.principal, DISPOSICION.cifras].every(p => casi(p.x, MARGEN) && casi(WRAPPED_ANCHO - (p.x + p.w), MARGEN)), true)
-  check('la gráfica es más estrecha que los paneles y va centrada',
-    DISPOSICION.anio.w < DISPOSICION.principal.w && casi(DISPOSICION.anio.x - MARGEN, WRAPPED_ANCHO - MARGEN - (DISPOSICION.anio.x + DISPOSICION.anio.w)), true)
+  check('los bloques van de margen a margen', bloques.every(b => casi(b.x, MARGEN) && casi(WRAPPED_ANCHO - (b.x + b.w), MARGEN)), true)
+  const [m0, m1] = DISPOSICION.mitades
+  check('las dos medias tarjetas miden igual y llenan el ancho con el mismo hueco',
+    casi(m0.w, m1.w) && casi(m0.x, MARGEN) && casi(m1.x - (m0.x + m0.w), REJILLA.hueco) && casi(m1.x + m1.w, WRAPPED_ANCHO - MARGEN), true)
   const [c0, c1, c2, c3] = DISPOSICION.celdas
-  check('las cuatro celdas miden igual y llenan su panel',
-    [c1, c2, c3].every(c => casi(c.w, c0.w) && casi(c.h, c0.h)) && casi(c0.w * 2, DISPOSICION.cifras.w) && casi(c0.h * 2, DISPOSICION.cifras.h), true)
+  check('las cuatro cifras miden igual y llenan su panel',
+    [c1, c2, c3].every(c => casi(c.w, c0.w) && casi(c.h, c0.h)) && casi(c0.w * 4, DISPOSICION.cifras.w) && casi(c0.h, DISPOSICION.cifras.h), true)
 
   // Contexto falso que mide según el tamaño de la fuente (0,6 × px por letra)
   // y apunta cada texto con su caja (línea base y alto de mayúscula).
@@ -364,7 +365,7 @@ async function main () {
   /** Interior de cada panel (con su relleno) o la caja del bloque si no es panel. */
   const interiorDe = nombre => {
     const b = bloques.find(x => x.nombre === nombre)
-    if (nombre === 'principal' || nombre === 'cifras') return { x0: b.x + REJILLA.rellenoX, y0: b.y, x1: b.x + b.w - REJILLA.rellenoX, y1: b.y + b.h }
+    if (['artistas', 'pareja', 'anio'].includes(nombre)) return { x0: b.x + REJILLA.rellenoX, y0: b.y, x1: b.x + b.w - REJILLA.rellenoX, y1: b.y + b.h }
     return caja(b)
   }
   function comprobarGeometria (caso, l) {
@@ -381,7 +382,7 @@ async function main () {
   dibujarWrapped(normal.lienzo, datosImagen, normal.registro)
   check('lienzo de 1080 × 1920', `${normal.lienzo.width}x${normal.lienzo.height}`, `${WRAPPED_ANCHO}x${WRAPPED_ALTO}`)
   comprobarGeometria('datos normales', normal)
-  for (const t of [wm.horas, 'horas', 'de música este mes', 'Tu mejor día:', 'TU CANCIÓN', 'TU ARTISTA', 'DESCUBRIMIENTO', 'NUEVO', 'Uno', 'Beto', 'Lumi', '5 canciones', 'artistas', 'canciones', 'variedad', 'sesión media', '82', '%', 'Skippify']) {
+  for (const t of [wm.horas, 'horas', 'de música este mes', 'Tu mejor día:', 'TU CANCIÓN', 'TUS ARTISTAS', 'DESCUBRIMIENTO', 'NUEVO', 'Uno', 'Beto', 'Lumi', '5 canciones', 'artistas', 'canciones', 'variedad', 'sesión media', '82', '%', 'Skippify']) {
     check(`se dibuja «${t}»`, normal.dibujados.some(d => d.t === t), true)
   }
   check('las horas sin minutos', /min/.test(wm.horas), false)

@@ -370,6 +370,7 @@ export function calcularWrapped (eventos, ahoraMs = Date.now(), { variedad = nul
     rango: mes.nombre,
     fechas: mes.fechas,
     vacio: lista.length === 0,
+    totalEscuchas: lista.length,
     totalMs,
     tiempo: formatearDuracion(totalMs),
     horas: formatearHoras(totalMs),
