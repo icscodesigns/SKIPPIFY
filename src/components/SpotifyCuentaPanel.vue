@@ -1,127 +1,65 @@
 <template>
-  <section ref="panel" class="sk-card scroll-mt-20 overflow-hidden" data-cuenta-api>
-    <!-- Cabecera. Sin vincular: icono de desconexión + «Vincula tu Spotify».
-         Vinculada: foto de perfil, nombre, correo y el icono de desvincular
-         (botón hermano del que despliega: uno dentro del otro no es HTML válido).
-         Los textos se parten en varias líneas, nunca se recortan. -->
-    <div class="flex items-center gap-1 pr-3">
-      <button
-        type="button"
-        class="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-white/[0.03]"
-        :aria-expanded="abierto"
-        aria-controls="cuenta-api-cuerpo"
+  <section ref="panel" class="sk-card scroll-mt-20" data-cuenta-api>
+    <!-- Cabecera. Vinculada: foto, nombre e icono de desvincular (botón hermano
+         del que despliega: uno dentro del otro no es HTML válido). -->
+    <div class="flex items-center gap-2 p-4 max-[359px]:p-3">
+      <component
+        :is="siempreAbierto ? 'div' : 'button'" :type="siempreAbierto ? undefined : 'button'"
+        class="flex min-w-0 flex-1 items-center gap-3.5 text-left" :aria-expanded="siempreAbierto ? undefined : abierto" :aria-controls="siempreAbierto ? undefined : 'cuenta-api-cuerpo'"
         @click="abierto = !abierto"
       >
-        <span
-          class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full"
-          :class="conectada ? 'bg-sky-400/[0.18] text-sky-200' : 'bg-white/[0.08] text-slate-300'"
-        >
-          <img
-            v-if="conectada && fotoPerfil"
-            :src="fotoPerfil"
-            alt=""
-            class="h-9 w-9 rounded-full object-cover"
-          >
-          <AjusteIcon v-else :name="conectada ? 'cuenta' : 'desconexion'" class="h-5 w-5" data-cuenta-icono />
+        <span class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full" :class="conectada ? 'bg-brand-400 text-tinta' : 'bg-white/[0.1] text-white'">
+          <img v-if="conectada && fotoPerfil" :src="fotoPerfil" alt="" class="h-full w-full object-cover">
+          <AjusteIcon v-else :name="conectada ? 'cuenta' : 'desconexion'" class="h-7 w-7" data-cuenta-icono />
         </span>
         <span class="min-w-0 flex-1">
-          <span class="block text-sm font-bold leading-snug text-white [overflow-wrap:anywhere]" data-cuenta-titulo>{{ titulo }}</span>
-          <span v-if="subtitulo" class="block text-[11px] leading-snug text-slate-500 [overflow-wrap:anywhere]">{{ subtitulo }}</span>
+          <span class="block text-[17px] font-extrabold leading-tight text-white [overflow-wrap:anywhere]" data-cuenta-titulo>{{ titulo }}</span>
+          <span v-if="subtitulo" class="mt-0.5 block text-sm font-semibold leading-snug text-slate-400 [overflow-wrap:anywhere]">{{ subtitulo }}</span>
         </span>
-        <MacroIcon
-          name="siguiente"
-          class="h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200"
-          :class="abierto ? 'rotate-90' : ''"
-        />
-      </button>
-
-      <button
-        v-if="conectada"
-        type="button"
-        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-slate-300 transition-colors hover:bg-rose-500/[0.2] hover:text-rose-100"
-        :class="confirmando ? '!bg-rose-500/[0.25] !text-rose-100' : ''"
-        aria-label="Desvincular la cuenta de Spotify"
-        title="Desvincular"
-        data-cuenta-desvincular
-        @click="confirmando = !confirmando"
-      >
-        <MacroIcon name="desconectar" class="h-5 w-5" />
-      </button>
+        <GrupoIcono v-if="!siempreAbierto" name="chevron" class="h-6 w-6 shrink-0 text-slate-400 transition-transform duration-200" :class="abierto ? '-rotate-90' : 'rotate-90'" />
+      </component>
+      <button v-if="conectada" type="button" class="sk-redondo" :class="confirmando ? '!bg-rose-500/[0.25] !text-rose-100' : ''" aria-label="Desvincular la cuenta de Spotify" title="Desvincular" data-cuenta-desvincular @click="confirmando = !confirmando"><MacroIcon name="desconectar" class="h-5 w-5" /></button>
     </div>
 
     <!-- Confirmación mínima antes de desvincular. -->
-    <div v-if="conectada && confirmando" class="flex flex-wrap items-center gap-2 border-t border-white/[0.07] bg-rose-500/[0.08] px-4 py-3">
-      <p class="min-w-0 flex-1 basis-40 text-xs text-rose-100">¿Desvincular tu cuenta de Spotify? Se dejarán de registrar las escuchas por la API.</p>
-      <div class="flex shrink-0 gap-2">
-        <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm" @click="confirmando = false">Cancelar</button>
-        <button type="button" class="sk-btn sk-btn-primary sk-btn-sm" data-cuenta-confirmar @click="desconectar">Desvincular</button>
+    <div v-if="conectada && confirmando" class="mx-4 mb-4 flex flex-col gap-3 rounded-3xl bg-rose-500/[0.14] p-4">
+      <p class="text-sm font-semibold leading-snug text-rose-100">¿Desvincular tu cuenta de Spotify? Se dejarán de registrar las escuchas de otros dispositivos.</p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm flex-1" @click="confirmando = false">Cancelar</button>
+        <button type="button" class="sk-btn sk-btn-sm flex-1 bg-rose-400 text-tinta hover:bg-rose-300" data-cuenta-confirmar @click="desconectar">Desvincular</button>
       </div>
     </div>
 
-    <!-- Cuerpo desplegable. -->
-    <div
-      id="cuenta-api-cuerpo"
-      class="grid transition-[grid-template-rows] duration-300 ease-out"
-      :class="abierto ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
-      :inert="!abierto"
-    >
+    <div id="cuenta-api-cuerpo" class="grid transition-[grid-template-rows] duration-300 ease-out" :class="abierto ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'" :inert="!abierto">
       <div class="min-h-0 overflow-hidden">
-        <div class="space-y-2 border-t border-white/[0.07] p-4">
-          <!-- Sin vincular: para qué sirve y el tutorial que acompaña a hacerlo. -->
+        <div class="flex flex-col gap-3 px-4 pb-4 max-[359px]:px-3">
+          <!-- Sin vincular: lo que se desbloquea y el tutorial que acompaña a hacerlo. -->
           <template v-if="!conectada">
-            <OpcionFila plana compacta color-tesela tono="brand" titulo="Qué se desbloquea" detalle="Me gusta, playlists, cola, macros y el registro de lo que escuchas en cualquier dispositivo.">
-              <template #icono><MacroIcon name="megusta" class="h-6 w-6" /></template>
-            </OpcionFila>
-            <button type="button" class="w-full sk-btn sk-btn-primary" data-cuenta-tutorial @click="tutorial.abrir()">
-              {{ tutorial.state.paso ? `Seguir en el paso ${tutorial.state.paso + 1}` : 'Vincular paso a paso' }}
-            </button>
-            <button type="button" class="w-full sk-btn sk-btn-ghost" data-cuenta-tengo-id @click="tutorial.abrir('pegar')">Ya tengo mi Client ID</button>
-            <p class="px-1 text-[11px] leading-relaxed text-slate-500">Necesitas Spotify Premium y unos 5 minutos, una sola vez.</p>
-            <p v-if="state.error" class="rounded-md bg-rose-500/[0.16] px-3 py-2 text-[11px] text-rose-200">{{ state.error }}</p>
+            <ul class="grid grid-cols-4 gap-1.5 py-1" aria-label="Qué se desbloquea">
+              <li v-for="d in DESBLOQUEA" :key="d.texto" class="flex min-w-0 flex-col items-center gap-2 text-center"><Tesela :tono="d.tono" class="max-[359px]:!h-11 max-[359px]:!w-11"><MacroIcon :name="d.icono" /></Tesela><span class="text-[13px] font-bold leading-tight text-white max-[359px]:text-xs">{{ d.texto }}</span></li>
+            </ul>
+            <button type="button" class="sk-btn sk-btn-primary w-full" data-cuenta-tutorial @click="tutorial.abrir()">{{ tutorial.state.paso ? `Seguir en el paso ${tutorial.state.paso + 1}` : 'Vincular paso a paso' }}</button>
+            <button type="button" class="sk-btn sk-btn-ghost w-full" data-cuenta-tengo-id @click="tutorial.abrir('pegar')">Ya tengo mi Client ID</button>
+            <p class="text-center text-[13px] font-semibold leading-snug text-slate-400">Necesitas Spotify Premium y unos 5 minutos, una sola vez.</p>
+            <p v-if="state.error" class="rounded-2xl bg-rose-500/[0.16] px-4 py-3 text-sm font-semibold leading-snug text-rose-200" role="alert">{{ state.error }}</p>
           </template>
 
           <!-- Vinculada: el conmutador y la invitación a crear macros. -->
           <template v-else>
-            <OpcionFila
-              plana
-              compacta
-              :activo="activo"
-              titulo="Registrar mis escuchas"
-              :detalle="estadoTexto"
-            >
-              <template #icono><AjusteIcon name="antena" class="h-6 w-6" /></template>
-              <template #fin>
-                <button
-                  role="switch"
-                  :aria-checked="activo"
-                  aria-label="Registrar mis escuchas desde la API de Spotify"
-                  class="sk-switch shrink-0 disabled:opacity-40"
-                  :class="activo ? 'border-transparent bg-brand-400' : 'border-transparent bg-white/[0.18]'"
-                  :disabled="!puedeActivar && !activo"
-                  @click="alternar"
-                >
-                  <span class="sk-switch-knob" :class="activo ? 'translate-x-6' : 'translate-x-1'" />
-                </button>
-              </template>
-            </OpcionFila>
-
-            <p v-if="avisoError" class="rounded-card bg-amber-400/[0.14] px-3 py-2.5 text-xs text-amber-100">{{ avisoError }}</p>
-
-            <OpcionFila
-              v-if="!ocultarInvitacionMacros"
-              as="button"
-              compacta
-              color-tesela
-              tono="violet"
-              class="w-full"
-              titulo="Crea macros"
-              detalle="Con tu cuenta vinculada, tus macros funcionan en Spotify. Pulsa para crear una."
-              data-cuenta-macros
-              @click="irAMacros"
-            >
-              <template #icono><MacroIcon name="nueva" class="h-6 w-6" /></template>
-              <template #fin><MacroIcon name="siguiente" class="hidden h-4 w-4 shrink-0 text-slate-500 sm:block" /></template>
-            </OpcionFila>
+            <div class="flex items-center gap-3 py-1">
+              <AjusteIcon name="antena" class="h-7 w-7 shrink-0 text-brand-400" />
+              <div class="min-w-0 flex-1">
+                <p class="text-[15px] font-bold leading-tight text-white">Registrar otros dispositivos</p>
+                <p class="mt-0.5 text-[13px] leading-snug text-slate-400">{{ estadoTexto }}</p>
+              </div>
+              <Interruptor :model-value="activo" etiqueta="Registrar mis escuchas desde la API de Spotify" :disabled="!puedeActivar && !activo" @update:model-value="alternar" />
+            </div>
+            <p v-if="avisoError" class="rounded-2xl bg-amber-400/[0.14] px-4 py-3 text-sm font-semibold leading-snug text-amber-100">{{ avisoError }}</p>
+            <button v-if="!ocultarInvitacionMacros" type="button" class="flex min-h-[56px] w-full items-center gap-3 rounded-[20px] bg-white/[0.06] p-3 text-left hover:bg-white/[0.1]" data-cuenta-macros @click="irAMacros">
+              <Tesela tono="amber" tam="s"><MacroIcon name="nueva" /></Tesela>
+              <span class="min-w-0 flex-1 text-[15px] font-bold leading-tight text-white">Crea una macro</span>
+              <GrupoIcono name="chevron" class="h-5 w-5 shrink-0 text-slate-400" />
+            </button>
           </template>
         </div>
       </div>
@@ -131,7 +69,7 @@
 
 <script setup>
 /**
- * Panel compacto de Inicio para registrar escuchas con la API de Spotify.
+ * Tu cuenta de Spotify: vincularla, desvincularla y registrar lo que suena en otros dispositivos.
  *
  * Componente autónomo y reutilizable (no depende de la vista que lo aloja).
  * Sin sesión se titula «Vincula tu Spotify» y, desplegado, abre el tutorial que
@@ -145,8 +83,10 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useSpotify } from '@/composables/useSpotify'
 import AjusteIcon from '@/components/AjusteIcon.vue'
+import GrupoIcono from '@/components/grupos/GrupoIcono.js'
 import MacroIcon from '@/components/MacroIcon.vue'
-import OpcionFila from '@/components/OpcionFila.vue'
+import Interruptor from '@/components/visual/Interruptor.vue'
+import Tesela from '@/components/visual/Tesela.vue'
 import { useRouter } from 'vue-router'
 import { useAccionesSpotify } from '@/composables/useAccionesSpotify'
 import { useTutorialSpotify } from '@/composables/useTutorialSpotify'
@@ -156,8 +96,10 @@ import { useTutorialSpotify } from '@/composables/useTutorialSpotify'
  * /macros) del cuerpo con sesión. Para alojar el panel en la propia pestaña
  * Macros, donde esa invitación no tiene sentido.
  */
-defineProps({
-  ocultarInvitacionMacros: { type: Boolean, default: false }
+const props = defineProps({
+  ocultarInvitacionMacros: { type: Boolean, default: false },
+  /** Sin plegar: así va en Configuración. */
+  siempreAbierto: { type: Boolean, default: false }
 })
 
 const spotify = useSpotify()
@@ -182,7 +124,15 @@ const puedeActivar = computed(() => isNative && conectada.value && estado.value.
 
 // Plegado por defecto, con o sin cuenta: la cabecera ya dice qué hay que hacer
 // («Vincula tu Spotify») y el panel se despliega al pulsarla.
-const abierto = ref(false)
+const desplegado = ref(false)
+const abierto = computed({ get: () => props.siempreAbierto || desplegado.value, set: v => { desplegado.value = v } })
+
+const DESBLOQUEA = [
+  { icono: 'megusta', tono: 'rose', texto: 'Me gusta' },
+  { icono: 'playlist', tono: 'brand', texto: 'Playlists' },
+  { icono: 'cola', tono: 'sky', texto: 'Cola' },
+  { icono: 'nueva', tono: 'amber', texto: 'Macros' }
+]
 
 const fotoPerfil = computed(() => state.profile?.images?.[0]?.url || '')
 const titulo = computed(() => conectada.value
@@ -190,7 +140,7 @@ const titulo = computed(() => conectada.value
   : 'Vincula tu Spotify')
 const subtitulo = computed(() => conectada.value
   ? (state.profile?.id || '')
-  : 'Para anotar las escuchas de cualquier dispositivo.')
+  : 'Me gusta, playlists, cola y macros')
 
 const ERRORES = {
   'no-session': 'La sesión de Spotify ya no es válida: vuelve a iniciar sesión.',
@@ -208,7 +158,7 @@ const avisoError = computed(() => {
 const estadoTexto = computed(() => {
   if (!isNative) return 'Sólo disponible en la app instalada.'
   if (estado.value.hasScope === false) return 'Falta un permiso: vuelve a iniciar sesión.'
-  return activo.value ? 'Activado' : 'Desactivado'
+  return 'Lo que oyes en el ordenador, la tele o un altavoz'
 })
 
 async function refrescar () {

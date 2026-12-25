@@ -1,11 +1,11 @@
 /**
- * useCalibrationWizard — asistente interactivo para el salto de duplicadas.
+ * useCalibrationWizard — asistente interactivo para el salto de repetidas.
  *
  * Resuelve el problema real de esta pantalla: los parámetros del motor sólo
  * tienen sentido frente a un síntoma concreto, y probarlos «a ojo» con la
  * música que suene en ese momento no mide nada. El asistente fija un protocolo
  * (una playlist de 10 canciones ya escuchadas, en bucle, con la ventana de
- * duplicadas en 2 semanas), propone un ajuste adaptado a la configuración que
+ * repetidas en 2 semanas), propone un ajuste adaptado a la configuración que
  * el usuario tiene AHORA, y sólo lo da por bueno cuando él lo confirma.
  *
  * Cada síntoma tiene varios «niveles» de remedio: si el primero no basta, el
@@ -18,7 +18,7 @@ import { useFeatures } from '@/composables/useFeatures'
 const PRESETS_KEY = 'skippify-calibration-presets'
 const MAX_PRESETS = 12
 
-/** Ventana de duplicadas que se fuerza durante la prueba. */
+/** Ventana de repetidas que se fuerza durante la prueba. */
 export const TEST_INTERVAL = '2w'
 export const TEST_PLAYLIST_SIZE = 10
 
@@ -49,14 +49,17 @@ const exact = (key, value) => clamp(value, LIMITS[key].min, LIMITS[key].max)
 export const WIZARD_SYMPTOMS = [
   {
     id: 'pitido-entre-canciones',
-    icon: '🔉',
+    corto: 'Suena un pitido',
+    disco: '#4fb8ff',
+    icono: 'feature:silencio',
+    tono: 'amber',
     title: 'Se oye un ruido o un pitido entre canciones',
     detail: 'Un chasquido, un pitido corto o un salto de volumen justo al cambiar de pista.',
     cause: 'Lo provoca el silenciado mientras se decide: el motor baja y sube el volumen multimedia en milisegundos y algunos dispositivos lo acusan con un artefacto audible.',
     remedies: [
       {
         summary: 'Desactivar el silenciado mientras se decide',
-        explain: 'Es la causa directa del ruido. Sin él oirás el arranque de las duplicadas antes del salto, pero desaparece el artefacto.',
+        explain: 'Es la causa directa del ruido. Sin él oirás el arranque de las repetidas antes del salto, pero desaparece el artefacto.',
         patch: (cfg) => ({
           premute: false,
           restartOnKeep: false,
@@ -77,7 +80,10 @@ export const WIZARD_SYMPTOMS = [
   },
   {
     id: 'pausa-permanente',
-    icon: '⏸️',
+    corto: 'Se queda en pausa',
+    disco: '#1ed760',
+    icono: 'ajuste:pausa',
+    tono: 'rose',
     title: 'La reproducción se queda pausada entre canciones',
     detail: 'Al cambiar de pista Spotify se queda en pausa y hay que darle a reproducir a mano.',
     cause: 'Lo provoca «Pausar antes de saltar», un método heredado: si el reanudado no llega a tiempo, la reproducción se queda parada. Debe estar desactivado salvo que quieras reproducir aquel fallo.',
@@ -100,8 +106,11 @@ export const WIZARD_SYMPTOMS = [
   },
   {
     id: 'franja-audible',
-    icon: '🎧',
-    title: 'Se oye un trozo de la duplicada antes de saltar',
+    corto: 'Se oye un trozo de la repetida',
+    disco: '#ff9a4d',
+    icono: 'stat:reloj',
+    tono: 'sky',
+    title: 'Se oye un trozo de la repetida antes de saltar',
     detail: 'La canción repetida suena medio segundo o más antes de que el salto entre.',
     cause: 'El silenciado previo no llega a tiempo, o el sonido vuelve antes de cerrar la decisión.',
     remedies: [
@@ -139,8 +148,11 @@ export const WIZARD_SYMPTOMS = [
   },
   {
     id: 'salta-la-que-no-es',
-    icon: '🎯',
-    title: 'Salta canciones que no son duplicadas',
+    corto: 'Salta canciones nuevas',
+    disco: '#a78bfa',
+    icono: 'feature:salto',
+    tono: 'rose',
+    title: 'Salta canciones que no son repetidas',
     detail: 'Se salta una canción que no habías escuchado en el periodo configurado.',
     cause: 'Se está decidiendo con los metadatos de la canción anterior, que aún no se habían actualizado.',
     remedies: [
@@ -154,7 +166,7 @@ export const WIZARD_SYMPTOMS = [
       },
       {
         summary: 'Estabilización larga y ventana corta',
-        explain: 'Si sigue confundiéndose, se prioriza no equivocarse aunque se escape alguna duplicada detectada tarde.',
+        explain: 'Si sigue confundiéndose, se prioriza no equivocarse aunque se escape alguna repetida detectada tarde.',
         patch: (cfg) => ({
           minStableMs: exact('minStableMs', 1000),
           decisionWindowMs: exact('decisionWindowMs', 3500),
@@ -173,8 +185,11 @@ export const WIZARD_SYMPTOMS = [
   },
   {
     id: 'no-salta',
-    icon: '🚪',
-    title: 'Se le escapan duplicadas sin saltar',
+    corto: 'Deja pasar repetidas',
+    disco: '#f7c948',
+    icono: 'ajuste:duplicada',
+    tono: 'amber',
+    title: 'Se le escapan repetidas sin saltar',
     detail: 'Canciones que ya habías escuchado suenan enteras sin que pase nada.',
     cause: 'La decisión llega cuando la pista ya iba demasiado avanzada y queda fuera de la ventana.',
     remedies: [
@@ -189,7 +204,7 @@ export const WIZARD_SYMPTOMS = [
       },
       {
         summary: 'Ventana amplia y decisión inmediata',
-        explain: 'Se acepta saltar más tarde dentro de la canción con tal de no perder ninguna duplicada.',
+        explain: 'Se acepta saltar más tarde dentro de la canción con tal de no perder ninguna repetida.',
         patch: (cfg) => ({
           decisionWindowMs: exact('decisionWindowMs', 12000),
           minStableMs: exact('minStableMs', 200),
@@ -198,7 +213,7 @@ export const WIZARD_SYMPTOMS = [
       },
       {
         summary: 'Ventana máxima',
-        explain: 'El tope del motor. Si aún así se escapan, revisa que el intervalo de «Saltar duplicadas» cubra realmente esas escuchas.',
+        explain: 'El tope del motor. Si aún así se escapan, revisa que el intervalo de «Saltar repetidas» cubra realmente esas escuchas.',
         patch: () => ({
           decisionWindowMs: exact('decisionWindowMs', 15000),
           minStableMs: exact('minStableMs', 150),
@@ -209,13 +224,16 @@ export const WIZARD_SYMPTOMS = [
   },
   {
     id: 'arranque-cortado',
-    icon: '✂️',
+    corto: 'Empieza cortada',
+    disco: '#2dd4bf',
+    icono: 'macro:reiniciar',
+    tono: 'sky',
     title: 'Las canciones buenas empiezan cortadas',
-    detail: 'Una canción que NO era duplicada arranca con el principio comido.',
+    detail: 'Una canción que NO era repetida arranca con el principio comido.',
     cause: 'Se silenció el arranque para decidir y después no se rebobinó, o se rebobinó demasiado pronto.',
     remedies: [
       {
-        summary: 'Reiniciar la pista cuando no era duplicada',
+        summary: 'Reiniciar la pista cuando no era repetida',
         explain: 'Se activa el rebobinado y se da margen antes de devolver el sonido, para no oír el punto anterior al salto.',
         patch: (cfg) => ({
           restartOnKeep: true,
@@ -244,7 +262,10 @@ export const WIZARD_SYMPTOMS = [
   },
   {
     id: 'mudo-de-mas',
-    icon: '🔇',
+    corto: 'Se queda en silencio',
+    disco: '#85868e',
+    icono: 'feature:silencio',
+    tono: 'rose',
     title: 'El móvil se queda mudo más de la cuenta',
     detail: 'Silencios largos al cambiar de canción, aunque después vuelva el sonido.',
     cause: 'El silencio de seguridad es más largo de lo que tu dispositivo tarda realmente en decidir.',
@@ -260,7 +281,7 @@ export const WIZARD_SYMPTOMS = [
       },
       {
         summary: 'Silencio mínimo',
-        explain: 'El tope baja a poco más de un segundo: oirás algún arranque de duplicada, pero nunca un mudo largo.',
+        explain: 'El tope baja a poco más de un segundo: oirás algún arranque de repetida, pero nunca un mudo largo.',
         patch: () => ({
           premuteMaxMs: exact('premuteMaxMs', 1200),
           unmuteDelayMs: exact('unmuteDelayMs', 100)
@@ -275,7 +296,10 @@ export const WIZARD_SYMPTOMS = [
   },
   {
     id: 'movil-lento',
-    icon: '🐢',
+    corto: 'Todo llega tarde',
+    disco: '#f08cf0',
+    icono: 'ajuste:reloj',
+    tono: 'amber',
     title: 'Mi dispositivo tarda en detectar la reproducción',
     detail: 'Todo llega con retraso: la canción actual, los saltos y los contadores.',
     cause: 'El sistema entrega las notificaciones de Spotify con latencia, así que cada fase necesita más margen.',
@@ -305,7 +329,7 @@ export const WIZARD_SYMPTOMS = [
 
 /**
  * Combinaciones curadas. Dos síntomas a la vez pueden pedir lo contrario —el
- * caso claro es «se oye un trozo de la duplicada» (quiere silenciado) contra
+ * caso claro es «se oye un trozo de la repetida» (quiere silenciado) contra
  * «se oye un pitido» (lo provoca ese mismo silenciado)—, y ahí un promedio
  * automático no sirve: hace falta una vía intermedia pensada a mano.
  *
@@ -317,7 +341,7 @@ export const SYMPTOM_COMBOS = {
     remedies: [
       {
         summary: 'Sin silenciado, pero decidiendo al instante',
-        explain: 'Se quita la causa del pitido y, a cambio, se decide lo antes posible: el trozo que se oye de la duplicada queda reducido al mínimo que permite tu dispositivo.',
+        explain: 'Se quita la causa del pitido y, a cambio, se decide lo antes posible: el trozo que se oye de la repetida queda reducido al mínimo que permite tu dispositivo.',
         patch: (cfg) => ({
           premute: false,
           restartOnKeep: false,
@@ -338,7 +362,7 @@ export const SYMPTOM_COMBOS = {
       },
       {
         summary: 'Prioridad al silencio, aceptando el chasquido',
-        explain: 'Último recurso: si oír la duplicada te molesta más que el pitido, se silencia con holgura y se rebobina la pista cuando no era duplicada.',
+        explain: 'Último recurso: si oír la repetida te molesta más que el pitido, se silencia con holgura y se rebobina la pista cuando no era repetida.',
         patch: () => ({
           premute: true,
           restartOnKeep: true,
@@ -354,7 +378,7 @@ export const SYMPTOM_COMBOS = {
     remedies: [
       {
         summary: 'Silenciado ajustado',
-        explain: 'Se decide muy rápido y el silencio de seguridad se recorta: cubre el arranque de la duplicada sin llegar a notarse como un mudo.',
+        explain: 'Se decide muy rápido y el silencio de seguridad se recorta: cubre el arranque de la repetida sin llegar a notarse como un mudo.',
         patch: () => ({
           premute: true,
           minStableMs: exact('minStableMs', 150),
@@ -376,7 +400,7 @@ export const SYMPTOM_COMBOS = {
     ]
   },
   'no-salta+salta-la-que-no-es': {
-    note: 'Uno pide decidir antes y el otro más tarde: se busca una estabilización intermedia con ventana amplia, para acertar sin perder duplicadas.',
+    note: 'Uno pide decidir antes y el otro más tarde: se busca una estabilización intermedia con ventana amplia, para acertar sin perder repetidas.',
     remedies: [
       {
         summary: 'Estabilización intermedia con ventana amplia',
@@ -403,7 +427,7 @@ export const SYMPTOM_COMBOS = {
     remedies: [
       {
         summary: 'Renunciar al silenciado previo',
-        explain: 'Se apagan el silenciado y el rebobinado. Oirás el arranque de las duplicadas antes del salto, pero ni se corta el principio de las buenas ni suena el chasquido.',
+        explain: 'Se apagan el silenciado y el rebobinado. Oirás el arranque de las repetidas antes del salto, pero ni se corta el principio de las buenas ni suena el chasquido.',
         patch: (cfg) => ({
           premute: false,
           restartOnKeep: false,
@@ -418,7 +442,7 @@ export const SYMPTOM_COMBOS = {
 /** Cómo se resuelve que dos remedios pidan valores distintos para la misma clave. */
 const CONFLICT_RULES = {
   // Ante la duda, el ajuste menos invasivo: los artefactos audibles y los mudos
-  // molestan más que oír un instante de una duplicada.
+  // molestan más que oír un instante de una repetida.
   premute: (a, b) => a === false || b === false ? false : true,
   restartOnKeep: (a, b) => a === false || b === false ? false : true,
   pauseToSkip: () => false,
@@ -615,7 +639,7 @@ export function useCalibrationWizard () {
     },
     {
       id: 'window',
-      text: `Skippify fijará «Saltar duplicadas» en ${TEST_INTERVAL === '2w' ? 'las últimas 2 semanas' : TEST_INTERVAL} durante la prueba, para que todas esas canciones cuenten como duplicadas.`
+      text: `Skippify fijará «Saltar repetidas» en ${TEST_INTERVAL === '2w' ? 'las últimas 2 semanas' : TEST_INTERVAL} durante la prueba, para que todas esas canciones cuenten como repetidas.`
     }
   ]))
 
@@ -648,7 +672,7 @@ export function useCalibrationWizard () {
       listeningMode: features.listeningMode
     }
 
-    // El modo de escucha puede tener bloqueado el salto de duplicadas; sin
+    // El modo de escucha puede tener bloqueado el salto de repetidas; sin
     // pasar a «Personalizado» la prueba mediría el motor apagado.
     features.listeningMode = 'custom'
     features.skipDuplicates = true

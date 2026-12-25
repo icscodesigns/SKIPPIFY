@@ -1,139 +1,73 @@
 <template>
-  <div>
-    <!-- ── Sin temporizador: elegir cuánto ───────────────────────────────── -->
-    <div v-if="!activo">
-      <p class="sk-eyebrow">Parar la música dentro de</p>
-      <!-- Los presets son opciones elegibles como las frecuencias del salto de
-           duplicadas: mismo botón, misma activa. -->
-      <div class="mt-3 grid grid-cols-3 gap-2 lg:grid-cols-5">
-        <button
-          v-for="min in PRESETS_MINUTOS"
-          :key="min"
-          type="button"
-          class="rounded-xl border px-1.5 py-2.5 text-center text-xs font-semibold transition-all duration-200"
-          :class="minutosElegidos === min ? 'sk-option-active' : 'sk-option text-slate-200'"
-          @click="elegirPreset(min)"
-        >{{ formatoDuracion(min) }}</button>
+  <section class="sk-card flex flex-col gap-4 p-5 max-[359px]:p-4" data-funcion="temporizador">
+    <Cabecera titulo="Temporizador" detalle="Para al acabar la canción" tono="sky">
+      <template #icono><FeatureIcon name="luna" /></template>
+    </Cabecera>
+
+    <SleepTimerEstado v-if="activo" />
+
+    <template v-else>
+      <Aro class="mx-auto w-[min(230px,100%)]" :valor="minutosElegidos / MINUTOS_ARO * 100" color="#4fb8ff" :grosor="10.4">
+        <p class="font-black leading-none tracking-[-0.05em] text-white tabular-nums" :class="minutosElegidos < 100 ? 'text-6xl' : 'text-5xl'" data-minutos>{{ duracionValida ? cifra : '–' }}</p>
+        <p class="mt-1 text-base font-bold text-slate-400">{{ minutosElegidos < 100 ? (minutosElegidos === 1 ? 'minuto' : 'minutos') : 'horas' }}</p>
+      </Aro>
+
+      <div class="flex h-11 items-center">
+        <input
+          type="range" class="sk-range" min="5" :max="MINUTOS_ARO" step="5" :value="Math.min(minutosElegidos || 5, MINUTOS_ARO)" aria-label="Minutos hasta parar"
+          :aria-valuetext="formatoDuracion(minutosElegidos)" :style="pista" @input="elegir(Number($event.target.value))"
+        >
       </div>
 
-      <div class="mt-4">
-        <label class="sk-eyebrow" for="temporizador-horas">O a medida (hh:mm)</label>
-        <div class="mt-2 flex items-center gap-1.5">
-          <input
-            id="temporizador-horas"
-            v-model="horas"
-            type="text"
-            inputmode="numeric"
-            maxlength="2"
-            aria-label="Horas"
-            placeholder="hh"
-            class="sk-input w-14 text-center font-mono tabular-nums"
-            @focus="$event.target.select()"
-          >
+      <div class="grid grid-cols-5 gap-2 max-[359px]:gap-1.5">
+        <button
+          v-for="min in PRESETS_MINUTOS" :key="min" type="button" :aria-pressed="minutosElegidos === min" :aria-label="formatoDuracion(min)"
+          class="min-h-[48px] min-w-0 rounded-2xl text-base font-extrabold transition-colors duration-150"
+          :class="minutosElegidos === min ? 'bg-sky-400 text-tinta' : 'bg-white/10 text-white hover:bg-white/[0.16]'" @click="elegir(min)"
+        >{{ min }}</button>
+      </div>
+
+      <!-- Para lo que no cabe en el dial: hasta 23 h 59 min. -->
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <label class="text-[15px] font-bold text-white" for="temporizador-horas">Otra duración</label>
+        <div class="flex items-center gap-1.5">
+          <input id="temporizador-horas" v-model="horas" type="text" inputmode="numeric" maxlength="2" aria-label="Horas" placeholder="hh" class="sk-input w-16 px-2 text-center font-bold tabular-nums" @focus="$event.target.select()">
           <span class="font-bold text-slate-400">:</span>
-          <input
-            v-model="minutos"
-            type="text"
-            inputmode="numeric"
-            maxlength="2"
-            aria-label="Minutos"
-            placeholder="mm"
-            class="sk-input w-14 text-center font-mono tabular-nums"
-            @focus="$event.target.select()"
-          >
+          <input v-model="minutos" type="text" inputmode="numeric" maxlength="2" aria-label="Minutos" placeholder="mm" class="sk-input w-16 px-2 text-center font-bold tabular-nums" @focus="$event.target.select()">
         </div>
       </div>
+    </template>
 
-      <!-- Hora prevista: la misma tarjeta de opción que el estado en marcha. -->
-      <OpcionFila
-        class="mt-4"
-        plana
-        color-tesela
-        :tono="duracionValida ? 'sky' : 'rose'"
-        :titulo="duracionValida ? `Se parará hacia las ${horaPrevista}` : 'Duración no válida'"
-        :detalle="duracionValida
-          ? 'Al acabar la canción que esté sonando entonces.'
-          : 'Escribe una duración entre 00:01 y 23:59.'"
-      >
-        <template #icono><AjusteIcon name="reloj" class="h-8 w-8" /></template>
-      </OpcionFila>
-
-      <button
-        type="button"
-        class="sk-btn sk-btn-primary mt-4 w-full sm:w-auto"
-        :disabled="!duracionValida"
-        @click="empezar"
-      >Iniciar temporizador</button>
-
-      <p v-if="ultimoCierre" class="mt-3 text-[11px] leading-relaxed text-slate-500">{{ ultimoCierre }}</p>
+    <div class="flex min-h-[44px] items-center gap-3">
+      <AjusteIcon name="campana" class="h-7 w-7 shrink-0 text-sky-400" />
+      <span class="min-w-0 flex-1 text-[15px] font-bold leading-tight text-white">Avisar con un sonido</span>
+      <button type="button" class="sk-redondo" aria-label="Escuchar el aviso" title="Escuchar el aviso" @click="probarSonido"><AjusteIcon name="play" class="h-5 w-5" /></button>
+      <Interruptor :model-value="timer.sound" etiqueta="Avisar con un sonido" @update:model-value="sound => setOpciones({ sound })" />
     </div>
 
-    <!-- ── Temporizador en marcha ─────────────────────────────────────────── -->
-    <div v-else>
-      <p class="sk-eyebrow">Temporizador en marcha</p>
-      <SleepTimerEstado class="mt-3" />
-    </div>
-
-    <!-- ── Qué pasa al terminar ──────────────────────────────────────────── -->
-    <div class="mt-5 border-t border-white/[0.07] pt-5">
-      <p class="sk-eyebrow">Al terminar</p>
-
-      <div class="mt-3 grid gap-2">
-        <OpcionFila
-          plana
-          tono="sky"
-          titulo="Pausar al acabar la canción"
-          detalle="No corta a mitad: deja acabar la canción que suena."
-        >
-          <template #icono><AjusteIcon name="pausa" class="h-8 w-8 text-sky-200" /></template>
-        </OpcionFila>
-
-        <OpcionFila
-          plana
-          tono="brand"
-          :activo="timer.sound"
-          titulo="Sonido de aviso"
-          detalle="Dos notas suaves tras la pausa."
-        >
-          <template #icono><AjusteIcon name="campana" class="h-8 w-8" /></template>
-          <template #fin>
-            <button
-              role="switch"
-              :aria-checked="timer.sound"
-              aria-label="Sonido de aviso"
-              class="sk-switch shrink-0"
-              :class="timer.sound ? 'border-transparent bg-brand-400' : 'border-transparent bg-white/[0.18]'"
-              @click="setOpciones({ sound: !timer.sound })"
-            >
-              <span class="sk-switch-knob" :class="timer.sound ? 'translate-x-6' : 'translate-x-1'" />
-            </button>
-          </template>
-        </OpcionFila>
-
-        <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm justify-self-start" @click="probarSonido">
-          <AjusteIcon name="play" class="h-4 w-4" />
-          Escuchar el aviso
-        </button>
-      </div>
-    </div>
-  </div>
+    <template v-if="!activo">
+      <button type="button" class="sk-btn sk-btn-primary w-full" :disabled="!duracionValida" data-empezar @click="empezar"><AjusteIcon name="play" class="h-5 w-5" />Empezar</button>
+      <p class="text-center text-sm font-semibold leading-snug" :class="duracionValida ? 'text-slate-400' : 'text-rose-300'" data-hora-prevista>
+        {{ duracionValida ? `Se parará hacia las ${horaPrevista}` : 'Escribe una duración entre 00:01 y 23:59' }}
+      </p>
+      <p v-if="ultimoCierre" class="sk-well px-4 py-3 text-sm leading-snug text-slate-300">{{ ultimoCierre }}</p>
+    </template>
+  </section>
 </template>
 
 <script setup>
 /**
- * Contenido del panel «Temporizador» de Funciones.
- *
- * Todo el panel habla el mismo idioma que el resto de la pestaña: opciones
- * elegibles (presets), tarjetas de opción para la hora prevista y el estado,
- * y los botones de la app. La duración se elige con un preset o escribiéndola
- * en hh:mm; mientras corre se ve la cuenta atrás y la hora aproximada de
- * parada. El sonido de aviso se puede activar o quitar en cualquier momento,
- * también con el temporizador en marcha.
+ * Tarjeta «Temporizador» de Funciones: un dial con los minutos, atajos y, para
+ * duraciones largas, hh:mm. En marcha, el dial pasa a ser la cuenta atrás. El
+ * sonido de aviso se puede cambiar en cualquier momento, también corriendo.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AjusteIcon from '@/components/AjusteIcon.vue'
-import OpcionFila from '@/components/OpcionFila.vue'
+import FeatureIcon from '@/components/FeatureIcon.vue'
 import SleepTimerEstado from '@/components/SleepTimerEstado.vue'
+import Aro from '@/components/visual/Aro.vue'
+import Cabecera from '@/components/visual/Cabecera.vue'
+import Interruptor from '@/components/visual/Interruptor.vue'
 import {
   useSleepTimer,
   PRESETS_MINUTOS,
@@ -152,16 +86,23 @@ const {
   probarSonido
 } = useSleepTimer()
 
+/** Lo que mide la vuelta completa del dial; más allá se escribe en hh:mm. */
+const MINUTOS_ARO = 120
 const dos = n => String(n).padStart(2, '0')
 const horas = ref(dos(Math.floor(timer.ultimaDuracion / 60)))
 const minutos = ref(dos(timer.ultimaDuracion % 60))
 
 const msElegidos = computed(() => duracionMs(horas.value, minutos.value))
 const minutosElegidos = computed(() => msElegidos.value / 60_000)
+const cifra = computed(() => minutosElegidos.value < 100 ? minutosElegidos.value : `${Math.floor(minutosElegidos.value / 60)}:${dos(minutosElegidos.value % 60)}`)
+const pista = computed(() => {
+  const n = Math.max(0, Math.min(100, (minutosElegidos.value - 5) / (MINUTOS_ARO - 5) * 100))
+  return { background: `linear-gradient(90deg, #4fb8ff ${n}%, rgba(255,255,255,0.16) ${n}%)` }
+})
 const duracionValida = computed(() => msElegidos.value > 0)
 const horaPrevista = computed(() => horaDeReloj(timer.now + msElegidos.value))
 
-function elegirPreset (min) {
+function elegir (min) {
   horas.value = dos(Math.floor(min / 60))
   minutos.value = dos(min % 60)
 }

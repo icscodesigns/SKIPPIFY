@@ -132,6 +132,20 @@
       <path d="M13.8 16.8C16.4 16.7 19 16.7 21.4 16.8" />
     </template>
 
+    <!-- Más: añadir. -->
+    <template v-else-if="name === 'mas'">
+      <path d="M12 5.2C12.1 9.7 12.1 14.3 12 18.8" />
+      <path d="M5.2 12C9.7 11.9 14.3 11.9 18.8 12" />
+    </template>
+
+    <!-- Menos: restar. -->
+    <path v-else-if="name === 'menos'" d="M5.2 12C9.7 11.9 14.3 11.9 18.8 12" />
+
+    <!-- Filtro: embudo. -->
+    <template v-else-if="name === 'filtro'">
+      <path d="M4 5.4C9.4 5.1 14.6 5.1 20 5.4C18.2 8 16.2 10.3 14.2 12.4L14.1 17.2C12.8 18.2 11.4 19 9.9 19.8C9.8 17.3 9.8 14.8 9.8 12.4C7.7 10.3 5.8 8 4 5.4Z" />
+    </template>
+
     <!-- Atrás: flecha hacia la izquierda. -->
     <template v-else-if="name === 'atras'">
       <path d="M20 12C15.4 11.9 10 11.9 4.6 12" />

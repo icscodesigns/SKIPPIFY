@@ -2,8 +2,8 @@
   <Transition name="aviso">
     <div
       v-if="aviso"
-      class="aviso fixed inset-x-0 z-[70] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center gap-3 rounded-card px-4 py-3 text-xs font-semibold shadow-lift"
-      :class="aviso.error ? 'bg-[#4a1d2a] text-rose-100' : 'bg-white text-black'"
+      class="aviso fixed inset-x-0 z-[70] mx-auto flex w-[calc(100%-2rem)] max-w-md items-center gap-3 rounded-card px-4 py-3 text-sm font-semibold shadow-lift"
+      :class="aviso.error ? 'bg-[#4a1d2a] text-rose-100' : 'bg-white text-tinta'"
       :role="aviso.error ? 'alert' : 'status'"
       data-aviso
     >

@@ -1,52 +1,42 @@
 <template>
-  <!-- Temporizador en marcha: una tarjeta de opción con lo que queda y, debajo,
-       los botones de siempre. El aviso de lectura
-       anuncia sólo los cambios de fase, no cada segundo de la cuenta atrás:
-       el texto visible no es una región viva y el aviso va aparte, oculto. -->
-  <div>
+  <!-- El aviso de lectura anuncia sólo los cambios de fase, no cada segundo de
+       la cuenta atrás: el texto visible no es una región viva. -->
+  <div class="flex flex-col items-center gap-4">
     <span class="sr-only" role="status" aria-live="polite">{{ anuncioFase }}</span>
-    <OpcionFila
-      plana
-      color-tesela
-      tono="sky"
-      :titulo="titulo"
-      :detalle="detalle"
-    >
-      <template #icono>
-        <AjusteIcon
-          :name="timer.phase === 'counting' ? 'reloj' : 'pausa'"
-          class="h-8 w-8"
-          :class="timer.phase === 'counting' ? '' : 'animate-pulse'"
-        />
+    <Aro class="w-[min(230px,100%)]" :valor="parte" color="#4fb8ff" :grosor="10.4">
+      <template v-if="timer.phase === 'counting'">
+        <p class="text-base font-bold leading-none text-slate-400">Quedan</p>
+        <p class="mt-1 font-black leading-none tracking-[-0.04em] text-white tabular-nums" :class="cuenta.length > 5 ? 'text-4xl' : 'text-5xl'">{{ cuenta }}</p>
       </template>
-    </OpcionFila>
-
-    <div v-if="timer.phase !== 'finishing'" class="mt-3 flex flex-wrap gap-2">
-      <button
-        v-if="timer.phase === 'counting'"
-        type="button"
-        class="sk-btn sk-btn-ghost sk-btn-sm"
-        @click="alargar(15)"
-      >+15 min</button>
-      <button type="button" class="sk-btn sk-btn-danger sk-btn-sm" @click="cancelar">Cancelar</button>
+      <AjusteIcon v-else name="pausa" class="h-16 w-16 animate-pulse text-sky-400" />
+    </Aro>
+    <div class="text-center">
+      <p v-if="timer.phase !== 'counting'" class="text-[17px] font-extrabold leading-tight text-white">{{ titulo }}</p>
+      <p class="mt-1 text-sm font-semibold leading-snug text-slate-400">{{ detalle }}</p>
+    </div>
+    <div v-if="timer.phase !== 'finishing'" class="flex w-full gap-2">
+      <button v-if="timer.phase === 'counting'" type="button" class="sk-btn sk-btn-ghost flex-1" @click="alargar(15)">+15 min</button>
+      <button type="button" class="sk-btn sk-btn-danger flex-1" @click="cancelar">Cancelar</button>
     </div>
   </div>
 </template>
 
 <script setup>
 /**
- * Estado del temporizador mientras corre: cuenta atrás, hora aproximada de
- * parada y los botones +15 min / Cancelar. Lee y gobierna `useSleepTimer`.
+ * Estado del temporizador mientras corre: anillo que se vacía, hora aproximada
+ * de parada y los botones +15 min / Cancelar. Lee y gobierna `useSleepTimer`.
  */
 import { computed } from 'vue'
 import AjusteIcon from '@/components/AjusteIcon.vue'
-import OpcionFila from '@/components/OpcionFila.vue'
+import Aro from '@/components/visual/Aro.vue'
 import { useSleepTimer, formatoCuenta, horaDeReloj } from '@/composables/useSleepTimer'
 
 const { state: timer, restanteMs, alargar, cancelar } = useSleepTimer()
 
+const cuenta = computed(() => formatoCuenta(restanteMs.value))
+/** Lo que queda, sobre la duración con la que se puso en marcha. */
+const parte = computed(() => timer.phase === 'counting' ? restanteMs.value / Math.max(restanteMs.value, timer.ultimaDuracion * 60_000) * 100 : 100)
 const titulo = computed(() => {
-  if (timer.phase === 'counting') return `Quedan ${formatoCuenta(restanteMs.value)}`
   if (timer.phase === 'waiting') return 'Esperando a que acabe la canción'
   return 'Terminando…'
 })

@@ -1,6 +1,6 @@
 <template>
   <!--
-    Iconos de las funciones (cabeceras de FeaturePanel). Dibujados a mano con
+    Iconos de las funciones. Dibujados a mano con
     el mismo trazo que la «S» de BrandMark y el UpdateIcon: líneas algo curvas
     y remates redondos, para que no parezcan de otro juego de iconos. Heredan
     `currentColor`.

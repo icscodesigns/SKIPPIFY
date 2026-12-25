@@ -1,343 +1,149 @@
 <template>
-  <div class="sk-stagger space-y-5">
-    <!-- Sin motor nativo no hay nada que calibrar -->
-    <div v-if="!available" class="sk-card p-5">
-      <p class="text-sm font-bold text-amber-200">El motor sólo existe en la app de Android</p>
-      <p class="mt-1 text-xs text-amber-200/70">
-        En el navegador no hay MediaSession al que engancharse, así que esta pantalla
-        no tiene nada que medir ni que ajustar.
-      </p>
+  <!-- Sin motor nativo no hay nada que calibrar -->
+  <div v-if="!available" class="sk-card mx-auto flex w-full max-w-2xl items-center gap-4 p-5" data-sin-motor>
+    <Disco color="#3a3c44" class="h-20 w-20" />
+    <div class="min-w-0 flex-1">
+      <h2 class="sk-title">Sólo en la app de Android</h2>
+      <p class="mt-1 text-sm font-semibold leading-snug text-slate-400">En el navegador no hay ningún reproductor al que engancharse: aquí no hay nada que medir ni que ajustar.</p>
     </div>
+  </div>
 
-    <template v-else>
-      <!-- ── Elección de vía ───────────────────────────────────────────────── -->
-      <section v-if="!mode" class="grid gap-3 sm:grid-cols-2">
-        <button
-          type="button"
-          class="sk-card sk-card-hover group p-5 text-left"
-          @click="mode = 'wizard'"
-        >
-          <span class="flex h-11 w-11 items-center justify-center rounded-full bg-violet-400/[0.18] text-xl">🩺</span>
-          <h2 class="sk-title mt-3.5">Asistente de calibración</h2>
-          <p class="sk-subtitle">
-            Guiado paso a paso: guardas tu configuración, preparas una playlist de prueba, eliges
-            el síntoma (o los dos síntomas) que sufres y el asistente propone, aplica y verifica
-            el ajuste hasta resolverlo.
-          </p>
-          <span class="sk-chip sk-chip-accent mt-4">Recomendado si algo va mal</span>
-        </button>
+  <CalibrationWizard v-else-if="mode === 'wizard'" :iniciales="sintomas" @close="cerrarAsistente" />
 
-        <button
-          type="button"
-          class="sk-card sk-card-hover group p-5 text-left"
-          @click="mode = 'manual'"
-        >
-          <span class="flex h-11 w-11 items-center justify-center rounded-full bg-brand-400/[0.18] text-xl">🎛️</span>
-          <h2 class="sk-title mt-3.5">Ajuste manual</h2>
-          <p class="sk-subtitle">
-            Control directo de cada parámetro del motor, con la explicación de qué implica subirlo
-            o bajarlo, los interruptores, los puntos de restauración y el registro de decisiones.
-          </p>
-          <span class="sk-chip mt-4">Para afinar con criterio</span>
-        </button>
+  <div v-else class="sk-stagger sk-tablero sk-tablero--3">
+    <div class="sk-columna">
+      <!-- ── ¿Qué te pasa? ────────────────────────────────────────────────── -->
+      <section class="sk-card order-1 flex flex-col gap-4 p-5 max-[359px]:p-4" data-sintomas>
+        <div>
+          <h2 class="sk-title">¿Qué te pasa?</h2>
+          <p class="mt-1 text-sm font-semibold leading-snug text-slate-400">Elige uno o dos y busca el ajuste contigo</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <Sintoma v-for="s in WIZARD_SYMPTOMS" :key="s.id" :sintoma="s" :activo="sintomas.includes(s.id)" @click="elegirSintoma(s.id)" />
+        </div>
+        <button type="button" class="sk-btn sk-btn-primary w-full" data-empezar-prueba @click="mode = 'wizard'"><AjusteIcon name="calibrar" class="h-5 w-5" />Empezar la prueba guiada</button>
       </section>
 
-      <!-- ── Asistente ─────────────────────────────────────────────────────── -->
-      <CalibrationWizard v-else-if="mode === 'wizard'" @close="mode = null" />
+      <!-- ── Puntos guardados ─────────────────────────────────────────────── -->
+      <section class="sk-card order-6 flex flex-col gap-4 p-5 max-[359px]:p-4" data-puntos>
+        <Cabecera titulo="Puntos guardados" detalle="Para volver si algo empeora" tono="brand"><template #icono><MacroIcon name="deshacer" /></template><span class="shrink-0 text-sm font-bold tabular-nums text-slate-400">{{ checkpoints.length }} / 8</span></Cabecera>
+        <ul v-if="checkpoints.length" class="flex flex-col gap-2.5">
+          <li v-for="point in checkpoints" :key="point.id" class="flex flex-wrap items-center gap-2 rounded-3xl bg-white/[0.06] p-3">
+            <div class="min-w-0 flex-1 basis-32 pl-1"><p class="text-[15px] font-bold leading-tight text-white [overflow-wrap:anywhere]">{{ point.name }}</p><p class="mt-0.5 text-[13px] font-semibold text-slate-400">{{ formatCheckpoint(point) }}</p></div>
+            <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm" :disabled="busy" @click="onRestoreCheckpoint(point)">Volver a él</button>
+            <button type="button" class="sk-redondo" :aria-label="`Borrar ${point.name}`" @click="deleteCheckpoint(point.id)"><MacroIcon name="vaciar" class="h-5 w-5" /></button>
+          </li>
+        </ul>
+        <div class="flex flex-wrap gap-2">
+          <input v-model="checkpointName" type="text" maxlength="40" placeholder="Nombre, por ejemplo «Va bien»" aria-label="Nombre del punto" class="sk-input min-w-0 flex-1 basis-40" @keyup.enter="onSaveCheckpoint">
+          <button type="button" class="sk-btn sk-btn-primary flex-auto" @click="onSaveCheckpoint">Guardar como está</button>
+        </div>
+        <p v-if="checkpointMessage" class="text-sm font-semibold text-brand-300" role="status">{{ checkpointMessage }}</p>
+      </section>
 
-      <!-- ── Ajuste manual ─────────────────────────────────────────────────── -->
-      <template v-else>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="sk-title">Ajuste manual del motor</h2>
-          <button class="sk-btn sk-btn-ghost sk-btn-sm" @click="mode = null">Volver</button>
+      <!-- ── Empezar de cero ──────────────────────────────────────────────── -->
+      <section class="sk-card order-7 flex flex-col gap-4 p-5 max-[359px]:p-4" data-riesgo>
+        <Cabecera titulo="Olvidar lo escuchado" detalle="Durante un tiempo no saltará nada. Tus estadísticas no cambian" tono="rose"><template #icono><MacroIcon name="vaciar" /></template></Cabecera>
+        <button type="button" class="sk-btn sk-btn-danger w-full" :disabled="busy" @click="onResetHistory">{{ confirmReset ? '¿Seguro? Pulsa otra vez' : 'Olvidar' }}</button>
+      </section>
+    </div>
+
+    <div class="sk-columna">
+      <!-- ── Así decide el motor ──────────────────────────────────────────── -->
+      <section class="sk-card order-2 flex flex-col gap-5 p-5 max-[359px]:p-4" data-parametros>
+        <header class="flex items-start gap-3">
+          <h2 class="sk-title min-w-0 flex-1">Así decide el motor</h2>
+          <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm" :disabled="busy" @click="resetConfig">De fábrica</button>
+        </header>
+        <div class="flex items-center gap-2" role="img" :aria-label="params.map(p => `${p.label}: ${config[p.key]} ${p.unit}`).join('. ')">
+          <Disco color="#a78bfa" class="h-12 w-12" />
+          <div class="min-w-0 flex-1">
+            <div class="flex h-11 gap-1">
+              <span v-for="t in tramos" :key="t.id" class="flex min-w-[8px] items-center justify-center rounded-xl transition-[flex-grow] duration-300" :style="{ flexGrow: t.ms, flexBasis: 0, background: t.color }"><AjusteIcon v-if="t.id === 'suena'" name="play" class="h-5 w-5 shrink-0 text-tinta" /></span>
+            </div>
+            <div class="mt-1.5 h-2 rounded-full bg-white/[0.08]"><span class="block h-full max-w-full rounded-full bg-rose-400 transition-[width] duration-300" :style="{ width: `${silencio}%` }" /></div>
+          </div>
         </div>
 
-        <!-- Protocolo de prueba -->
-        <section class="sk-card p-5">
-          <div class="flex items-start gap-3">
-            <span class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-400/[0.18] text-base">🧪</span>
-            <div class="min-w-0">
-              <h3 class="text-sm font-bold text-white">Cómo probar cada cambio</h3>
-              <p class="mt-1.5 text-sm leading-relaxed text-slate-300">
-                Pon en cola <strong class="text-sky-200">al menos 10 canciones ya escuchadas</strong>
-                dentro del periodo configurado para saltar ({{ intervalLabel }}) y reprodúcelas
-                enteras cada vez que toques un ajuste. Sin ese lote fijo no hay forma de saber si
-                una mejora es real o casualidad.
-              </p>
-              <p class="mt-2 text-xs leading-relaxed text-slate-400">
-                Guarda un punto de restauración antes de empezar. Si prefieres no hacerlo a mano,
-                <button class="font-semibold text-sky-300 underline underline-offset-2" @click="mode = 'wizard'">usa el asistente</button>.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <!-- ── Parámetros: una tarjeta por ajuste ──────────────────────────── -->
-        <section class="space-y-3">
-          <header class="flex flex-wrap items-center gap-2">
-            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-400/[0.18] text-sm">🎛️</span>
-            <h3 class="sk-title">Parámetros del motor</h3>
-            <button class="sk-btn sk-btn-ghost sk-btn-sm ml-auto" :disabled="busy" @click="resetConfig">
-              Valores por defecto
+        <div v-for="param in params" :key="param.key" class="flex flex-col gap-2" :data-parametro="param.key">
+          <div class="flex items-center gap-2.5">
+            <button type="button" class="flex min-h-[32px] min-w-0 flex-1 items-center gap-2.5 text-left text-[15px] font-bold leading-tight text-white" :aria-expanded="openParam === param.key" @click="toggleParam(param.key)">
+              <span class="h-3.5 w-3.5 shrink-0 rounded-full" :style="{ background: COLORES[param.key] }" />
+              <span class="min-w-0">{{ param.label }}&nbsp;<GrupoIcono name="info" class="ml-0.5 inline h-[18px] w-[18px] align-[-4px] text-slate-400" /></span>
             </button>
-          </header>
-
-          <article v-for="param in params" :key="param.key" class="sk-card p-5">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div class="min-w-0">
-                <h4 class="text-base font-bold text-white">{{ param.label }}</h4>
-                <p class="mt-1 text-xs leading-relaxed text-slate-400">{{ param.summary }}</p>
-              </div>
-              <p class="shrink-0 text-right">
-                <span class="font-mono text-2xl font-extrabold leading-none tracking-tightest text-brand-400">{{ config[param.key] }}</span>
-                <span class="ml-1 text-xs text-slate-500">{{ param.unit }}</span>
-              </p>
-            </div>
-
-            <div class="mt-4 flex items-center gap-3">
-              <button
-                type="button"
-                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.04] text-2xl font-semibold leading-none text-slate-300 transition-colors hover:bg-amber-400/20 hover:text-amber-200 disabled:opacity-40"
-                :disabled="busy || config[param.key] <= param.min"
-                :aria-label="`Bajar ${stepOf(param)} ${param.unit}`"
-                @click="nudge(param, -1)"
-              >−</button>
-
-              <input
-                type="range"
-                :min="param.min"
-                :max="param.max"
-                :step="param.step"
-                :value="config[param.key]"
-                class="sk-range h-1.5 w-full"
-                :disabled="busy"
-                :aria-label="param.label"
-                @change="apply({ [param.key]: Number($event.target.value) })"
-              >
-
-              <button
-                type="button"
-                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.04] text-2xl font-semibold leading-none text-slate-300 transition-colors hover:bg-brand-400/20 hover:text-brand-400 disabled:opacity-40"
-                :disabled="busy || config[param.key] >= param.max"
-                :aria-label="`Subir ${stepOf(param)} ${param.unit}`"
-                @click="nudge(param, 1)"
-              >+</button>
-            </div>
-
-            <div class="mt-1.5 flex justify-between font-mono text-[10px] text-slate-500">
-              <span>{{ param.min }}</span>
-              <span>paso de {{ stepOf(param) }} {{ param.unit }}</span>
-              <span>{{ param.max }}</span>
-            </div>
-
-            <!-- El detalle largo, sólo si se pide: era lo que saturaba la pantalla -->
-            <button
-              type="button"
-              class="mt-3 flex w-full items-center gap-2 rounded-md bg-white/[0.04] px-3 py-2 text-xs font-medium text-slate-300 transition-colors hover:bg-white/[0.05]"
-              :aria-expanded="openParam === param.key"
-              @click="toggleParam(param.key)"
-            >
-              <svg
-                class="h-3.5 w-3.5 text-slate-500 transition-transform duration-200"
-                :class="openParam === param.key ? 'rotate-180' : ''"
-                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-              ><polyline points="6 9 12 15 18 9" /></svg>
-              ¿Qué pasa si lo subo o lo bajo?
-            </button>
-
-            <Transition name="detail">
-              <div v-if="openParam === param.key" class="mt-2 space-y-2">
-                <p class="rounded-md bg-brand-400/[0.12] px-3 py-2.5 text-xs leading-relaxed text-brand-100">
-                  <span class="font-bold text-brand-400">Subirlo (+{{ stepOf(param) }} {{ param.unit }}) · </span>{{ param.up }}
-                </p>
-                <p class="rounded-md bg-amber-400/[0.12] px-3 py-2.5 text-xs leading-relaxed text-amber-100">
-                  <span class="font-bold text-amber-300">Bajarlo (−{{ stepOf(param) }} {{ param.unit }}) · </span>{{ param.down }}
-                </p>
-              </div>
-            </Transition>
-          </article>
-        </section>
-
-        <!-- ── Interruptores ───────────────────────────────────────────────── -->
-        <section class="sk-card p-5">
-          <header class="flex flex-wrap items-center gap-2">
-            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-400/[0.18] text-sm">🔀</span>
-            <h3 class="sk-title">Comportamiento</h3>
-          </header>
-
-          <div class="mt-4 space-y-2.5">
-            <label
-              v-for="toggle in toggles"
-              :key="toggle.key"
-              class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors"
-              :class="config[toggle.key]
-                ? 'sk-option-active'
-                : 'sk-option'"
-            >
-              <input
-                type="checkbox"
-                class="mt-1 h-4 w-4 shrink-0 accent-brand-400"
-                :checked="config[toggle.key]"
-                :disabled="busy"
-                @change="apply({ [toggle.key]: $event.target.checked })"
-              >
-              <span class="min-w-0">
-                <span class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm font-bold text-white">{{ toggle.label }}</span>
-                  <span
-                    v-if="toggle.legacy"
-                    class="rounded-full bg-amber-400/[0.18] px-2 py-0.5 text-[10px] font-bold uppercase text-amber-200"
-                  >heredado</span>
-                  <span
-                    v-else-if="toggle.recommended"
-                    class="rounded-full bg-brand-400/[0.18] px-2 py-0.5 text-[10px] font-bold uppercase text-brand-200"
-                  >recomendado</span>
-                </span>
-                <span class="mt-1 block text-xs leading-relaxed text-slate-400">{{ toggle.summary }}</span>
-              </span>
-            </label>
+            <span class="shrink-0 text-[15px] font-black tabular-nums text-white">{{ config[param.key] }} {{ param.unit }}</span>
           </div>
-        </section>
-
-        <!-- ── Puntos de restauración ──────────────────────────────────────── -->
-        <section class="sk-card p-5">
-          <header class="flex flex-wrap items-center gap-2">
-            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-sky-400/[0.18] text-sm">💾</span>
-            <h3 class="sk-title">Puntos de restauración</h3>
-            <span class="ml-auto text-[11px] text-slate-500">{{ checkpoints.length }} / 8 guardados</span>
-          </header>
-          <p class="sk-subtitle">
-            Guarda la configuración que tengas ahora para poder volver a ella si los siguientes
-            ajustes empeoran el resultado.
-          </p>
-
-          <div class="mt-3.5 flex flex-wrap gap-2">
+          <div class="flex items-center gap-3">
+            <button type="button" class="sk-redondo disabled:opacity-40" :disabled="busy || config[param.key] <= param.min" :aria-label="`Bajar ${stepOf(param)} ${param.unit}`" @click="nudge(param, -1)"><MacroIcon name="menos" class="h-5 w-5" /></button>
             <input
-              v-model="checkpointName"
-              type="text"
-              maxlength="40"
-              placeholder="Nombre (p. ej. «base estable»)"
-              class="sk-input min-w-0 flex-1"
-              @keyup.enter="onSaveCheckpoint"
+              type="range" class="sk-range min-w-0 flex-1" :min="param.min" :max="param.max" :step="param.step" :value="config[param.key]" :disabled="busy" :aria-label="param.label"
+              :style="{ background: `linear-gradient(90deg, ${COLORES[param.key]} ${parte(param)}%, rgba(255,255,255,0.16) ${parte(param)}%)` }" @change="apply({ [param.key]: Number($event.target.value) })"
             >
-            <button class="sk-btn sk-btn-ghost sk-btn-sm" @click="onSaveCheckpoint">Guardar actual</button>
+            <button type="button" class="sk-redondo disabled:opacity-40" :disabled="busy || config[param.key] >= param.max" :aria-label="`Subir ${stepOf(param)} ${param.unit}`" @click="nudge(param, 1)"><MacroIcon name="mas" class="h-5 w-5" /></button>
           </div>
-
-          <p v-if="!checkpoints.length" class="mt-3.5 text-xs text-slate-500">
-            Todavía no hay ninguno guardado.
-          </p>
-
-          <ul v-else class="mt-3.5 space-y-2">
-            <li
-              v-for="point in checkpoints"
-              :key="point.id"
-              class="flex flex-wrap items-center gap-2 rounded-card bg-white/[0.04] p-3"
-            >
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-bold text-white">{{ point.name }}</p>
-                <p class="mt-0.5 font-mono text-[10px] text-slate-500">{{ formatCheckpoint(point) }}</p>
-              </div>
-              <button class="sk-btn sk-btn-ghost sk-btn-sm" :disabled="busy" @click="onRestoreCheckpoint(point)">Restaurar</button>
-              <button class="sk-btn sk-btn-danger sk-btn-sm" @click="deleteCheckpoint(point.id)">Borrar</button>
-            </li>
-          </ul>
-
-          <p v-if="checkpointMessage" class="mt-3 text-[11px] font-semibold text-brand-400">{{ checkpointMessage }}</p>
-        </section>
-
-        <!-- ── Reproducción en curso ───────────────────────────────────────── -->
-        <section v-if="session.key" class="sk-card p-5">
-          <h3 class="sk-title">Reproducción en curso</h3>
-          <p class="mt-2 truncate text-base font-bold text-white">{{ session.track || '—' }}</p>
-          <p class="truncate text-sm text-slate-400">{{ session.artist || '—' }}</p>
-
-          <div class="mt-3 flex flex-wrap gap-2">
-            <span class="sk-chip">decisión: {{ session.decided ? 'cerrada' : 'pendiente' }}</span>
-            <span class="sk-chip">registrada: {{ session.committed ? 'sí' : 'todavía no' }}</span>
-            <span v-if="session.muted" class="sk-chip bg-amber-400/[0.18] text-amber-200">
-              🔇 silenciada mientras decide
-            </span>
-            <span class="sk-chip">
-              sonando {{ fmtMs(session.playedMs) }} / {{ fmtMs(session.requiredMs) }} para contar
-            </span>
+          <div v-if="openParam === param.key" class="sk-well flex flex-col gap-2.5 p-4 text-sm leading-snug text-slate-300">
+            <p>{{ param.summary }}</p>
+            <p><b class="text-brand-300">Si lo subes:</b> {{ param.up }}</p>
+            <p><b class="text-amber-200">Si lo bajas:</b> {{ param.down }}</p>
           </div>
-        </section>
+        </div>
+        <p class="text-[13px] font-semibold leading-snug text-slate-400">Para comparar, escucha cada vez las mismas 10 canciones repetidas ({{ intervalLabel }}).</p>
+      </section>
+    </div>
 
-        <!-- ── Registro compacto ───────────────────────────────────────────── -->
-        <section class="sk-card p-4">
-          <header class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-white">
-              Últimas decisiones <span class="text-slate-500">({{ log.length }})</span>
-            </h3>
-            <div class="flex items-center gap-2">
-              <label class="flex items-center gap-1.5 text-[11px] text-slate-400">
-                <input type="checkbox" v-model="autoRefresh" class="accent-brand-400">
-                Auto
-              </label>
-              <button class="sk-btn sk-btn-ghost sk-btn-sm" @click="refresh">Actualizar</button>
-              <button class="sk-btn sk-btn-ghost sk-btn-sm" @click="clearLog">Vaciar</button>
+    <div class="sk-columna">
+      <!-- ── Interruptores ────────────────────────────────────────────────── -->
+      <section class="sk-card order-3 flex flex-col gap-2.5 p-5 max-[359px]:p-3.5" data-comportamiento>
+        <h2 class="sk-title mb-1.5">Comportamiento</h2>
+        <div v-for="toggle in toggles" :key="toggle.key" class="flex flex-col gap-2.5 rounded-3xl bg-white/[0.06] p-3" :data-interruptor="toggle.key">
+          <div class="flex items-center gap-3">
+            <Tesela :tono="ICONOS[toggle.key].tono"><Icono :name="ICONOS[toggle.key].icono" /></Tesela>
+            <button type="button" class="min-w-0 flex-1 py-1 text-left text-[15px] font-bold leading-tight text-white" :aria-expanded="openToggle === toggle.key" @click="openToggle = openToggle === toggle.key ? '' : toggle.key">
+              {{ toggle.label }}&nbsp;<GrupoIcono name="info" class="ml-0.5 inline h-[18px] w-[18px] align-[-4px] text-slate-400" />
+              <span v-if="toggle.legacy" class="mt-0.5 block text-[13px] font-semibold text-amber-300">No recomendado</span>
+            </button>
+            <Interruptor :model-value="!!config[toggle.key]" :etiqueta="toggle.label" :disabled="busy" @update:model-value="v => apply({ [toggle.key]: v })" />
+          </div>
+          <p v-if="openToggle === toggle.key" class="px-1 pb-1 text-sm leading-snug text-slate-300">{{ toggle.summary }}</p>
+        </div>
+      </section>
+
+      <!-- ── Lo que suena ─────────────────────────────────────────────────── -->
+      <section v-if="session.key" class="sk-card order-4 flex items-center gap-4 p-5 max-[359px]:p-4" data-en-curso>
+        <Aro class="w-20" :valor="session.requiredMs ? session.playedMs / session.requiredMs * 100 : 0" :grosor="7"><Disco :artista="session.artist" class="h-[60px] w-[60px]" /></Aro>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-base font-extrabold text-white">{{ session.track || 'Sin título' }}</p>
+          <p class="truncate text-sm font-semibold text-slate-400">{{ session.artist || 'Sin artista' }}</p>
+          <p class="mt-1 text-[13px] font-bold leading-snug" :class="session.committed ? 'text-brand-300' : 'text-slate-300'">{{ session.committed ? 'Ya cuenta como escucha' : `${fmtMs(session.playedMs)} de ${fmtMs(session.requiredMs)} para contar` }}</p>
+          <p v-if="session.muted || !session.decided" class="text-[13px] font-bold leading-snug text-amber-300">{{ session.muted ? 'En silencio mientras decide' : 'Decidiendo' }}</p>
+        </div>
+      </section>
+
+      <!-- ── Últimas decisiones ───────────────────────────────────────────── -->
+      <section class="sk-card order-5 flex flex-col gap-4 p-5 max-[359px]:p-4" data-decisiones>
+        <header class="flex items-center gap-2">
+          <h2 class="sk-title min-w-0 flex-1">Últimas decisiones</h2>
+          <button type="button" class="sk-redondo" :class="autoRefresh ? '!bg-brand-400 !text-tinta' : ''" :aria-pressed="autoRefresh" aria-label="Actualizar solo" title="Actualizar solo" @click="autoRefresh = !autoRefresh; refresh()"><GrupoIcono name="refresh" class="h-5 w-5" /></button>
+          <button v-if="log.length" type="button" class="sk-redondo" aria-label="Vaciar la lista" title="Vaciar" @click="clearLog"><MacroIcon name="vaciar" class="h-5 w-5" /></button>
+        </header>
+        <p v-if="!log.length" class="text-sm font-semibold leading-snug text-slate-400">Pon música en Spotify y vuelve aquí.</p>
+        <!-- Lista con desplazamiento propio: crecería sin fin. -->
+        <ul v-else class="-mr-2 flex max-h-[26rem] flex-col gap-3 overflow-y-auto pr-2">
+          <li v-for="(entry, i) in log" :key="i">
+            <button type="button" class="flex w-full items-center gap-3 text-left" :aria-expanded="openEntry === i" @click="toggleEntry(i)">
+              <Disco :artista="entry.artist || entry.track" class="h-11 w-11" />
+              <span class="min-w-0 flex-1"><span class="block truncate text-[15px] font-bold text-white">{{ entry.track || reasonLabel(entry.reason) }}</span><span class="block text-[13px] font-semibold tabular-nums text-slate-400">{{ fmtTime(entry.at) }}</span></span>
+              <span class="shrink-0 rounded-full px-3 py-1.5 text-[13px] font-bold" :class="(ACCIONES[entry.action] || ACCIONES.otra).clase">{{ ACCIONES[entry.action]?.texto || entry.action }}</span>
+            </button>
+            <div v-if="openEntry === i" class="sk-well mt-2 p-3 text-[13px] leading-snug text-slate-300 [overflow-wrap:anywhere]">
+              <p v-if="entry.track" class="font-bold text-white">{{ entry.artist || 'Sin artista' }}</p>
+              <p>{{ reasonLabel(entry.reason) }}</p>
+              <p class="mt-1 text-slate-400">Fuente {{ entry.source }}<template v-if="entry.positionMs >= 0">, posición {{ entry.positionMs }} ms</template><template v-if="entry.sessionAgeMs != null">, edad {{ entry.sessionAgeMs }} ms</template><template v-if="entry.lookupUs">, consulta {{ entry.lookupUs }} µs</template></p>
             </div>
-          </header>
-
-          <p v-if="!log.length" class="mt-3 text-xs text-slate-500">
-            Sin decisiones registradas todavía. Pon música en Spotify y vuelve aquí.
-          </p>
-
-          <!-- Lista densa con scroll propio: antes crecía sin fin y empujaba
-               la zona de riesgo fuera de la pantalla. -->
-          <ul v-else class="mt-3 max-h-64 space-y-1 overflow-y-auto pr-1">
-            <li
-              v-for="(entry, i) in log"
-              :key="i"
-              class="rounded-md bg-black/30 px-2.5 py-1.5"
-            >
-              <button
-                type="button"
-                class="flex w-full items-center gap-2 text-left"
-                :aria-expanded="openEntry === i"
-                @click="toggleEntry(i)"
-              >
-                <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase" :class="actionClass(entry.action)">
-                  {{ entry.action }}
-                </span>
-                <span class="min-w-0 flex-1 truncate text-[11px] text-slate-300">
-                  {{ entry.track || reasonLabel(entry.reason) }}
-                </span>
-                <span class="shrink-0 font-mono text-[10px] text-slate-500">{{ fmtTime(entry.at) }}</span>
-              </button>
-
-              <Transition name="detail">
-                <div v-if="openEntry === i" class="mt-1.5 border-t border-white/[0.07] pt-1.5">
-                  <p v-if="entry.track" class="truncate text-[11px] text-slate-400">
-                    {{ entry.artist || '—' }}
-                  </p>
-                  <p class="text-[11px] text-slate-400">{{ reasonLabel(entry.reason) }}</p>
-                  <div class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px] text-slate-500">
-                    <span>fuente={{ entry.source }}</span>
-                    <span v-if="entry.positionMs >= 0">pos={{ entry.positionMs }}ms</span>
-                    <span v-if="entry.sessionAgeMs != null">edad={{ entry.sessionAgeMs }}ms</span>
-                    <span v-if="entry.lookupUs">consulta={{ entry.lookupUs }}µs</span>
-                  </div>
-                </div>
-              </Transition>
-            </li>
-          </ul>
-        </section>
-
-        <!-- ── Zona destructiva ────────────────────────────────────────────── -->
-        <section class="sk-card border-l-4 border-rose-500 p-5">
-          <h3 class="text-sm font-semibold text-rose-200">Zona de riesgo</h3>
-          <p class="mt-1 text-[11px] text-slate-500">
-            Borra el historial que el motor usa para decidir si una canción es duplicada.
-            No afecta a tus estadísticas, pero durante un tiempo no se saltará nada.
-          </p>
-          <button class="sk-btn sk-btn-danger sk-btn-sm mt-3" :disabled="busy" @click="onResetHistory">
-            {{ confirmReset ? '¿Seguro? Pulsa otra vez' : 'Borrar historial de duplicadas' }}
-          </button>
-        </section>
-      </template>
-    </template>
+          </li>
+        </ul>
+      </section>
+    </div>
   </div>
 </template>
 
@@ -345,6 +151,17 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import CalibrationWizard from '@/components/CalibrationWizard.vue'
+import Sintoma from '@/components/calibracion/Sintoma.vue'
+import AjusteIcon from '@/components/AjusteIcon.vue'
+import GrupoIcono from '@/components/grupos/GrupoIcono.js'
+import MacroIcon from '@/components/MacroIcon.vue'
+import Aro from '@/components/visual/Aro.vue'
+import Cabecera from '@/components/visual/Cabecera.vue'
+import Disco from '@/components/visual/Disco.vue'
+import Icono from '@/components/visual/Icono.vue'
+import Interruptor from '@/components/visual/Interruptor.vue'
+import Tesela from '@/components/visual/Tesela.vue'
+import { WIZARD_SYMPTOMS } from '@/composables/useCalibrationWizard'
 import {
   useCalibration,
   CALIBRATION_PARAMS,
@@ -359,7 +176,7 @@ const REASONS = {
   sin_posicion: 'el MediaSession no dio posición fiable',
   estabilizando: 'esperando a que asienten los metadatos',
   indice_cargando: 'el índice aún se estaba cargando',
-  funcion_desactivada: 'saltar duplicadas está desactivado',
+  funcion_desactivada: 'saltar repetidas está desactivado',
   sin_metadatos: 'sin canción/artista utilizable',
   pista_cambiada: 'la pista viva ya no coincidía',
   esperando_decision: 'silenciada mientras se decide',
@@ -391,12 +208,55 @@ const {
 
 const route = useRoute()
 
-const params = CALIBRATION_PARAMS
+/** En el orden en que pasa: esperar, decidir, volver a sonar; y el tope del silencio. */
+const ORDEN = ['minStableMs', 'decisionWindowMs', 'unmuteDelayMs', 'premuteMaxMs']
+const params = ORDEN.map(k => CALIBRATION_PARAMS.find(p => p.key === k))
+const COLORES = { minStableMs: '#f7c948', decisionWindowMs: '#4fb8ff', unmuteDelayMs: '#a78bfa', premuteMaxMs: '#ff6b88' }
+const ICONOS = {
+  premute: { icono: 'feature:silencio', tono: 'amber' },
+  restartOnKeep: { icono: 'macro:reiniciar', tono: 'sky' },
+  telemetry: { icono: 'ajuste:registro', tono: 'violet' },
+  chainBrake: { icono: 'ajuste:pausa', tono: 'rose' },
+  pauseToSkip: { icono: 'macro:manual', tono: 'slate' }
+}
+const ACCIONES = {
+  saltada: { texto: 'Saltada', clase: 'bg-rose-400/[0.2] text-rose-200' },
+  salto_abortado: { texto: 'Salto cancelado', clase: 'bg-amber-400/[0.2] text-amber-200' },
+  silenciada: { texto: 'En silencio', clase: 'bg-violet-400/[0.2] text-violet-200' },
+  pista_reiniciada: { texto: 'Desde el principio', clase: 'bg-sky-400/[0.2] text-sky-200' },
+  sonido_restaurado: { texto: 'Con sonido', clase: 'bg-brand-400/[0.2] text-brand-200' },
+  conservada: { texto: 'Sonó', clase: 'bg-brand-400/[0.2] text-brand-200' },
+  otra: { clase: 'bg-white/[0.1] text-slate-300' }
+}
 const toggles = CALIBRATION_TOGGLES
 
-/** `null` = pantalla de elección; el resto son las dos vías de calibración. */
+/** `null` = ajustes a mano; 'wizard' = la prueba guiada. */
 const mode = ref(route.query.asistente === '1' ? 'wizard' : null)
 
+/** Lo que se ha marcado antes de empezar la prueba: pasa al asistente. */
+const sintomas = ref([])
+function elegirSintoma (id) {
+  sintomas.value = sintomas.value.includes(id) ? sintomas.value.filter(x => x !== id) : [...sintomas.value, id].slice(-2)
+}
+function cerrarAsistente () {
+  mode.value = null
+  sintomas.value = []
+}
+
+/** La línea del tiempo: lo que se espera, lo que queda para decidir, el sonido que vuelve y la canción. */
+const tramos = computed(() => {
+  const c = config.value
+  return [
+    { id: 'espera', ms: c.minStableMs, color: COLORES.minStableMs },
+    { id: 'decide', ms: Math.max(0, c.decisionWindowMs - c.minStableMs), color: COLORES.decisionWindowMs },
+    { id: 'sonido', ms: c.unmuteDelayMs, color: COLORES.unmuteDelayMs },
+    { id: 'suena', ms: Math.max(2500, c.decisionWindowMs * 0.4), color: '#1ed760' }
+  ]
+})
+const silencio = computed(() => Math.min(100, config.value.premuteMaxMs / tramos.value.reduce((s, t) => s + t.ms, 0) * 100))
+const parte = p => (config.value[p.key] - p.min) / (p.max - p.min) * 100
+
+const openToggle = ref('')
 const autoRefresh = ref(true)
 const confirmReset = ref(false)
 const checkpointName = ref('')
@@ -457,21 +317,12 @@ async function onResetHistory () {
 function formatCheckpoint (point) {
   const when = new Date(point.savedAt)
   const stamp = Number.isNaN(when.getTime()) ? '—' : when.toLocaleString('es-ES')
-  const cfg = point.config || {}
-  return `${stamp} · ventana ${cfg.decisionWindowMs ?? '—'}ms · espera ${cfg.minStableMs ?? '—'}ms`
-}
-
-function actionClass (action) {
-  if (action === 'saltada') return 'bg-rose-500/[0.20] text-rose-200'
-  if (action === 'salto_abortado') return 'bg-amber-400/[0.20] text-amber-200'
-  if (action === 'silenciada') return 'bg-violet-400/[0.20] text-violet-200'
-  if (action === 'pista_reiniciada') return 'bg-sky-400/[0.20] text-sky-200'
-  if (action === 'sonido_restaurado') return 'bg-brand-400/[0.20] text-brand-200'
-  return 'bg-white/[0.10] text-slate-300'
+  return stamp
 }
 
 function reasonLabel (reason) {
-  return REASONS[reason] || reason || '—'
+  const texto = REASONS[reason] || reason || 'Sin motivo'
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
 function fmtMs (ms) {
@@ -495,18 +346,3 @@ onUnmounted(() => {
   if (messageTimer) clearTimeout(messageTimer)
 })
 </script>
-
-<style scoped>
-/* Despliegue de los detalles: corto, para que no parezca una recarga. */
-.detail-enter-active,
-.detail-leave-active {
-  transition: opacity 0.16s ease, max-height 0.22s ease;
-  overflow: hidden;
-  max-height: 220px;
-}
-.detail-enter-from,
-.detail-leave-to {
-  opacity: 0;
-  max-height: 0;
-}
-</style>

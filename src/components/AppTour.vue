@@ -19,14 +19,14 @@
       <header class="flex items-center justify-between gap-3">
         <span class="tour-badge">{{ APP_VERSION }}</span>
         <div class="flex items-center gap-2">
-          <span class="text-xs font-bold tabular-nums text-slate-400">{{ state.step + 1 }} / {{ STEPS.length }}</span>
+          <span class="text-sm font-bold tabular-nums text-slate-400">{{ state.step + 1 }} / {{ STEPS.length }}</span>
           <button
             type="button"
             class="tour-close"
             aria-label="Cerrar el tour. Podrás retomarlo desde la cabecera"
             @click="minimize"
           >
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
@@ -34,7 +34,7 @@
       </header>
 
       <div class="tour-body">
-        <h3 class="text-lg font-extrabold leading-tight tracking-tight text-white">{{ paso.title }}</h3>
+        <h3 class="text-[22px] font-black leading-tight tracking-[-0.02em] text-white">{{ paso.title }}</h3>
 
         <div class="mt-3">
           <component :is="paso.schema" :key="paso.id" />
@@ -118,7 +118,7 @@ const STEPS = [
     schema: SchemaInicio,
     points: [
       { icono: 'ajuste:play', titulo: 'Ahora suena', detalle: 'Aquí ves qué suena ahora, con su avance.' },
-      { icono: 'ajuste:registro', titulo: 'Tu semana', detalle: 'Las tarjetas resumen tu semana.' },
+      { icono: 'ajuste:registro', titulo: 'Tu semana', detalle: 'Tus canciones y artistas de los últimos días.' },
       { icono: 'ajuste:reloj', titulo: 'Historial', detalle: 'Más abajo, el historial de lo que has escuchado.' }
     ]
   },
@@ -140,7 +140,7 @@ const STEPS = [
     schema: SchemaFunciones,
     points: [
       { icono: 'feature:salto', titulo: 'Saltar repetidas', detalle: 'Salta las canciones que ya has oído hace poco.' },
-      { icono: 'ajuste:brujula', titulo: 'Modo de escucha', detalle: 'Elige un modo: Descubrimiento, Casual o Personalizado.' },
+      { icono: 'ajuste:brujula', titulo: 'Modo de escucha', detalle: 'Elige un modo: Descubrir, Casual o A mi medida.' },
       { icono: 'feature:silencio', titulo: 'Sin anuncios', detalle: 'Silencia los anuncios si no tienes Premium.' },
       { icono: 'feature:luna', titulo: 'Temporizador', detalle: 'Programa un temporizador para dormirte con música.' }
     ]
@@ -152,7 +152,7 @@ const STEPS = [
     schema: SchemaComunidad,
     points: [
       { icono: 'ajuste:cuenta', titulo: 'Crea o únete', detalle: 'Crea un grupo o únete con un código de invitación.' },
-      { icono: 'macro:top', titulo: 'Compara', detalle: 'Compara el ranking y la escucha en común, esta semana o las anteriores.' },
+      { icono: 'macro:top', titulo: 'Compara', detalle: 'Compara el ranking y la escucha en común, esta semana o este mes.' },
       { icono: 'ajuste:antena', titulo: 'Sin servidor', detalle: 'Los grupos viven en vuestros móviles, sin servidor.' }
     ]
   },
@@ -175,8 +175,7 @@ const STEPS = [
     points: [
       { icono: 'ajuste:escudo', titulo: 'Los tres permisos', detalle: 'Concede los tres permisos: sin ellos Skippify no oye lo que suena.', tono: 'amber' },
       { icono: 'ajuste:copia', titulo: 'Copias', detalle: 'Haz copias del historial y restáuralas cuando quieras.' },
-      { icono: 'macro:vaciar', titulo: 'Limpieza', detalle: 'Limpia los datos antiguos.' },
-      { icono: 'ajuste:tour', titulo: 'Repetir el tour', detalle: 'Para repetir este tour: Ajustes, Ayuda, Tour de la app.' }
+      { icono: 'ajuste:tour', titulo: 'Repetir el tour', detalle: 'Está en Configuración, en Ayuda: «Ver el tour».' }
     ]
   }
 ]
@@ -220,30 +219,29 @@ watch(visible, async (abierto) => {
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   gap: 14px;
   max-height: 92dvh;
-  padding: 14px 16px 18px;
-  border-radius: 16px;
-  /* Gris sólido, como las hojas de Spotify. */
-  background: #242424;
+  padding: 14px 18px 18px;
+  border-radius: 28px;
+  background: #191a1e;
   box-shadow: 0 -12px 60px rgba(0, 0, 0, 0.65);
   outline: none;
 }
 
 .tour-badge {
-  padding: 3px 10px;
+  padding: 5px 12px;
   border-radius: 9999px;
   background: rgba(30, 215, 96, 0.16);
   color: #1ed760;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
 }
 
 .tour-close {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
-  color: #b3b3b3;
+  color: #b0b1b8;
   background: rgba(255, 255, 255, 0.08);
   transition: background 0.15s ease, color 0.15s ease;
 }

@@ -2,49 +2,38 @@
   <section class="grid grid-cols-2 gap-3">
     <button
       type="button"
-      class="sk-card sk-card-hover group relative flex min-w-0 flex-col justify-start overflow-hidden p-4 text-left"
+      class="flex min-w-0 flex-col gap-2.5 overflow-hidden rounded-card p-4 text-left text-tinta transition-transform duration-150 active:scale-[0.98]"
+      :class="cancion ? '' : 'bg-ink-700 !text-white'"
+      :style="cancion ? { background: aclarar(colorDe(cancion.artist), 0.5) } : undefined"
       data-top-cancion
       :aria-label="etiquetaCancion"
       @click="irAEstadisticas"
     >
-      <div class="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-sky-500/12 to-transparent opacity-60" />
-      <div class="relative">
-        <p class="sk-eyebrow leading-snug">Canción de la semana</p>
-        <template v-if="cancion">
-          <p class="mt-2 line-clamp-3 text-sm font-extrabold leading-snug text-white [overflow-wrap:anywhere]">{{ cancion.track }}</p>
-          <p class="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-400 [overflow-wrap:anywhere]">{{ cancion.artist }}</p>
-          <p class="mt-2">
-            <span class="inline-flex rounded-full bg-sky-400/[0.18] px-2 py-0.5 text-[11px] font-bold tabular-nums text-sky-100">{{ veces(cancion.count) }}</span>
-          </p>
-        </template>
-        <template v-else>
-          <p class="mt-2 text-sm font-extrabold leading-snug text-slate-500">Sin datos</p>
-          <p class="sk-stat-hint">Escucha música esta semana y aparecerá aquí</p>
-        </template>
-      </div>
+      <span class="text-[13px] font-extrabold leading-tight">Canción de la semana</span>
+      <Disco :artista="cancion?.artist || ''" class="h-auto w-full max-w-[104px] self-center" />
+      <template v-if="cancion">
+        <span class="line-clamp-2 text-[19px] font-black leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere]">{{ cancion.track }}</span>
+        <span class="mt-auto min-w-0 text-[13px] font-bold leading-snug"><span class="line-clamp-1 font-semibold [overflow-wrap:anywhere]">{{ cancion.artist }}</span>{{ veces(cancion.count) }}</span>
+      </template>
+      <span v-else class="text-[13px] font-semibold leading-snug text-slate-400">Escucha música esta semana y aparecerá aquí</span>
     </button>
 
     <button
       type="button"
-      class="sk-card sk-card-hover group relative flex min-w-0 flex-col justify-start overflow-hidden p-4 text-left"
+      class="flex min-w-0 flex-col gap-2.5 overflow-hidden rounded-card p-4 text-left text-tinta transition-transform duration-150 active:scale-[0.98]"
+      :class="artista ? '' : 'bg-ink-700 !text-white'"
+      :style="artista ? { background: aclarar(colorDe(artista.artist), 0.5) } : undefined"
       data-top-artista
       :aria-label="etiquetaArtista"
       @click="irAEstadisticas"
     >
-      <div class="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-teal-500/12 to-transparent opacity-60" />
-      <div class="relative">
-        <p class="sk-eyebrow leading-snug">Artista de la semana</p>
-        <template v-if="artista">
-          <p class="mt-2 line-clamp-3 text-sm font-extrabold leading-snug text-white [overflow-wrap:anywhere]">{{ artista.artist }}</p>
-          <p class="mt-2">
-            <span class="inline-flex rounded-full bg-teal-400/[0.18] px-2 py-0.5 text-[11px] font-bold tabular-nums text-teal-100">{{ veces(artista.count) }}</span>
-          </p>
-        </template>
-        <template v-else>
-          <p class="mt-2 text-sm font-extrabold leading-snug text-slate-500">Sin datos</p>
-          <p class="sk-stat-hint">Escucha música esta semana y aparecerá aquí</p>
-        </template>
-      </div>
+      <span class="text-[13px] font-extrabold leading-tight">Artista de la semana</span>
+      <Disco :artista="artista?.artist || ''" class="h-auto w-full max-w-[104px] self-center" />
+      <template v-if="artista">
+        <span class="line-clamp-2 text-[19px] font-black leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere]">{{ artista.artist }}</span>
+        <span class="mt-auto min-w-0 text-[13px] font-bold leading-snug">{{ veces(artista.count) }}</span>
+      </template>
+      <span v-else class="text-[13px] font-semibold leading-snug text-slate-400">Escucha música esta semana y aparecerá aquí</span>
     </button>
   </section>
 </template>
@@ -59,6 +48,8 @@
  */
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import Disco from '@/components/visual/Disco.vue'
+import { aclarar, colorDe } from '@/lib/colores'
 import { useAnalytics } from '@/composables/useAnalytics'
 import { cancionTop, artistaTop } from '@/lib/inicioStats'
 

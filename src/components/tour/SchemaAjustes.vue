@@ -1,30 +1,15 @@
 <template>
   <TourScreen title="Configuración">
-    <section class="sk-card overflow-hidden">
-      <header class="sk-card-head">
-        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400/[0.18]">
-          <NavIcon name="shield" class="h-5 w-5 text-amber-300" />
-        </span>
-        <div class="min-w-0">
-          <h2 class="text-sm font-bold text-white">Permisos del sistema</h2>
-          <p class="text-[11px] text-slate-400">Sin ellos Skippify no detecta lo que suena.</p>
-        </div>
-      </header>
-      <div class="sk-well m-4 divide-y divide-white/[0.06] overflow-hidden">
-        <div v-for="p in permisos" :key="p" class="flex items-center justify-between gap-3 px-3.5 py-2.5">
-          <span class="text-xs text-slate-300">{{ p }}</span>
-          <span class="sk-badge sk-badge-ok uppercase">Concedido</span>
-        </div>
+    <section class="sk-card p-5">
+      <header class="flex items-baseline justify-between"><h2 class="sk-title">Todo a punto</h2><span class="font-extrabold text-brand-300">3 de 3</span></header>
+      <div class="mt-4 grid grid-cols-3 gap-2">
+        <div v-for="p in permisos" :key="p.texto" class="flex min-w-0 flex-col items-center gap-2 rounded-3xl bg-brand-400/[0.16] px-1 py-4 text-center text-brand-400"><AjusteIcon :name="p.icono" class="h-10 w-10" /><span class="text-[13px] font-extrabold leading-tight text-white">{{ p.texto }}</span><span class="text-[13px] font-bold">Listo</span></div>
       </div>
     </section>
-
-    <section class="sk-card overflow-hidden">
-      <header class="sk-card-head">
-        <h2 class="text-sm font-bold text-white">Ayuda</h2>
-      </header>
-      <div class="flex items-center justify-between gap-3 px-5 py-3.5">
-        <span class="text-sm font-semibold text-white">Tour de la app</span>
-        <span class="sk-btn sk-btn-ghost sk-btn-sm">Ver</span>
+    <section class="sk-card p-5">
+      <h2 class="sk-title">Ayuda</h2>
+      <div class="mt-4 grid grid-cols-3 gap-2">
+        <div v-for="a in ayudas" :key="a.texto" class="flex min-w-0 flex-col items-center gap-2 text-center"><Tesela :tono="a.tono"><AjusteIcon :name="a.icono" /></Tesela><span class="text-[13px] font-extrabold leading-tight text-white">{{ a.texto }}</span></div>
       </div>
     </section>
   </TourScreen>
@@ -32,7 +17,9 @@
 
 <script setup>
 import TourScreen from './TourScreen.vue'
-import NavIcon from '@/components/NavIcon.js'
+import AjusteIcon from '@/components/AjusteIcon.vue'
+import Tesela from '@/components/visual/Tesela.vue'
 
-const permisos = ['Acceso a notificaciones', 'Mostrar notificaciones', 'Sin optimización de batería']
+const permisos = [{ icono: 'campana', texto: 'Leer avisos' }, { icono: 'globo', texto: 'Mostrar avisos' }, { icono: 'bateria', texto: 'Batería libre' }]
+const ayudas = [{ icono: 'tour', texto: 'Ver el tour', tono: 'brand' }, { icono: 'pulso', texto: '¿No detecta?', tono: 'amber' }, { icono: 'escudo', texto: 'Privacidad', tono: 'sky' }]
 </script>

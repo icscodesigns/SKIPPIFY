@@ -23,7 +23,7 @@
   <!-- 2 · Los tres modos: cuánto se tarda en volver a oír lo mismo -->
   <div v-else-if="paso === 'modos'" class="fg-stage">
     <div class="fg-mode fg-rise-1">
-      <span class="fg-line"><span class="fg-title">Descubrimiento</span><span class="fg-eyebrow">1 año</span></span>
+      <span class="fg-line"><span class="fg-title">Descubrir</span><span class="fg-eyebrow">1 año</span></span>
       <span class="fg-track"><span class="fg-fill fg-fill-1" /></span>
     </div>
     <div class="fg-mode fg-rise-2">
@@ -31,7 +31,7 @@
       <span class="fg-track"><span class="fg-fill fg-fill-2" /></span>
     </div>
     <div class="fg-mode fg-rise-3">
-      <span class="fg-line"><span class="fg-title">Personalizado</span><span class="fg-eyebrow">1 semana a 6 meses</span></span>
+      <span class="fg-line"><span class="fg-title">A mi medida</span><span class="fg-eyebrow">1 semana a 6 meses</span></span>
       <span class="fg-track"><span class="fg-fill fg-fill-3" /></span>
     </div>
   </div>
@@ -95,28 +95,12 @@
     </div>
   </div>
 
-  <!-- 6 · Paneles plegables: plegado, sólo la cabecera con su estado; al
-       tocar uno se despliega con todas sus opciones. -->
+  <!-- 6 · Todo a la vista: cada función en su tarjeta, con su interruptor. -->
   <div v-else class="fg-stage">
-    <div class="fg-row fg-rise-1">
-      <span class="fg-tile fg-tile-sm fg-tile-brand"><FeatureIcon name="salto" class="h-4 w-4" /></span>
-      <span class="fg-grow"><span class="fg-title fg-trunc">Salto de duplicadas</span><span class="fg-pill">Casual</span></span>
-      <span class="fg-chev">›</span>
-    </div>
-    <div class="fg-panel fg-rise-2">
-      <div class="fg-row fg-row-open">
-        <span class="fg-tile fg-tile-sm fg-tile-sky"><FeatureIcon name="luna" class="h-4 w-4" /></span>
-        <span class="fg-grow"><span class="fg-title fg-trunc">Temporizador</span><span class="fg-pill">Desactivado</span></span>
-        <span class="fg-chev fg-chev-open">›</span>
-      </div>
-      <div class="fg-cuerpo">
-        <span class="fg-eyebrow">Todas sus opciones</span>
-        <span class="fg-words"><i>15 min</i><i>30 min</i><i>1 h</i><i>hh:mm</i></span>
-      </div>
-    </div>
-    <div class="fg-chip fg-pop-late">
-      <AjusteIcon name="comprobado" class="h-4 w-4" />
-      Sólo uno abierto
+    <div v-for="(f, i) in VISTA" :key="f.nombre" class="fg-row" :class="`fg-rise-${i + 1}`">
+      <span class="fg-tile" :class="f.clase"><FeatureIcon :name="f.icono" class="h-6 w-6" /></span>
+      <span class="fg-grow"><span class="fg-title">{{ f.nombre }}</span><span class="fg-eyebrow">{{ f.estado }}</span></span>
+      <span class="fg-inter" :class="f.activo ? 'fg-inter-si' : ''"><i /></span>
     </div>
   </div>
 </template>
@@ -127,11 +111,17 @@ import FeatureIcon from '@/components/FeatureIcon.vue'
 
 /**
  * Escena de cada paso de la guía de Funciones: 'duplicadas', 'modos',
- * 'calibracion', 'anuncios', 'temporizador' o 'paneles'. Sólo CSS, en bucle de
+ * 'calibracion', 'anuncios', 'temporizador' o 'vista'. Sólo CSS, en bucle de
  * `--ciclo` (lo fija GuiaInteractiva). El estilo base es el estado FINAL; los
  * keyframes dibujan cómo se llega. Todo va en flujo normal (nada absoluto
  * encima de otras piezas), para que a 320 px no se solape ni se corte.
  */
+const VISTA = [
+  { icono: 'salto', nombre: 'Saltar repetidas', estado: 'Descubrir', clase: 'fg-tile-brand', activo: true },
+  { icono: 'silencio', nombre: 'Callar anuncios', estado: 'Apagado', clase: 'fg-tile-amber' },
+  { icono: 'luna', nombre: 'Temporizador', estado: 'Quedan 18 min', clase: '', activo: true }
+]
+
 defineProps({
   paso: { type: String, required: true }
 })
@@ -150,16 +140,14 @@ defineProps({
 
 .fg-eyebrow {
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #8a8a8a;
+  color: #b0b1b8;
 }
 
 .fg-title {
   display: block;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   color: #fff;
 }
@@ -171,7 +159,7 @@ defineProps({
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.07);
 }
 
@@ -184,11 +172,11 @@ defineProps({
   justify-content: center;
   border-radius: 9999px;
   background: #1ed760;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
-  color: #000;
+  color: #101113;
 }
-.fg-dot-warn { background: #fb7185; }
+.fg-dot-warn { background: #ff6b88; }
 
 .fg-tile {
   display: grid;
@@ -196,22 +184,22 @@ defineProps({
   height: 36px;
   flex-shrink: 0;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 16px;
   background: rgba(167, 139, 250, 0.25);
   color: #ddd6fe;
 }
-.fg-tile-sky { background: rgba(125, 211, 252, 0.22); color: #bae6fd; }
-.fg-tile-amber { background: rgba(251, 191, 36, 0.22); color: #fde68a; }
+.fg-tile-sky { background: rgba(79, 184, 255, 0.22); color: #bae6fd; }
+.fg-tile-amber { background: rgba(247, 201, 72, 0.22); color: #fde68a; }
 
 .fg-tag {
   flex-shrink: 0;
   padding: 2px 8px;
   border-radius: 9999px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 .fg-tag-ok { background: rgba(30, 215, 96, 0.18); color: #7ff0a8; }
-.fg-tag-warn { background: rgba(251, 113, 133, 0.2); color: #fecdd3; }
+.fg-tag-warn { background: rgba(255, 107, 136, 0.2); color: #fecdd3; }
 
 /* La canción repetida acaba apagada: es la que se salta. */
 .fg-skip { opacity: 0.5; animation-name: fg-skip !important; }
@@ -221,7 +209,7 @@ defineProps({
   flex-direction: column;
   gap: 5px;
   padding: 7px 12px;
-  border-radius: 10px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.07);
 }
 
@@ -253,7 +241,7 @@ defineProps({
 .fg-fill-2 { width: 0; }
 .fg-fill-3 { width: 45%; animation: fg-grow-3 var(--ciclo) ease infinite; }
 .fg-fill-prog { width: 100%; animation: fg-grow-1 var(--ciclo) ease infinite; }
-.fg-fill-time { width: 0; background: #7dd3fc; animation: fg-time var(--ciclo) linear infinite; }
+.fg-fill-time { width: 0; background: #4fb8ff; animation: fg-time var(--ciclo) linear infinite; }
 .fg-fill-song { width: 100%; background: #1ed760; animation: fg-song var(--ciclo) linear infinite; }
 
 .fg-progress { display: flex; flex-direction: column; gap: 8px; padding: 0 2px; }
@@ -275,14 +263,14 @@ defineProps({
   gap: 6px;
   padding: 5px 12px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-align: center;
 }
 .fg-chip svg { width: 13px; height: 13px; flex-shrink: 0; }
 .fg-chip-ok { background: rgba(30, 215, 96, 0.18); color: #7ff0a8; }
-.fg-chip-warn { background: rgba(251, 191, 36, 0.2); color: #fde68a; }
-.fg-chip-sky { background: rgba(125, 211, 252, 0.18); color: #bae6fd; }
+.fg-chip-warn { background: rgba(247, 201, 72, 0.2); color: #fde68a; }
+.fg-chip-sky { background: rgba(79, 184, 255, 0.18); color: #bae6fd; }
 .fg-pop { animation: fg-pop var(--ciclo) ease infinite; }
 .fg-pop-late { animation: fg-pop-late var(--ciclo) ease infinite; }
 
@@ -298,7 +286,7 @@ defineProps({
   width: 8px;
   height: 100%;
   border-radius: 2px;
-  background: #fbbf24;
+  background: #f7c948;
   transform-origin: bottom;
   animation: fg-vol var(--ciclo) ease infinite;
 }
@@ -313,7 +301,7 @@ defineProps({
   padding: 1px 8px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.1);
-  font-size: 10px;
+  font-size: 12px;
   font-style: normal;
   font-weight: 700;
   color: #e5e5e5;
@@ -324,40 +312,8 @@ defineProps({
 .fg-ad { animation: fg-ad var(--ciclo) ease infinite; }
 .fg-back { animation: fg-back var(--ciclo) ease infinite; }
 
-/* Paneles plegables */
-.fg-trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fg-tile-sm { width: 28px; height: 28px; border-radius: 8px; }
+/* Todo a la vista */
 .fg-tile-brand { background: rgba(30, 215, 96, 0.2); color: #7ff0a8; }
-.fg-chev {
-  flex-shrink: 0;
-  font-size: 15px;
-  line-height: 1;
-  color: #8a8a8a;
-}
-.fg-chev-open { transform: rotate(90deg); animation: fg-chev var(--ciclo) ease infinite; }
-.fg-panel {
-  overflow: hidden;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.07);
-}
-.fg-panel .fg-row { background: transparent; }
-.fg-cuerpo {
-  display: block;
-  padding: 8px 12px 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  animation: fg-cuerpo var(--ciclo) ease infinite;
-}
-.fg-pill {
-  display: inline-block;
-  margin-top: 3px;
-  flex-shrink: 0;
-  padding: 1px 8px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 10px;
-  font-weight: 700;
-  color: #e5e5e5;
-}
 
 /* Entradas escalonadas */
 .fg-rise-1 { animation: fg-rise-1 var(--ciclo) ease infinite; }
@@ -383,7 +339,7 @@ defineProps({
 }
 @keyframes fg-skip {
   0%, 12% { opacity: 0; transform: translateY(8px); }
-  22%, 40% { opacity: 1; transform: none; background: rgba(251, 113, 133, 0.22); }
+  22%, 40% { opacity: 1; transform: none; background: rgba(255, 107, 136, 0.22); }
   55%, 92% { opacity: 0.5; transform: none; }
   100% { opacity: 0; }
 }
@@ -435,19 +391,10 @@ defineProps({
   76%, 92% { opacity: 1; transform: none; }
   100% { opacity: 0; }
 }
-@keyframes fg-chev {
-  0%, 30% { transform: none; }
-  38%, 100% { transform: rotate(90deg); }
-}
-@keyframes fg-cuerpo {
-  0%, 34% { opacity: 0; transform: translateY(-4px); }
-  44%, 92% { opacity: 1; transform: none; }
-  100% { opacity: 0; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .fg-rise-1, .fg-rise-2, .fg-rise-3, .fg-skip, .fg-fill, .fg-step, .fg-pop,
-  .fg-pop-late, .fg-bars i, .fg-ad, .fg-chev-open, .fg-cuerpo {
+  .fg-pop-late, .fg-bars i, .fg-ad {
     animation: none !important;
   }
 
@@ -455,4 +402,7 @@ defineProps({
   .fg-ad { display: none; }
   .fg-fill-time { width: 0; }
 }
+.fg-inter { display: flex; width: 44px; flex-shrink: 0; padding: 3px; border-radius: 9999px; background: rgba(255, 255, 255, 0.18); }
+.fg-inter i { width: 20px; height: 20px; border-radius: 9999px; background: #fff; }
+.fg-inter-si { justify-content: flex-end; background: #1ed760; }
 </style>

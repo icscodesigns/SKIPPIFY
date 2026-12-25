@@ -1,56 +1,27 @@
 <template>
   <TourScreen title="Funciones" active="layers">
-    <FeaturePanel
-      icon-class="bg-brand-400/[0.18]"
-      title="Salto de duplicadas"
-      subtitle="Cuánto tiempo tiene que pasar para volver a oír la misma canción"
-      default-open
-    >
-      <template #icono>
-        <FeatureIcon name="salto" class="h-5 w-5 text-brand-400" />
-      </template>
-      <template #estado>
-        <span class="sk-chip sk-chip-accent">Descubrimiento</span>
-      </template>
-
-      <p class="sk-eyebrow">Modo de escucha</p>
-      <div class="mt-3 grid grid-cols-3 gap-2">
-        <div
-          v-for="m in modos"
-          :key="m.title"
-          class="rounded-xl border p-2.5"
-          :class="m.activo ? 'sk-option-active' : 'sk-option'"
-        >
-          <span
-            class="flex h-4 w-4 items-center justify-center rounded-full border"
-            :class="m.activo ? 'border-brand-400/60 text-brand-400' : 'border-white/15'"
-          ><span v-if="m.activo" class="h-1.5 w-1.5 rounded-full bg-current" /></span>
-          <p class="mt-2 text-xs font-bold leading-tight text-white">{{ m.title }}</p>
-          <p class="mt-1 text-[10px] leading-snug text-slate-400">{{ m.texto }}</p>
-        </div>
+    <section class="sk-card flex flex-col gap-4 p-5">
+      <Cabecera titulo="Saltar repetidas"><template #icono><FeatureIcon name="salto" /></template><Interruptor model-value etiqueta="Saltar repetidas" /></Cabecera>
+      <div class="grid grid-cols-3 gap-2">
+        <div v-for="m in modos" :key="m.titulo" class="flex min-w-0 flex-col items-center gap-2 rounded-3xl border-[3px] bg-white/[0.07] px-1 py-4 text-center" :class="m.activo ? 'border-brand-400' : 'border-transparent'"><AjusteIcon :name="m.icono" class="h-9 w-9" :class="m.color" /><span class="text-sm font-extrabold leading-tight text-white">{{ m.titulo }}</span></div>
       </div>
-    </FeaturePanel>
-
-    <FeaturePanel icon-class="bg-sky-400/[0.18]" title="Silenciar anuncios" subtitle="Para cuentas gratuitas">
-      <template #icono><FeatureIcon name="silencio" class="h-5 w-5 text-sky-300" /></template>
-      <template #estado><span class="sk-chip">Activo</span></template>
-    </FeaturePanel>
-
-    <FeaturePanel icon-class="bg-violet-400/[0.18]" title="Temporizador" subtitle="Para dormirte con música">
-      <template #icono><FeatureIcon name="luna" class="h-5 w-5 text-violet-300" /></template>
-      <template #estado><span class="sk-chip">Apagado</span></template>
-    </FeaturePanel>
+    </section>
+    <section class="sk-card p-5"><Cabecera titulo="Callar anuncios" tono="amber"><template #icono><FeatureIcon name="silencio" /></template><Interruptor etiqueta="Callar anuncios" /></Cabecera></section>
+    <section class="sk-card flex items-center gap-4 p-5"><Aro class="w-24" :valor="60" color="#a78bfa"><span class="text-xl font-black text-white">18</span><span class="text-xs font-bold text-slate-400">min</span></Aro><h2 class="sk-title">Temporizador</h2></section>
   </TourScreen>
 </template>
 
 <script setup>
 import TourScreen from './TourScreen.vue'
-import FeaturePanel from '@/components/FeaturePanel.vue'
+import AjusteIcon from '@/components/AjusteIcon.vue'
 import FeatureIcon from '@/components/FeatureIcon.vue'
+import Aro from '@/components/visual/Aro.vue'
+import Cabecera from '@/components/visual/Cabecera.vue'
+import Interruptor from '@/components/visual/Interruptor.vue'
 
 const modos = [
-  { title: 'Descubrimiento', texto: 'Nada repetido en un año.', activo: true },
-  { title: 'Casual', texto: 'No se salta nada.', activo: false },
-  { title: 'Personalizado', texto: 'Tú eliges.', activo: false }
+  { titulo: 'Descubrir', icono: 'brujula', color: 'text-brand-400', activo: true },
+  { titulo: 'Casual', icono: 'casual', color: 'text-sky-400' },
+  { titulo: 'A mi medida', icono: 'ajustes', color: 'text-violet-400' }
 ]
 </script>

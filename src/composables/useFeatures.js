@@ -129,7 +129,7 @@ function isSkipDuplicatesLocked () {
 
 function getSkipDuplicatesLockReason () {
   if (state.listeningMode === 'discovery') {
-    return 'El modo Descubrimiento fija esta función en 1 año mientras esté activo.'
+    return 'El modo Descubrir fija esta función en 1 año mientras esté activo.'
   }
   if (state.listeningMode === 'casual') {
     return 'El modo Casual desactiva esta función mientras esté activo.'

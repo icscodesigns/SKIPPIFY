@@ -1,70 +1,71 @@
 <template>
-  <FeaturePanel
-    title="Limpiar repetidas"
-    subtitle="Quita las canciones repetidas de una playlist tuya."
-    icon-class="bg-amber-400/[0.18] text-amber-100"
-    panel-id="limpiar-repetidas"
-  >
-    <template #icono><MacroIcon name="vaciar" class="h-5 w-5" /></template>
+  <section class="sk-card p-5 max-[359px]:p-4">
+    <button type="button" class="flex w-full items-center gap-4 rounded-2xl text-left" :aria-expanded="abierto" data-limpiar-abrir @click="abierto = !abierto">
+      <Pila :n="4" color="#f7c948" class="h-14 w-[92px]" />
+      <span class="min-w-0 flex-1">
+        <span class="sk-title block">Limpiar repetidas</span>
+        <span class="mt-0.5 block text-sm font-semibold leading-snug text-slate-400">De una playlist tuya</span>
+      </span>
+      <GrupoIcono name="chevron" class="h-6 w-6 shrink-0 text-slate-400 transition-transform duration-200" :class="abierto ? 'rotate-90' : ''" />
+    </button>
 
-    <div class="space-y-3" data-limpiar>
-      <div>
-        <label class="sk-eyebrow" :for="`${uid}-pl`">Playlist</label>
-        <input
-          v-if="playlists.length > 12" v-model="busqueda" type="search" placeholder="Buscar playlist…" aria-label="Buscar playlist que limpiar"
-          class="mt-2 w-full sk-input px-3 py-2.5 text-xs text-slate-200 placeholder:text-slate-600"
-        >
-        <select :id="`${uid}-pl`" v-model="elegida" class="mt-2 w-full sk-input px-3 py-2.5 text-xs text-slate-200" :disabled="ocupado" data-limpiar-playlist @change="olvidar">
-          <option value="">Elige una playlist tuya…</option>
-          <option v-for="pl in visibles" :key="pl.id" :value="pl.id">{{ pl.name }} ({{ pl.items?.total ?? pl.tracks?.total ?? 0 }})</option>
-        </select>
-      </div>
+    <div v-if="abierto" class="mt-4 flex flex-col gap-4" data-limpiar>
+      <ElegirPlaylist v-model="elegida" :playlists="playlists" etiqueta="Elige una playlist tuya" :disabled="ocupado" data-limpiar-playlist @update:model-value="olvidar" />
 
-      <button v-if="!grupos" type="button" class="sk-btn sk-btn-primary sk-btn-sm" :disabled="!elegida || ocupado" data-limpiar-buscar @click="buscar">
-        <MacroIcon name="actualizar" class="h-4 w-4 shrink-0" :class="ocupado ? 'animate-spin' : ''" />{{ ocupado ? 'Buscando…' : 'Buscar repetidas' }}
+      <button v-if="!grupos" type="button" class="sk-btn sk-btn-primary w-full" :disabled="!elegida || ocupado" data-limpiar-buscar @click="buscar">
+        <MacroIcon name="actualizar" class="h-5 w-5 shrink-0" :class="ocupado ? 'animate-spin' : ''" />{{ ocupado ? 'Buscando…' : 'Buscar repetidas' }}
       </button>
 
       <template v-if="grupos">
-        <p v-if="!grupos.length" class="rounded-xl bg-black/30 px-3.5 py-3 text-xs leading-relaxed text-slate-300" data-limpiar-limpia>
-          No hay ninguna repetida entre sus {{ vistas.length }} canciones.
+        <p v-if="!grupos.length" class="sk-well flex items-center gap-3 p-4 text-[15px] font-bold leading-snug text-white" data-limpiar-limpia>
+          <Tesela tam="s"><MacroIcon name="guardar" /></Tesela><span class="min-w-0 flex-1">No hay ninguna repetida entre sus {{ vistas.length }} canciones.</span>
         </p>
         <template v-else>
+          <!-- Antes y después, en canciones. -->
+          <div class="flex items-center justify-center gap-5 py-1" data-limpiar-antes-despues>
+            <div class="flex flex-col items-center gap-2">
+              <Pila :n="6" vertical color="#ff9bb0" class="h-24 w-24" />
+              <p class="text-2xl font-black leading-none text-white">{{ vistas.length }}</p><p class="text-[13px] font-bold leading-none text-slate-400">ahora</p>
+            </div>
+            <MacroIcon name="siguiente" class="h-8 w-8 shrink-0 text-slate-400" />
+            <div class="flex flex-col items-center gap-2">
+              <Pila :n="4" vertical color="#7ee6a4" class="h-24 w-24" />
+              <p class="text-2xl font-black leading-none text-white">{{ vistas.length - sobran }}</p><p class="text-[13px] font-bold leading-none text-slate-400">después</p>
+            </div>
+          </div>
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="min-w-0 text-xs text-slate-300">{{ grupos.length }} {{ grupos.length === 1 ? 'canción repetida' : 'canciones repetidas' }}. Se queda la primera de cada una.</p>
+            <h3 class="min-w-0 text-[17px] font-extrabold leading-tight text-white">{{ grupos.length }} {{ grupos.length === 1 ? 'canción repetida' : 'canciones repetidas' }}</h3>
             <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm" @click="alternarTodas">{{ marcadas.size === grupos.length ? 'Ninguna' : 'Todas' }}</button>
           </div>
-          <ul class="max-h-[22rem] space-y-1.5 overflow-y-auto pr-1" data-limpiar-lista>
-            <li v-for="g in grupos" :key="g.clave">
-              <label class="flex min-w-0 cursor-pointer items-center gap-3 rounded-lg bg-black/25 px-3 py-2">
-                <input type="checkbox" class="h-5 w-5 shrink-0 accent-brand-400" :checked="marcadas.has(g.clave)" :disabled="ocupado" @change="alternar(g.clave)">
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate text-xs font-semibold text-slate-100" :title="g.titulo">{{ g.titulo }}</span>
-                  <span class="block truncate text-[11px] text-slate-500">{{ g.artista }}</span>
-                  <span v-if="g.otroDisco" class="block text-[11px] leading-snug text-amber-200/80">Es la misma, de otro disco</span>
-                </span>
-                <span class="shrink-0 text-[11px] tabular-nums text-slate-400">{{ g.sobran.length + 1 }} veces</span>
-              </label>
+          <ul class="-mx-1 flex max-h-[26rem] flex-col gap-2 overflow-y-auto px-1" data-limpiar-lista>
+            <li v-for="g in grupos" :key="g.clave" class="flex min-w-0 items-center gap-3 rounded-[22px] bg-white/[0.06] p-3 transition-opacity" :class="marcadas.has(g.clave) ? '' : 'opacity-60'">
+              <Pila :n="Math.min(g.sobran.length + 1, 4)" :artista="g.artista" class="h-10 w-16" />
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-[15px] font-bold leading-tight text-white" :title="g.titulo">{{ g.titulo }}</span>
+                <span class="block truncate text-[13px] font-medium text-slate-400">{{ g.artista }}</span>
+                <span v-if="g.otroDisco" class="block text-[13px] font-semibold leading-snug text-amber-300">Es la misma, de otro disco</span>
+              </span>
+              <span class="shrink-0 text-[17px] font-black tabular-nums text-white" :aria-label="`${g.sobran.length + 1} veces`">×{{ g.sobran.length + 1 }}</span>
+              <Interruptor :model-value="marcadas.has(g.clave)" :etiqueta="`Limpiar ${g.titulo}`" :disabled="ocupado" @update:model-value="alternar(g.clave)" />
             </li>
           </ul>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" class="sk-btn sk-btn-primary sk-btn-sm" :disabled="!sobran || ocupado" data-limpiar-quitar @click="quitar">
-              {{ ocupado ? 'Quitando…' : `Quitar ${sobran} ${sobran === 1 ? 'copia' : 'copias'}` }}
-            </button>
-            <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm" :disabled="ocupado" @click="olvidar">Cancelar</button>
-          </div>
+          <p class="text-sm leading-snug text-slate-400">Se queda la primera de cada una.</p>
+          <button type="button" class="sk-btn sk-btn-primary w-full" :disabled="!sobran || ocupado" data-limpiar-quitar @click="quitar">
+            <MacroIcon name="vaciar" class="h-5 w-5" />{{ ocupado ? 'Quitando…' : `Quitar ${sobran} ${sobran === 1 ? 'copia' : 'copias'}` }}
+          </button>
+          <button type="button" class="sk-btn sk-btn-ghost w-full" :disabled="ocupado" @click="olvidar">Cancelar</button>
         </template>
       </template>
 
-      <p v-if="mensaje" class="rounded-lg px-3 py-2 text-[11px] leading-relaxed" :class="mensaje.error ? 'bg-rose-500/[0.16] text-rose-200' : 'bg-white/[0.05] text-slate-200'" role="status" data-limpiar-mensaje>{{ mensaje.texto }}</p>
+      <p v-if="mensaje" class="rounded-2xl px-4 py-3 text-sm font-semibold leading-snug [overflow-wrap:anywhere]" :class="mensaje.error ? 'bg-rose-400/[0.16] text-rose-200' : 'bg-white/[0.08] text-white'" role="status" data-limpiar-mensaje>{{ mensaje.texto }}</p>
 
-      <div v-if="anterior" class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/30 px-3.5 py-3" data-limpiar-anterior>
-        <p class="min-w-0 flex-1 basis-40 text-[11px] leading-relaxed text-slate-400 [overflow-wrap:anywhere]">Última limpieza: «{{ anterior.nombre }}», {{ cuando(anterior.at) }}.</p>
-        <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm" :disabled="ocupado" data-limpiar-deshacer @click="deshacer">
-          <MacroIcon name="deshacer" class="h-4 w-4 shrink-0" />Deshacer
-        </button>
+      <div v-if="anterior" class="flex flex-wrap items-center gap-3 rounded-[22px] bg-amber-400/[0.12] p-3.5" data-limpiar-anterior>
+        <Tesela tono="amber"><MacroIcon name="deshacer" /></Tesela>
+        <p class="min-w-0 flex-1 basis-32 text-sm font-semibold leading-snug text-slate-300 [overflow-wrap:anywhere]"><b class="block font-extrabold text-white">{{ anterior.nombre }}</b>Limpiada {{ cuando(anterior.at) }}</p>
+        <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm" :disabled="ocupado" data-limpiar-deshacer @click="deshacer">Deshacer</button>
       </div>
     </div>
-  </FeaturePanel>
+  </section>
 </template>
 
 <script setup>
@@ -74,13 +75,16 @@
  * Cómo estaba la playlist se guarda ANTES de tocarla: si algo falla a medias (o se
  * cierra la app), «Deshacer» la deja como antes.
  */
-import { computed, ref, useId } from 'vue'
-import FeaturePanel from '@/components/FeaturePanel.vue'
+import { computed, ref } from 'vue'
 import MacroIcon from '@/components/MacroIcon.vue'
+import GrupoIcono from '@/components/grupos/GrupoIcono.js'
+import ElegirPlaylist from '@/components/macros/ElegirPlaylist.vue'
+import Interruptor from '@/components/visual/Interruptor.vue'
+import Pila from '@/components/visual/Pila.vue'
+import Tesela from '@/components/visual/Tesela.vue'
 import { useSpotify } from '@/composables/useSpotify'
 import { explainSpotifyError } from '@/composables/useMacros'
 import { buscarRepetidas, leerPlaylistEntera, limpiarRepetidas, restaurarPlaylist } from '@/lib/playlistEdicion'
-import { normalizarTema } from '@/lib/temas'
 
 const props = defineProps({
   /** Las playlists en las que se puede escribir. */
@@ -90,8 +94,7 @@ const emit = defineEmits(['cambiada'])
 
 const CLAVE = 'skippify-limpieza'
 const spotify = useSpotify()
-const uid = useId()
-const busqueda = ref('')
+const abierto = ref(false)
 const elegida = ref('')
 const ocupado = ref(false)
 const grupos = ref(null)
@@ -99,10 +102,6 @@ const marcadas = ref(new Set())
 const mensaje = ref(null)
 let vistas = []
 
-const visibles = computed(() => {
-  const q = normalizarTema(busqueda.value)
-  return props.playlists.filter(pl => pl.id === elegida.value || !q || normalizarTema(pl.name).includes(q))
-})
 const sobran = computed(() => (grupos.value || []).reduce((n, g) => n + (marcadas.value.has(g.clave) ? g.sobran.length : 0), 0))
 
 function leerAnterior () {

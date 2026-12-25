@@ -341,9 +341,9 @@ public class SkippifyForegroundService extends Service {
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
                 .setShowWhen(false)
-                .addAction(0, "Descubrimiento", buildModeActionPendingIntent(context, "discovery", 101))
+                .addAction(0, "Descubrir", buildModeActionPendingIntent(context, "discovery", 101))
                 .addAction(0, "Casual", buildModeActionPendingIntent(context, "casual", 102))
-                .addAction(0, "Personalizado", buildModeActionPendingIntent(context, "custom", 103));
+                .addAction(0, "A mi medida", buildModeActionPendingIntent(context, "custom", 103));
 
         PendingIntent contentIntent = buildOpenAppPendingIntent(context);
         if (contentIntent != null) {
@@ -357,7 +357,7 @@ public class SkippifyForegroundService extends Service {
     private static String dailySummary(int[] daily) {
         int duplicates = daily.length > 0 ? daily[0] : 0;
         int skipped = daily.length > 1 ? daily[1] : 0;
-        return "Duplicadas " + duplicates + " · Saltadas " + skipped;
+        return "Repetidas " + duplicates + " · Saltadas " + skipped;
     }
 
     @Nullable
@@ -388,9 +388,9 @@ public class SkippifyForegroundService extends Service {
 
     private static String modeLabel(@Nullable String modeRaw) {
         String mode = modeRaw == null ? "" : modeRaw.trim().toLowerCase();
-        if ("discovery".equals(mode)) return "Descubrimiento";
+        if ("discovery".equals(mode)) return "Descubrir";
         if ("casual".equals(mode)) return "Casual";
-        return "Personalizado";
+        return "A mi medida";
     }
 
     private static void ensureChannel(Context context) {

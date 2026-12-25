@@ -50,20 +50,20 @@ async function main () {
 
   console.log('\nContenido centrado')
   // El eje es uno solo: el rótulo, el disco con el texto y la fila de fichas.
-  check('el rótulo va centrado',
-    /<div class="(px-10 max-\[279px\]:pl-0 )?flex items-center justify-center gap-2"/.test(sonando),
-    'la fila del punto de estado y «Reproducción actual» sigue alineada a la izquierda')
-  check('el corazón está en la esquina, fuera del eje, y bloqueado sin cuenta',
+  check('el cartel centra sus bloques',
+    /<section class="[^"]*flex-col items-center/.test(sonando),
+    'el cartel no centra sus bloques')
+  check('el corazón está en la fila de arriba y bloqueado sin cuenta',
     /data-corazon/.test(sonando) && /data-bloqueado/.test(sonando),
     'falta el botón de Me gusta o no se ve bloqueado')
-  check('el disco y el texto van centrados y con el texto al medio',
-    /items-center gap-4 text-center[^"]*sm:justify-center/.test(sonando),
-    'el bloque disco + texto no está centrado')
+  check('el título y el artista van centrados bajo el disco',
+    /<div class="w-full min-w-0 text-center"[^>]*>\s*<p[^>]*>Everything Is Embarrassing/.test(sonando),
+    'el bloque de texto no está centrado')
   check('el disco ya no se pega arriba a la izquierda en móvil',
     !/self-start/.test(sonando),
     '`self-start` dejaba el disco alineado al borde en la columna de móvil')
-  check('las fichas de álbum y duración van centradas',
-    /flex flex-wrap items-center justify-center gap-1\.5/.test(sonando))
+  check('el álbum va bajo el artista, en el mismo bloque centrado',
+    /Sky Ferreira<\/p>\s*<p[^>]*>[^<]*Night Time, My Time/.test(sonando))
 
   console.log('\nCifras del cartel')
   check('el título y el artista se pintan',
@@ -79,7 +79,7 @@ async function main () {
   console.log('\nSin reproducción')
   check('texto de reposo', parado.includes('Sin música'))
   check('sin barra de avance', !parado.includes('tabular-nums'))
-  check('sigue centrado', /<div class="flex items-center justify-center gap-2"/.test(parado))
+  check('sigue centrado', /<section class="[^"]*flex-col items-center/.test(parado))
 
   if (fallos) {
     console.error(`\n${fallos} comprobación(es) con error.`)

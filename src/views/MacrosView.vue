@@ -1,1372 +1,152 @@
 <template>
-  <div class="sk-stagger space-y-4">
-
-    <!-- Guía animada: se abre sola la primera vez; después, desde el icono de
-         la cabecera. -->
+  <div>
+    <!-- Se abre sola la primera vez; después, desde el icono de la cabecera. -->
     <GuiaInteractiva :guia="guiaMacros" />
 
-    <!-- Todos los paneles de la pestaña son plegables y nacen plegados. -->
+    <CrearMacro
+      v-if="creando" :key="borradorId" :inicial="borrador" :id="editandoId" :playlists="playlists" :cargando="cargandoPlaylists"
+      @cerrar="cerrarCrear" @recargar="loadPlaylists"
+    />
 
-    <!-- ══ Cuenta de Spotify ═══════════════════════════════════════════════════
-         El mismo panel que en Inicio («Vincula tu Spotify» y, ya vinculada, la
-         foto, el nombre y el icono de desvincular). Sin invitación a crear
-         macros: aquí ya se está en la pestaña. Es él quien gestiona la vuelta
-         de Spotify (redirección OAuth) en la app. -->
-    <SpotifyCuentaPanel ocultar-invitacion-macros />
-    <p v-if="connected && libraryError" class="rounded-md bg-rose-500/[0.16] px-3 py-2 text-[11px] text-rose-200">{{ libraryError }}</p>
-
-    <!-- Sin cuenta vinculada no hay nada que montar: sólo una muestra de para
-         qué sirve todo esto una vez conectada. -->
-    <template v-if="!connected">
-      <MacrosPredefinidas @elegir="rellenar" />
-      <!-- ── Demostración: qué se puede hacer una vez conectada ─────────────── -->
-      <FeaturePanel
-        title="Un ejemplo de macro"
-        subtitle="Así queda una macro montada. Ésta es sólo una muestra: no se ejecuta."
-        icon-class="bg-violet-400/[0.18] text-violet-200"
-      >
-        <template #icono><MacroIcon name="novedades" class="h-5 w-5" /></template>
-
-        <div class="grid gap-2.5 sm:grid-cols-3">
-          <div
-            v-for="tramo in demoMacro"
-            :key="tramo.letra"
-            class="rounded-card bg-black/30 p-3.5"
-          >
-            <div class="flex items-center gap-2">
-              <span class="flex h-5 w-5 items-center justify-center rounded-full bg-violet-400/[0.22] text-[10px] font-bold text-violet-100">{{ tramo.letra }}</span>
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">{{ tramo.etapa }}</span>
-            </div>
-            <p class="mt-2 flex items-center gap-2 text-sm font-medium text-slate-100">
-              <MacroIcon :name="tramo.glyph" class="h-5 w-5 shrink-0 text-violet-200" />{{ tramo.titulo }}
-            </p>
-            <p class="mt-1 text-[11px] leading-relaxed text-slate-500">{{ tramo.detalle }}</p>
-          </div>
+    <div v-else class="sk-stagger sk-tablero">
+      <div class="sk-columna">
+        <!-- La cuenta de Spotify: el mismo panel que en Inicio. Es él quien gestiona la vuelta de Spotify (OAuth). -->
+        <div class="order-1 flex flex-col gap-4">
+          <SpotifyCuentaPanel ocultar-invitacion-macros />
+          <p v-if="connected && libraryError" class="rounded-2xl bg-rose-400/[0.16] px-4 py-3 text-sm font-semibold text-rose-200" role="alert">{{ libraryError }}</p>
         </div>
 
-        <p class="mt-4 rounded-xl bg-black/30 px-3.5 py-3 text-xs leading-relaxed text-slate-300">
-          Resultado: cada canción nueva de «Descubrimiento semanal» acaba sola en Tus me gusta,
-          sin abrir la app. El servicio la ejecuta en segundo plano en cuanto detecta novedades.
-        </p>
-      </FeaturePanel>
-    </template>
-
-    <template v-else>
-      <MacrosPredefinidas @elegir="rellenar" />
-
-      <!-- ══ 2 · Crear una macro ═════════════════════════════════════════════
-           Un paso visible cada vez. Al cambiar de paso la vista se alinea con la
-           parte superior de este panel. -->
-      <div ref="panelCrear" class="scroll-mt-20">
-        <FeaturePanel
-          ref="asistente"
-          :title="editandoId ? 'Editar la macro' : 'Crear una macro'"
-          subtitle="De dónde salen las canciones, qué se hace con ellas y dónde acaban."
-          icon-class="bg-violet-400/[0.18] text-violet-200"
+        <button
+          type="button" class="order-2 flex min-h-[88px] w-full items-center gap-4 rounded-card p-5 text-left transition-colors" :class="connected ? 'bg-brand-400 text-tinta hover:bg-brand-300' : 'sk-bloqueado'"
+          :data-bloqueado="connected ? undefined : ''" data-crear @click="connected ? abrirCrear() : pedirCuenta()"
         >
-          <template #icono><MacroIcon name="nueva" class="h-5 w-5" /></template>
+          <span class="min-w-0 flex-1">
+            <span class="block text-xl font-black leading-tight tracking-[-0.02em]">Crear una macro</span>
+            <span class="mt-0.5 block text-sm font-bold leading-tight">Elige tres piezas y listo</span>
+          </span>
+          <CandadoIcon v-if="!connected" class="h-6 w-6 shrink-0" />
+          <span v-else class="flex shrink-0" aria-hidden="true">
+            <span v-for="(icono, i) in ['novedades', 'siguiente', 'megusta']" :key="icono" class="flex h-11 w-11 items-center justify-center rounded-full bg-[#101113] text-white ring-[3px] ring-brand-400 max-[359px]:h-9 max-[359px]:w-9" :class="i ? '-ml-1.5' : ''"><MacroIcon :name="icono" class="h-6 w-6 max-[359px]:h-5 max-[359px]:w-5" /></span>
+          </span>
+        </button>
 
-          <!-- Guía de etapas: marca la actual y las ya resueltas -->
-          <ol class="flex items-center gap-1.5 text-[11px] font-semibold">
-            <li
-              v-for="(paso, i) in pasos"
-              :key="paso.key"
-              class="flex flex-1 items-center gap-1.5"
-            >
-              <span
-                class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[10px] transition-colors"
-                :class="i === pasoIdx
-                  ? 'border-transparent bg-violet-400 text-black'
-                  : (i < pasoIdx
-                      ? 'border-transparent bg-brand-400 text-black'
-                      : 'border-transparent bg-white/[0.10] text-slate-400')"
-              >{{ paso.letter }}</span>
-              <span
-                class="truncate"
-                :class="[
-                  i === pasoIdx ? 'text-violet-100' : (i < pasoIdx ? 'text-brand-200' : 'text-slate-500'),
-                  i === pasoIdx ? '' : 'sr-only min-[420px]:not-sr-only'
-                ]"
-              >{{ paso.label }}</span>
-              <span v-if="i < pasos.length - 1" class="flex-1 border-t border-dashed border-white/[0.14]" />
-            </li>
-          </ol>
-
-          <div class="mt-5">
-            <!-- ── A · origen ─────────────────────────────────────────────── -->
-            <div v-if="pasoActual === 'source'">
-              <p class="sk-eyebrow">¿De dónde salen las canciones?</p>
-              <div class="mt-2.5 grid gap-2">
-                <OpcionFila
-                  v-for="source in sources"
-                  :key="source.type"
-                  as="button"
-                  tono="brand"
-                  :activo="draft.source.type === source.type"
-                  :titulo="source.label"
-                  :detalle="source.detail"
-                  @click="pickSource(source)"
-                >
-                  <template #icono><MacroIcon :name="source.glyph" class="h-8 w-8" /></template>
-                </OpcionFila>
-              </div>
-
-              <!-- «Tras N escuchas»: cuántas y en cuánto tiempo, en tarjetas compactas. -->
-              <div v-if="selectedSource?.afterPlays" class="mt-3 space-y-2" data-tras-ajustes>
-                <p class="sk-eyebrow">¿Cuántas escuchas?</p>
-                <OpcionFila
-                  plana
-                  compacta
-                  color-tesela
-                  tono="violet"
-                  titulo="Escuchas"
-                  :detalle="`Se actúa en la escucha ${draft.source.plays} de la misma canción.`"
-                >
-                  <template #icono><MacroIcon name="escuchas" class="h-6 w-6" /></template>
-                  <template #fin>
-                    <span class="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        class="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.08] text-slate-200 transition-colors hover:bg-white/[0.16] disabled:opacity-30"
-                        :disabled="draft.source.plays <= PLAYS_MIN"
-                        aria-label="Una escucha menos"
-                        data-tras-menos
-                        @click="ajustarPlays(-1)"
-                      >
-                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12" /></svg>
-                      </button>
-                      <span class="w-6 text-center font-mono text-sm font-bold text-white" aria-live="polite" data-tras-n>{{ draft.source.plays }}</span>
-                      <button
-                        type="button"
-                        class="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.08] text-slate-200 transition-colors hover:bg-white/[0.16] disabled:opacity-30"
-                        :disabled="draft.source.plays >= PLAYS_MAX"
-                        aria-label="Una escucha más"
-                        data-tras-mas
-                        @click="ajustarPlays(1)"
-                      >
-                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12" /></svg>
-                      </button>
-                    </span>
-                  </template>
-                </OpcionFila>
-
-                <p class="sk-eyebrow pt-1">¿En cuánto tiempo?</p>
-                <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Ventana de tiempo">
-                  <OpcionFila
-                    v-for="dias in VENTANAS_DIAS"
-                    :key="dias"
-                    as="button"
-                    role="radio"
-                    compacta
-                    tono="violet"
-                    :aria-checked="draft.source.windowDays === dias"
-                    :activo="draft.source.windowDays === dias"
-                    :titulo="`${dias} días`"
-                    :detalle="dias === 7 ? 'Una semana. Es lo habitual.' : 'Un mes entero de escuchas.'"
-                    :data-tras-ventana="dias"
-                    @click="draft.source.windowDays = dias"
-                  >
-                    <template #icono><AjusteIcon name="reloj" class="h-6 w-6" /></template>
-                  </OpcionFila>
-                </div>
-              </div>
-
-              <input
-                v-if="selectedSource?.needsPlaylist"
-                v-model="busquedaOrigen"
-                type="search"
-                placeholder="Buscar playlist…"
-                aria-label="Buscar playlist de origen"
-                class="mt-2.5 w-full sk-input px-3 py-2.5 text-xs text-slate-200 placeholder:text-slate-600"
-              >
-
-              <select
-                v-if="selectedSource?.needsPlaylist"
-                v-model="draft.source.playlistId"
-                data-elegir-origen
-                class="mt-2.5 w-full sk-input px-3 py-2.5 text-xs text-slate-200"
-                @change="syncSourcePlaylistName"
-              >
-                <option value="">Elige la playlist de origen…</option>
-                <option v-for="pl in origenesFiltrados" :key="pl.id" :value="pl.id">
-                  {{ pl.name }} ({{ playlistCount(pl) }}){{ pl.writable ? '' : ' · solo lectura' }}
-                </option>
-              </select>
-
-              <p v-if="selectedSource?.needsPlaylist" class="mt-1.5 text-[11px] text-slate-500">
-                ¿No ves una playlist?
-                <button type="button" class="font-semibold text-brand-300 underline-offset-2 hover:underline" :disabled="loadingPlaylists" @click="loadPlaylists">
-                  {{ loadingPlaylists ? 'Actualizando…' : 'Actualizar la lista' }}
-                </button>.
-                Las que genera Spotify (Descubrimiento semanal, Release Radar) no las deja leer a las apps: cópiala a una playlist tuya.
-              </p>
-
-              <p
-                v-if="selectedSource?.needsPlaylist && exigeOrigenEscribible && readOnlyCount"
-                class="mt-1.5 text-[11px] text-slate-500"
-              >
-                No aparecen {{ readOnlyCount }} playlist(s) que solo sigues: quitar canciones del
-                origen exige que la playlist sea tuya o colaborativa.
-              </p>
-            </div>
-
-            <!-- ── B · acción ─────────────────────────────────────────────── -->
-            <div v-else-if="pasoActual === 'action'">
-              <p class="sk-eyebrow">¿Qué se hace con ellas?</p>
-              <div class="mt-2.5 grid gap-2">
-                <OpcionFila
-                  v-for="action in availableActions"
-                  :key="action.type"
-                  as="button"
-                  tono="violet"
-                  :activo="draft.action.type === action.type"
-                  :titulo="action.label"
-                  :detalle="action.detail"
-                  @click="pickAction(action)"
-                >
-                  <template #icono><MacroIcon :name="action.glyph" class="h-8 w-8" /></template>
-                </OpcionFila>
-              </div>
-            </div>
-
-            <!-- ── C · destino ────────────────────────────────────────────── -->
-            <div v-else-if="pasoActual === 'target'">
-              <p class="sk-eyebrow">¿Dónde acaban?</p>
-              <div class="mt-2.5 grid gap-2">
-                <OpcionFila
-                  v-for="target in availableTargets"
-                  :key="target.type"
-                  as="button"
-                  tono="sky"
-                  :activo="draft.target.type === target.type"
-                  :titulo="target.label"
-                  :detalle="target.detail"
-                  @click="pickTarget(target)"
-                >
-                  <template #icono><MacroIcon :name="target.glyph" class="h-8 w-8" /></template>
-                </OpcionFila>
-              </div>
-
-              <input
-                v-if="selectedTarget?.needsPlaylist"
-                v-model="busquedaDestino"
-                type="search"
-                placeholder="Buscar playlist…"
-                aria-label="Buscar playlist de destino"
-                class="mt-2.5 w-full sk-input px-3 py-2.5 text-xs text-slate-200 placeholder:text-slate-600"
-              >
-
-              <select
-                v-if="selectedTarget?.needsPlaylist"
-                v-model="draft.target.playlistId"
-                class="mt-2.5 w-full sk-input px-3 py-2.5 text-xs text-slate-200"
-                @change="syncTargetPlaylistName"
-              >
-                <option value="">Elige la playlist de destino…</option>
-                <option v-for="pl in destinosFiltrados" :key="pl.id" :value="pl.id">
-                  {{ pl.name }} ({{ playlistCount(pl) }})
-                </option>
-              </select>
-
-              <p v-if="selectedTarget?.needsPlaylist" class="mt-1.5 text-[11px] text-slate-500">
-                ¿No ves una playlist?
-                <button type="button" class="font-semibold text-brand-300 underline-offset-2 hover:underline" :disabled="loadingPlaylists" @click="loadPlaylists">
-                  {{ loadingPlaylists ? 'Actualizando…' : 'Actualizar la lista' }}
-                </button>.
-              </p>
-
-              <p v-if="selectedTarget?.needsPlaylist && readOnlyCount" class="mt-1.5 text-[11px] text-slate-500">
-                No aparecen {{ readOnlyCount }} playlist(s) que solo sigues: Spotify no deja
-                modificar playlists ajenas que no sean colaborativas.
-              </p>
-
-              <input
-                v-if="selectedTarget?.needsName"
-                v-model="draft.target.newPlaylistName"
-                type="text"
-                maxlength="60"
-                placeholder="Nombre de la playlist nueva"
-                class="mt-2.5 w-full sk-input px-3 py-2.5 text-xs text-slate-200 placeholder:text-slate-600"
-              >
-            </div>
-
-            <!-- ── Filtros (opcionales) ───────────────────────────────────── -->
-            <div v-else-if="pasoActual === 'filtros'">
-              <p class="sk-eyebrow">¿Alguna condición? Es opcional</p>
-              <MacroFiltros v-model="draft.filtros" class="mt-2.5" :macro="draft" />
-            </div>
-
-            <!-- ── Nombre y confirmación ──────────────────────────────────── -->
-            <div v-else>
-              <p class="sk-eyebrow">Revisa y ponle nombre</p>
-
-              <p class="mt-2.5 rounded-xl bg-black/30 px-3.5 py-3 text-xs leading-relaxed text-slate-300">
-                {{ draftSummary }}<template v-if="describirFiltros(draft).length">. Sólo si: {{ describirFiltros(draft).join(', ') }}.</template>
-              </p>
-
-              <input
-                v-model="draft.name"
-                type="text"
-                maxlength="60"
-                placeholder="Nombre de la macro (opcional)"
-                class="mt-2.5 w-full sk-input px-3 py-2.5 text-xs text-slate-200 placeholder:text-slate-600"
-              >
-
-              <p v-if="draftError" class="mt-2.5 text-[11px] text-amber-300">{{ draftError }}</p>
-
-              <p v-else-if="needsPremium && lacksPremium" class="mt-2.5 text-[11px] text-amber-300">
-                Tu cuenta de Spotify no es Premium: la cola de reproducción responderá «Forbidden»
-                al ejecutar esta macro.
-              </p>
-
-              <p v-else-if="missingPermissions.length" class="mt-2.5 text-[11px] text-amber-300">
-                Tu sesión no incluye {{ missingPermissions.join(', ') }}. Desconecta y vuelve a
-                conectar la cuenta antes de ejecutar macros.
-              </p>
-            </div>
+        <section v-if="connected" class="sk-card order-3 flex flex-col gap-3.5 p-5 max-[359px]:p-3.5" data-tus-macros>
+          <div class="flex items-center gap-2">
+            <h2 class="sk-title min-w-0 flex-1">Tus macros <span v-if="macros.length" class="text-slate-400">{{ macros.length }}</span></h2>
+            <button type="button" class="sk-redondo" :aria-expanded="verAyuda" aria-label="Cómo se ejecutan las macros" @click="verAyuda = !verAyuda"><GrupoIcono name="info" class="h-5 w-5" /></button>
+            <button v-if="macros.length > 1" type="button" class="sk-btn sk-btn-ghost sk-btn-sm" :disabled="running" @click="onRunAll"><AjusteIcon name="play" class="h-4 w-4" />{{ running ? 'Ejecutando…' : 'Todas' }}</button>
           </div>
 
-          <!-- Navegación sólo con iconos: atrás a la izquierda, reiniciar en el
-               centro y siguiente (o guardar) a la derecha. -->
-          <div class="mt-5 grid grid-cols-3 items-center border-t border-white/[0.07] pt-4">
-            <button
-              type="button"
-              class="sk-btn sk-btn-ghost flex h-11 w-11 items-center justify-center justify-self-start !p-0 disabled:opacity-30"
-              :disabled="pasoIdx === 0"
-              aria-label="Paso anterior"
-              title="Atrás"
-              @click="retroceder"
-            >
-              <MacroIcon name="atras" class="h-6 w-6" />
-            </button>
+          <ul v-if="verAyuda" class="sk-well flex flex-col gap-3 p-4 text-sm leading-snug text-slate-300" data-ayuda-macros>
+            <li v-for="a in AYUDA" :key="a.titulo" class="flex items-start gap-3"><Icono :name="a.icono" class="mt-0.5 h-5 w-5 shrink-0" :class="a.color" /><span class="min-w-0"><b class="text-white">{{ a.titulo }}:</b> {{ a.texto }}</span></li>
+          </ul>
 
-            <button
-              type="button"
-              class="sk-btn sk-btn-ghost flex h-11 w-11 items-center justify-center justify-self-center !p-0 disabled:opacity-30"
-              :disabled="pasoIdx === 0 && !editandoId"
-              :aria-label="editandoId ? 'Dejar de editar' : 'Empezar de cero'"
-              :title="editandoId ? 'Dejar de editar' : 'Empezar de cero'"
-              @click="reiniciarBorrador"
-            >
-              <MacroIcon name="reiniciar" class="h-6 w-6" />
-            </button>
-
-            <button
-              v-if="pasoActual !== 'save'"
-              type="button"
-              class="sk-btn sk-btn-primary flex h-11 w-11 items-center justify-center justify-self-end !p-0 disabled:opacity-40"
-              :disabled="!puedeAvanzar"
-              aria-label="Siguiente paso"
-              title="Siguiente"
-              @click="avanzar"
-            >
-              <MacroIcon name="siguiente" class="h-6 w-6" />
-            </button>
-
-            <button
-              v-else
-              type="button"
-              class="sk-btn sk-btn-primary flex h-11 w-11 items-center justify-center justify-self-end !p-0 disabled:opacity-40"
-              :disabled="!!draftError"
-              aria-label="Guardar macro"
-              title="Guardar macro"
-              @click="onCreate"
-            >
-              <MacroIcon name="guardar" class="h-6 w-6" />
-            </button>
+          <div v-if="!macros.length" class="flex flex-col items-center gap-3 py-3 text-center">
+            <FlujoMacro class="w-full opacity-60" :macro="EJEMPLO" />
+            <p class="text-sm font-semibold leading-snug text-slate-400">Aún no tienes ninguna. Crea una o añade una de las listas.</p>
           </div>
-        </FeaturePanel>
+          <ul v-else class="flex flex-col gap-3">
+            <MacroCard
+              v-for="macro in macros" :key="macro.id" v-model:abierta="abierta[macro.id]" :macro="macro" :ocupada="running" :resultado="results[macro.id]" :nombre-playlist="nombreDePlaylist"
+              @ejecutar="onRun(macro)" @probar="onPreview(macro)" @editar="abrirCrear(macro, macro.id)" @deshacer="hecho => onDeshacer(macro, hecho)"
+            />
+          </ul>
+        </section>
+
+        <!-- Sin cuenta, una muestra de para qué sirve todo esto. -->
+        <section v-else class="sk-card order-3 flex flex-col gap-4 p-5">
+          <h2 class="sk-title">Un ejemplo</h2>
+          <FlujoMacro :macro="EJEMPLO" />
+          <p class="text-sm font-semibold leading-snug text-slate-400">Cada canción nueva de una playlist acaba sola en Tus me gusta, sin abrir la app.</p>
+        </section>
       </div>
 
-      <!-- ══ 3 · Tus macros ══════════════════════════════════════════════════ -->
-      <FeaturePanel
-        title="Tus macros"
-        :subtitle="`${macros.length} macro(s) guardada(s)`"
-        icon-class="bg-brand-400/[0.18] text-brand-200"
-      >
-        <template #icono><MacroIcon name="playlist" class="h-5 w-5" /></template>
-
-        <div class="mb-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            class="flex h-6 w-6 items-center justify-center rounded-full border border-white/[0.10] bg-white/[0.03] text-[11px] text-slate-400 transition-colors hover:border-white/25 hover:text-slate-200"
-            :aria-expanded="verAyudaMacros"
-            aria-label="Cómo se ejecutan las macros"
-            @click="verAyudaMacros = !verAyudaMacros"
-          >?</button>
-          <button
-            v-if="macros.length"
-            type="button"
-            class="sk-btn sk-btn-ghost sk-btn-sm ml-auto shrink-0"
-            :disabled="running"
-            @click="onRunAll"
-          >
-            {{ running ? 'Ejecutando…' : 'Ejecutar todas' }}
-          </button>
-        </div>
-
-        <Transition name="desplegar">
-          <p
-            v-if="verAyudaMacros"
-            class="mb-3 rounded-xl bg-black/30 px-3.5 py-3 text-[11px] leading-relaxed text-slate-400"
-          >
-            Las macros marcadas «en segundo plano» las ejecuta el servicio con la app cerrada:
-            las de la canción actual en cuanto cambia la canción, y las de lista en un repaso
-            cada 15 minutos; las de «tras N escuchas» se evalúan con cada cambio de canción. Las de «Ejecución manual» sólo actúan cuando pulsas «Ejecutar» o el
-            botón de los auriculares. Las que se renuevan cada lunes lo hacen la primera vez que
-            abres la app esa semana. Todas recuerdan por dónde iban, así que nada se procesa dos
-            veces aunque pasen días entre ejecuciones.
-          </p>
-        </Transition>
-
-        <p v-if="!macros.length" class="rounded-xl bg-black/20 px-5 py-6 text-center text-xs text-slate-500">
-          Todavía no has creado ninguna macro.
-        </p>
-
-        <ul v-else class="space-y-2">
-          <li
-            v-for="macro in macros"
-            :key="macro.id"
-            class="overflow-hidden rounded-xl border transition-colors"
-            :class="macro.enabled
-              ? 'border-white/[0.07] bg-black/30'
-              : 'border-white/[0.07] bg-black/20'"
-          >
-            <!-- Cabecera compacta (no más alta que «Personalizado»): tesela de 40 px,
-                 nombre en una línea con sus marcas como iconos pequeños, descripción
-                 en dos líneas como mucho y, a la derecha, el interruptor. Las cifras
-                 de ejecuciones viven en el cuerpo desplegado. -->
-            <div class="flex items-center gap-3 p-2.5">
-              <button
-                type="button"
-                class="flex min-w-0 flex-1 items-center gap-3 text-left"
-                :class="macro.enabled ? '' : 'opacity-60'"
-                :aria-expanded="!!abierta[macro.id]"
-                :aria-label="abierta[macro.id] ? 'Plegar macro' : 'Desplegar macro'"
-                @click="abierta[macro.id] = !abierta[macro.id]"
-              >
-                <span
-                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors"
-                  :class="macro.enabled ? 'bg-brand-400/[0.22] text-brand-200' : 'bg-white/[0.06] text-slate-300'"
-                ><MacroIcon :name="actionMeta(macro.action?.type)?.glyph || 'playlist'" class="h-6 w-6" /></span>
-
-                <span class="min-w-0 flex-1">
-                  <span class="flex items-center gap-1.5">
-                    <span class="min-w-0 truncate text-[13px] font-bold leading-snug text-white">{{ macro.name }}</span>
-                    <span
-                      v-if="correEnSegundoPlano(macro)"
-                      class="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-400"
-                      title="Se ejecuta en segundo plano"
-                      role="img"
-                      aria-label="En segundo plano"
-                    />
-                    <MacroIcon
-                      v-if="esManual(macro)"
-                      name="manual"
-                      class="h-3.5 w-3.5 shrink-0 text-violet-200"
-                      title="Manual"
-                      role="img"
-                      aria-label="Manual"
-                    />
-                    <FeatureIcon
-                      v-if="vinculadaAlBoton(macro)"
-                      name="auriculares"
-                      class="h-3.5 w-3.5 shrink-0 text-sky-200"
-                      title="Vinculada al botón de los auriculares"
-                      role="img"
-                      aria-label="Vinculada al botón de los auriculares"
-                    />
-                  </span>
-                  <span class="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-slate-500 [overflow-wrap:anywhere]">{{ describeMacro(macro) }}</span>
-                </span>
-
-                <MacroIcon
-                  name="siguiente"
-                  class="h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200"
-                  :class="abierta[macro.id] ? 'rotate-90' : ''"
-                />
-              </button>
-
-              <!-- Habilitar/deshabilitar sin necesidad de desplegar la macro -->
-              <button
-                type="button"
-                role="switch"
-                :aria-checked="macro.enabled"
-                class="sk-switch shrink-0"
-                :class="macro.enabled ? 'border-transparent bg-brand-400' : 'border-transparent bg-white/[0.18]'"
-                :aria-label="macro.enabled ? 'Deshabilitar macro' : 'Habilitar macro'"
-                @click="toggleMacro(macro.id)"
-              >
-                <span class="sk-switch-knob" :class="macro.enabled ? 'translate-x-6' : 'translate-x-1'" />
-              </button>
-            </div>
-
-            <!-- Etiqueta desplegada -->
-            <div v-if="abierta[macro.id]" class="border-t border-white/[0.07] p-3.5">
-              <p class="mb-2 flex flex-wrap items-center gap-1.5">
-                <span v-if="correEnSegundoPlano(macro)" class="inline-flex items-center gap-1 rounded-full bg-brand-400/[0.18] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-brand-200"><span class="h-1 w-1 rounded-full bg-brand-400" />segundo plano</span>
-                <span v-if="esManual(macro)" class="inline-flex rounded-full bg-violet-400/[0.18] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-violet-200">manual</span>
-                <span v-if="vinculadaAlBoton(macro)" class="inline-flex items-center gap-1 rounded-full bg-sky-400/[0.18] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-sky-200"><FeatureIcon name="auriculares" class="h-3 w-3" />botón</span>
-                <span v-for="f in describirFiltros(macro)" :key="f" class="inline-flex rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] font-semibold text-slate-300" data-chip-filtro>{{ f }}</span>
-              </p>
-              <p
-                v-if="!correEnSegundoPlano(macro) && !esManual(macro) && motivoSinSegundoPlano(macro)"
-                class="mb-2 text-[10px] leading-relaxed text-amber-300/80"
-              >
-                {{ sourceMeta(macro.source?.type)?.semanal ? motivoSemanal(macro) : `Sólo a mano: ${motivoSinSegundoPlano(macro)}` }}
-              </p>
-
-              <!-- Acciones como teselas: icono arriba, nombre debajo. -->
-              <div class="grid grid-cols-3 gap-2 min-[560px]:grid-cols-6">
-                <button
-                  type="button"
-                  class="sk-option flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-[11px] font-semibold text-sky-100 disabled:opacity-40"
-                  :disabled="running"
-                  @click="onPreview(macro)"
-                >
-                  <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-sky-400/[0.22]"><AjusteIcon name="ojo" class="h-6 w-6" /></span>
-                  Vista previa
-                </button>
-                <button
-                  type="button"
-                  class="sk-option flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-[11px] font-semibold text-brand-200 disabled:opacity-40"
-                  :disabled="running"
-                  @click="onRun(macro)"
-                >
-                  <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-400/[0.22]"><AjusteIcon name="play" class="h-6 w-6" /></span>
-                  Ejecutar
-                </button>
-                <button
-                  type="button"
-                  class="sk-option flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-[11px] font-semibold text-slate-200"
-                  :aria-pressed="!!verHistorial[macro.id]"
-                  @click="verHistorial[macro.id] = !verHistorial[macro.id]"
-                >
-                  <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/[0.08]"><AjusteIcon name="registro" class="h-6 w-6" /></span>
-                  {{ verHistorial[macro.id] ? 'Ocultar' : 'Historial' }}
-                </button>
-                <button
-                  type="button"
-                  class="sk-option flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-[11px] font-semibold text-violet-200"
-                  data-editar-macro
-                  @click="editar(macro)"
-                >
-                  <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-400/[0.2]"><GrupoIcono name="pencil" class="h-5 w-5" /></span>
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  class="sk-option flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-[11px] font-semibold text-amber-100 disabled:opacity-40"
-                  :disabled="running || !ultimaDeshacible(macro)"
-                  :title="ultimaDeshacible(macro) ? undefined : sinDeshacer(macro)"
-                  data-deshacer-macro
-                  @click="porDeshacer = porDeshacer === macro.id ? '' : macro.id"
-                >
-                  <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-400/[0.2]"><MacroIcon name="deshacer" class="h-6 w-6" /></span>
-                  Deshacer
-                </button>
-                <button
-                  type="button"
-                  class="sk-option flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2.5 text-[11px] font-semibold text-rose-200"
-                  @click="deleteMacro(macro.id)"
-                >
-                  <span class="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-400/[0.18]"><MacroIcon name="eliminar" class="h-6 w-6" /></span>
-                  Borrar
-                </button>
-              </div>
-              <!-- Antes de deshacer se dice exactamente qué va a pasar. -->
-              <div v-if="porDeshacer === macro.id && ultimaDeshacible(macro)" class="mt-2.5 rounded-xl bg-amber-400/[0.10] p-3" data-confirmar-deshacer>
-                <p class="text-xs font-bold text-amber-100">Deshacer la ejecución del {{ momento(ultimaDeshacible(macro).at) }}</p>
-                <ul class="mt-1.5 space-y-1 text-[11px] leading-relaxed text-slate-300 [overflow-wrap:anywhere]">
-                  <li v-for="frase in describirDeshacer(ultimaDeshacible(macro), nombreDePlaylist)" :key="frase">{{ frase }}</li>
-                </ul>
-                <div class="mt-3 flex flex-wrap gap-2">
-                  <button type="button" class="sk-btn sk-btn-primary sk-btn-sm" :disabled="running" data-deshacer-si @click="onDeshacer(macro)">{{ running ? 'Deshaciendo…' : 'Deshacer' }}</button>
-                  <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm" :disabled="running" @click="porDeshacer = ''">Cancelar</button>
-                </div>
-              </div>
-
-              <p class="mt-2 text-right font-mono text-[10px] text-slate-500">
-                {{ ejecuciones(macro) }} ejec. · {{ aplicadas(macro) }} canciones
-              </p>
-
-              <!--
-                Siete días de ejecuciones. Un contador acumulado no sirve para
-                saber si la macro está viva: sube igual si lo último que hizo fue
-                anteayer. Aquí se ve el día a día, y de dónde vino cada pasada.
-              -->
-              <div
-                v-if="verHistorial[macro.id]"
-                class="mt-2.5 rounded-md bg-black/30 p-3"
-              >
-                <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                  Últimos 7 días
-                </p>
-
-                <p v-if="!historialPorDia(macro).length" class="mt-2 text-[11px] text-slate-500">
-                  Sin ejecuciones registradas esta semana.
-                </p>
-
-                <ul v-else class="mt-2 space-y-2">
-                  <li v-for="dia in historialPorDia(macro)" :key="dia.dia">
-                    <div class="flex items-baseline justify-between gap-2">
-                      <span class="text-[11px] font-semibold text-slate-300">{{ etiquetaDia(dia.dia) }}</span>
-                      <span class="font-mono text-[10px] text-slate-500">
-                        {{ dia.ejecuciones }} ejec. · {{ dia.aplicadas }} canciones<template v-if="dia.errores"> · {{ dia.errores }} con error</template>
-                      </span>
-                    </div>
-                    <ul class="mt-1 space-y-0.5">
-                      <li
-                        v-for="(entrada, i) in dia.entradas"
-                        :key="dia.dia + '-' + i"
-                        class="flex items-baseline gap-2 text-[10px] leading-relaxed"
-                        :class="entrada.status === 2 ? 'text-rose-200/90' : (entrada.status === 0 ? 'text-slate-300' : 'text-slate-500')"
-                      >
-                        <span class="font-mono text-slate-500">{{ hora(entrada.at) }}</span>
-                        <span class="shrink-0 text-slate-500">{{ entrada.origen === 'servicio' ? 'servicio' : 'app' }}</span>
-                        <span class="min-w-0 flex-1 truncate">{{ entrada.message }}</span>
-                        <button
-                          v-if="ultimaDeshacible(macro)?.at === entrada.at"
-                          type="button" class="shrink-0 font-semibold text-amber-200 underline-offset-2 hover:underline" :disabled="running" data-deshacer-historial
-                          @click="porDeshacer = macro.id"
-                        >Deshacer</button>
-                      </li>
-                    </ul>
-                  </li>
-                </ul>
-              </div>
-
-              <p
-                v-if="!results[macro.id] && ultimaAutomatica(macro)"
-                class="mt-2.5 rounded-md bg-black/30 px-3 py-2 text-[11px] text-slate-400"
-              >
-                {{ ultimaAutomatica(macro) }}
-              </p>
-
-              <p
-                v-if="results[macro.id]"
-                class="mt-2.5 rounded-lg border px-3 py-2 text-[11px]"
-                :class="results[macro.id].error
-                  ? 'border-transparent bg-rose-500/[0.16] text-rose-200'
-                  : 'sk-option text-slate-200'"
-              >
-                {{ results[macro.id].message }}
-              </p>
-            </div>
-          </li>
-        </ul>
-      </FeaturePanel>
-
-      <LimpiarRepetidas :playlists="writablePlaylists" @cambiada="loadPlaylists" />
-
-      <!-- ══ 4 · Botón de los auriculares ════════════════════════════════════ -->
-      <!--
-        Sólo en la app: quien atiende la pulsación es el servicio nativo, con la
-        app cerrada. En el navegador no hay nada que vincular.
-      -->
-      <FeaturePanel
-        v-if="nativeState.disponible && macros.length"
-        title="Botón de los auriculares"
-        subtitle="Mantén pulsado el botón de función y se ejecuta la macro que elijas."
-        icon-class="bg-sky-400/[0.18] text-sky-200"
-      >
-        <template #icono><FeatureIcon name="auriculares" class="h-5 w-5" /></template>
-
-        <div class="space-y-3">
-          <!-- La nota larga del botón vive tras el icono de información. -->
-          <div class="flex items-center justify-between gap-2">
-            <p class="sk-eyebrow">Macro vinculada</p>
-            <button
-              type="button"
-              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors"
-              :class="verAyudaBoton ? 'bg-sky-400 text-black' : 'bg-white/[0.08] text-slate-300 hover:bg-white/[0.16]'"
-              :aria-expanded="verAyudaBoton"
-              aria-controls="ayuda-boton"
-              aria-label="Más información sobre el botón de los auriculares"
-              title="Más información"
-              data-info-boton
-              @click="verAyudaBoton = !verAyudaBoton"
-            >
-              <GrupoIcono name="info" class="h-4 w-4" />
-            </button>
-          </div>
-
-          <Transition name="desplegar">
-            <p
-              v-if="verAyudaBoton"
-              id="ayuda-boton"
-              class="rounded-xl bg-black/30 px-3.5 py-3 text-[11px] leading-relaxed text-slate-400"
-            >
-              El botón la ejecuta aunque esté pausada. Así puedes tener, por ejemplo,
-              «la canción que suena → copiar a una playlist» sólo cuando tú lo pidas,
-              sin que se aplique a cada canción. Las pulsaciones cortas (pausa, siguiente)
-              siguen yendo a Spotify. Si tus auriculares usan la pulsación larga para su
-              propia app (algunos Galaxy Buds o Pixel Buds), cámbiala allí a «asistente de voz».
-            </p>
-          </Transition>
-
-          <div class="grid gap-2" role="radiogroup" aria-label="Macro vinculada al botón">
-            <OpcionFila
-              as="button"
-              role="radio"
-              :aria-checked="!nativeState.boton.macroId"
-              tono="sky"
-              :activo="!nativeState.boton.macroId"
-              titulo="Ninguna"
-              detalle="El botón hace lo de siempre."
-              :disabled="botonOcupado"
-              @click="onVincularBoton('')"
-            >
-              <template #icono><FeatureIcon name="auriculares" class="h-8 w-8" /></template>
-            </OpcionFila>
-
-            <OpcionFila
-              v-for="macro in macrosParaBoton"
-              :key="macro.id"
-              as="button"
-              compacta
-              role="radio"
-              :aria-checked="nativeState.boton.macroId === macro.id"
-              tono="sky"
-              :activo="nativeState.boton.macroId === macro.id"
-              :tenue="!macro.enabled"
-              :titulo="recortar(`${macro.name}${macro.enabled ? '' : ' (pausada)'}`, 30)"
-              :detalle="recortar(describeMacro(macro), 64)"
-              :disabled="botonOcupado"
-              @click="onVincularBoton(macro.id)"
-            >
-              <template #icono><MacroIcon :name="actionMeta(macro.action?.type)?.glyph || 'playlist'" class="h-8 w-8" /></template>
-            </OpcionFila>
-          </div>
-
-          <OpcionFila
-            v-if="!macrosParaBoton.length"
-            plana
-            tono="amber"
-            titulo="Ninguna macro puede ejecutarse desde el botón"
-            :detalle="Object.values(nativeState.boton.noElegibles)[0] || 'El servicio no las admite.'"
-          >
-            <template #icono><AjusteIcon name="ayuda" class="h-8 w-8 text-amber-200" /></template>
-          </OpcionFila>
-
-          <template v-if="nativeState.boton.macroId">
-            <!-- Aviso sonoro: seña de que el botón ha ejecutado la macro. -->
-            <OpcionFila
-              plana
-              compacta
-              tono="sky"
-              :activo="nativeState.boton.sonido"
-              titulo="Aviso sonoro"
-              detalle="Un tono corto al ejecutarse la macro, como seña de que se ha hecho."
-              data-aviso-sonoro
-            >
-              <template #icono><AjusteIcon name="campana" class="h-6 w-6" /></template>
-              <template #fin>
-                <button
-                  type="button"
-                  role="switch"
-                  :aria-checked="nativeState.boton.sonido"
-                  aria-label="Aviso sonoro al ejecutar la macro del botón"
-                  class="sk-switch shrink-0 disabled:opacity-40"
-                  :class="nativeState.boton.sonido ? 'border-transparent bg-brand-400' : 'border-transparent bg-white/[0.18]'"
-                  :disabled="botonOcupado"
-                  @click="onAlternarSonido"
-                >
-                  <span class="sk-switch-knob" :class="nativeState.boton.sonido ? 'translate-x-6' : 'translate-x-1'" />
-                </button>
-              </template>
-            </OpcionFila>
-
-            <p class="sk-eyebrow pt-1">Cómo se usa</p>
-            <div class="grid gap-2">
-              <OpcionFila
-                plana
-                titulo="Mantén pulsado el botón"
-                detalle="El de función, el que suele abrir el asistente de voz."
-              >
-                <template #icono><MacroIcon name="manual" class="h-8 w-8" /></template>
-              </OpcionFila>
-              <OpcionFila
-                plana
-                titulo="Elige Skippify · macro"
-                detalle="La primera vez Android te preguntará con qué app abrirlo: marca «Siempre»."
-              >
-                <template #icono><AjusteIcon name="tour" class="h-8 w-8" /></template>
-              </OpcionFila>
-              <OpcionFila
-                plana
-                titulo="Mira el aviso"
-                detalle="Un aviso en pantalla te dice qué ha hecho la macro. También queda en su historial."
-              >
-                <template #icono><AjusteIcon name="registro" class="h-8 w-8" /></template>
-              </OpcionFila>
-            </div>
-
-            <div class="flex justify-end">
-              <button
-                type="button"
-                class="sk-btn sk-btn-sm inline-flex items-center gap-2 bg-sky-400/[0.18] text-sky-100 hover:bg-sky-400/30"
-                :disabled="botonOcupado"
-                @click="onProbarBoton"
-              >
-                <AjusteIcon name="play" class="h-4 w-4" />{{ botonOcupado ? 'Ejecutando…' : 'Probar ahora' }}
-              </button>
-            </div>
-
-            <p
-              v-if="botonResultado"
-              class="rounded-lg border px-3 py-2 text-[11px]"
-              :class="botonResultado.error
-                ? 'border-transparent bg-rose-500/[0.16] text-rose-200'
-                : 'sk-option text-slate-200'"
-            >
-              {{ botonResultado.message }}
-            </p>
-          </template>
-        </div>
-      </FeaturePanel>
-
-      <!-- ══ 5 · Macros de tu grupo (bajo el botón de los auriculares) ═══════════════════════════════════════════
-           Las que comparten los miembros de tus grupos, para clonarlas con tus
-           propias playlists, y el conmutador para compartir las tuyas. -->
-      <MacrosDeTuGrupo :playlists="playlists" />
-    </template>
-
+      <div class="sk-columna">
+        <MacrosPredefinidas class="order-4" @elegir="abrirCrear" />
+        <template v-if="connected">
+          <LimpiarRepetidas class="order-5" :playlists="escribibles" @cambiada="loadPlaylists" />
+          <BotonAuricular v-if="nativeState.disponible && macros.length" class="order-6" />
+          <MacrosDeTuGrupo class="order-7" :playlists="playlists" />
+        </template>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 /**
- * Macros — pantalla en bloques plegables (todos nacen plegados): la cuenta, el
- * asistente que monta una macro, la lista de las guardadas y el botón de los
- * auriculares.
- *
- * El asistente enseña UN paso cada vez (origen → acción → destino → guardar)
- * con «Atrás» y «Siguiente» siempre a mano: verlo todo desplegado obligaba a
- * releer la pantalla entera para saber por dónde ibas. Las macros guardadas son
- * etiquetas plegadas por defecto, con su interruptor a la vista.
+ * Macros: crear una, las guardadas, las listas para usar, limpiar repetidas, el
+ * botón del auricular y las del grupo. Crear y editar ocupan toda la pestaña
+ * (`/macros?crear`), así que el botón atrás del móvil vuelve a la lista.
  */
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { useSpotify } from '@/composables/useSpotify'
-import FeatureIcon from '@/components/FeatureIcon.vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AjusteIcon from '@/components/AjusteIcon.vue'
-import OpcionFila from '@/components/OpcionFila.vue'
-import FeaturePanel from '@/components/FeaturePanel.vue'
-import MacroIcon from '@/components/MacroIcon.vue'
-import GrupoIcono from '@/components/grupos/GrupoIcono.js'
-import SpotifyCuentaPanel from '@/components/SpotifyCuentaPanel.vue'
-import MacroFiltros from '@/components/MacroFiltros.vue'
-import LimpiarRepetidas from '@/components/LimpiarRepetidas.vue'
-import { SIN_FILTROS, describirFiltros } from '@/lib/macrosFiltros'
-import { describirDeshacer } from '@/lib/macrosDeshacer'
-import MacrosPredefinidas from '@/components/MacrosPredefinidas.vue'
-import { ejecutarSemanales } from '@/composables/useMacrosSemanales'
-import { useAviso } from '@/composables/useAviso'
-import MacrosDeTuGrupo from '@/components/MacrosDeTuGrupo.vue'
+import CandadoIcon from '@/components/CandadoIcon.vue'
 import GuiaInteractiva from '@/components/GuiaInteractiva.vue'
-import { guiaMacros } from '@/guias'
+import LimpiarRepetidas from '@/components/LimpiarRepetidas.vue'
+import MacroIcon from '@/components/MacroIcon.vue'
+import MacrosDeTuGrupo from '@/components/MacrosDeTuGrupo.vue'
+import MacrosPredefinidas from '@/components/MacrosPredefinidas.vue'
+import SpotifyCuentaPanel from '@/components/SpotifyCuentaPanel.vue'
+import GrupoIcono from '@/components/grupos/GrupoIcono.js'
+import BotonAuricular from '@/components/macros/BotonAuricular.vue'
+import CrearMacro from '@/components/macros/CrearMacro.vue'
+import FlujoMacro from '@/components/macros/FlujoMacro.vue'
+import MacroCard from '@/components/macros/MacroCard.vue'
+import Icono from '@/components/visual/Icono.vue'
+import { useAccionesSpotify } from '@/composables/useAccionesSpotify'
+import { useMacros } from '@/composables/useMacros'
+import { useSpotify } from '@/composables/useSpotify'
 import { useTour } from '@/composables/useTour'
-import {
-  useMacros,
-  describeMacro,
-  validateDraft,
-  sourceMeta,
-  actionMeta,
-  targetMeta,
-  MACRO_SOURCES,
-  MACRO_ACTIONS,
-  MACRO_TARGETS,
-  PLAYS_MIN,
-  PLAYS_MAX,
-  PLAYS_DEFECTO,
-  VENTANAS_DIAS
-} from '@/composables/useMacros'
+import { guiaMacros } from '@/guias'
 
-const spotify = useSpotify()
-const { state, connected, loadProfile, missingScopes, api, apiPaged } = spotify
-const {
-  macros, createMacro, updateMacro, prepararMacro, deleteMacro, toggleMacro, runMacro, runAllEnabled,
-  sincronizarConNativo, refrescarEstadoNativo, correEnSegundoPlano, motivoSinSegundoPlano,
-  estadisticasNativas, historialPorDia, ultimaDeshacible, deshacerUltima,
-  nativeState, vincularBoton, fijarSonidoBoton, probarBoton, vinculadaAlBoton
-} = useMacros()
-
-// ── Botón de los auriculares ────────────────────────────────────────────────
-
-/** Las macros que el servicio puede ejecutar desde el botón, aunque estén pausadas. */
-const macrosParaBoton = computed(() =>
-  macros.filter(macro => nativeState.boton.elegibles.includes(macro.id)))
-
-const botonOcupado = ref(false)
-const botonResultado = ref(null)
-
-async function onVincularBoton (id) {
-  botonOcupado.value = true
-  botonResultado.value = null
-  await vincularBoton(id)
-  botonOcupado.value = false
-}
-
-/** Recorta con puntos suspensivos: los nombres largos no deben inflar la tarjeta del selector. */
-function recortar (texto, max) {
-  const t = String(texto || '')
-  return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t
-}
-
-async function onAlternarSonido () {
-  botonOcupado.value = true
-  await fijarSonidoBoton(!nativeState.boton.sonido)
-  botonOcupado.value = false
-}
-
-async function onProbarBoton () {
-  botonOcupado.value = true
-  botonResultado.value = null
-  const res = await probarBoton()
-  // 0 aplicada · 1 omitida · 2 error (ver MacroRunner.java)
-  const error = res.error || (res.status === 2 ? (res.message || 'Error en segundo plano.') : '')
-  botonResultado.value = {
-    error: !!error,
-    message: error || res.message || 'Hecho.'
-  }
-  botonOcupado.value = false
-}
-
-/** Qué macros están desplegadas. Plegadas por defecto: el objeto nace vacío. */
-const abierta = reactive({})
-/** Qué macros tienen el historial desplegado. */
-const verHistorial = reactive({})
-/** La descripción larga de «Tus macros» se pide con el icono de información. */
-const verAyudaMacros = ref(false)
-/** La nota larga del botón de los auriculares, tras su icono de información. */
-const verAyudaBoton = ref(false)
-
-/** Muestra de macro para quien todavía no ha vinculado la cuenta. */
-const demoMacro = [
-  {
-    letra: 'A',
-    etapa: 'Origen',
-    glyph: 'novedades',
-    titulo: 'Novedades de una playlist',
-    detalle: '«Descubrimiento semanal», sólo lo que Spotify haya añadido desde la última vez.'
-  },
-  {
-    letra: 'B',
-    etapa: 'Acción',
-    glyph: 'copiar',
-    titulo: 'Copiar',
-    detalle: 'Se añaden al destino sin tocar la playlist de origen.'
-  },
-  {
-    letra: 'C',
-    etapa: 'Destino',
-    glyph: 'megusta',
-    titulo: 'Tus me gusta',
-    detalle: 'Acaban en tu biblioteca de canciones guardadas.'
-  }
+const EJEMPLO = { source: { type: 'playlist_new' }, action: { type: 'copy' }, target: { type: 'liked' } }
+const AYUDA = [
+  { icono: 'macro:actualizar', color: 'text-brand-400', titulo: 'Va sola', texto: 'con la app cerrada. Al cambiar de canción, o en un repaso cada 15 minutos si mira una playlist.' },
+  { icono: 'macro:manual', color: 'text-violet-400', titulo: 'A mano', texto: 'sólo cuando pulsas «Ejecutar» o el botón del auricular.' },
+  { icono: 'grupo:calendar', color: 'text-sky-400', titulo: 'Cada lunes', texto: 'las semanales se renuevan la primera vez que abres la app esa semana.' }
 ]
 
-function hora (at) {
-  try {
-    return new Date(at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
-  } catch {
-    return ''
-  }
-}
+const { state, connected, loadProfile, apiPaged } = useSpotify()
+const { pedirCuenta } = useAccionesSpotify()
+const { macros, runMacro, runAllEnabled, sincronizarConNativo, refrescarEstadoNativo, deshacerUltima, nativeState } = useMacros()
+const route = useRoute()
+const router = useRouter()
 
-function etiquetaDia (iso) {
-  const hoy = new Date().toISOString().slice(0, 10)
-  const ayer = new Date(Date.now() - 86400000).toISOString().slice(0, 10)
-  if (iso === hoy) return 'Hoy'
-  if (iso === ayer) return 'Ayer'
-  try {
-    return new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' })
-  } catch {
-    return iso
-  }
-}
-
-const sources = MACRO_SOURCES
-
-const playlists = ref([])
-const loadingLibrary = ref(false)
-const loadingPlaylists = ref(false)
-const libraryError = ref('')
+const verAyuda = ref(false)
 const running = ref(false)
+/** Qué macros están abiertas; el resultado de la última acción de cada una. */
+const abierta = reactive({})
 const results = reactive({})
 
-const draft = reactive({
-  name: '',
-  filtros: { ...SIN_FILTROS },
-  source: { type: '', playlistId: '', playlistName: '', playlistWritable: null, plays: PLAYS_DEFECTO, windowDays: VENTANAS_DIAS[0] },
-  action: { type: '' },
-  target: { type: '', playlistId: '', playlistName: '', newPlaylistName: '', playlistWritable: null }
-})
+// ── Crear y editar ──────────────────────────────────────────────────────────
 
-/**
- * Permisos que faltan en la sesión actual. Un token emitido antes de que la app
- * pidiera un permiso lo sigue sin tener, y el refresh mantiene los originales:
- * el síntoma es un 403 al ejecutar, no un fallo al iniciar sesión.
- */
-const missingPermissions = computed(() => missingScopes() || [])
-
-/** Encolar y controlar la reproducción son endpoints exclusivos de Premium. */
-const needsPremium = computed(() => draft.action.type === 'queue' || draft.target.type === 'queue')
-const lacksPremium = computed(() => {
-  const product = state.profile?.product
-  return !!product && product !== 'premium'
-})
-
-/** Playlists en las que Spotify permite escribir: propias o colaborativas. */
-const writablePlaylists = computed(() => playlists.value.filter(pl => pl.writable))
-/** Buscadores de los dos desplegables. Sin acentos ni mayúsculas, como se escribe. */
-const busquedaOrigen = ref('')
-const busquedaDestino = ref('')
-
-function normalizar (texto) {
-  return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
-}
-
-/** Filtra por nombre; la playlist ya elegida se queda siempre, aunque no case. */
-function filtrar (lista, busqueda, elegidaId) {
-  const q = normalizar(busqueda)
-  if (!q) return lista
-  return lista.filter(pl => pl.id === elegidaId || normalizar(pl.name).includes(q))
-}
-
-const readOnlyCount = computed(() => playlists.value.length - writablePlaylists.value.length)
-
-/** «Mover» y «quitar del origen» borran de la playlist de origen. */
-const exigeOrigenEscribible = computed(() =>
-  draft.action.type === 'move' || draft.action.type === 'remove_from_source')
-
-const sourcePlaylists = computed(() =>
-  exigeOrigenEscribible.value ? writablePlaylists.value : playlists.value)
-
-const origenesFiltrados = computed(() =>
-  filtrar(sourcePlaylists.value, busquedaOrigen.value, draft.source.playlistId))
-const destinosFiltrados = computed(() =>
-  filtrar(writablePlaylists.value, busquedaDestino.value, draft.target.playlistId))
-
-const selectedSource = computed(() => sourceMeta(draft.source.type))
-const selectedAction = computed(() => actionMeta(draft.action.type))
-const selectedTarget = computed(() => targetMeta(draft.target.type))
-
-const availableActions = computed(() => MACRO_ACTIONS.filter(action => {
-  if (!action.requiresPlaylistSource) return true
-  return !!selectedSource.value?.needsPlaylist
-}))
-
-const availableTargets = computed(() => {
-  const allowed = selectedAction.value?.targets || []
-  return MACRO_TARGETS.filter(target => allowed.includes(target.type))
-})
-
-const draftError = computed(() => validateDraft(draft))
-const draftSummary = computed(() => {
-  if (!draft.source.type || !draft.action.type) return 'Elige un origen y una acción para ver el resumen.'
-  return describeMacro(draft)
-})
-
-// ── Asistente por fases ─────────────────────────────────────────────────────
-
-const pasoIdx = ref(0)
-
-/** El paso «destino» sólo existe si la acción elegida lo necesita. */
-const pasos = computed(() => {
-  const lista = [
-    { key: 'source', letter: 'A', label: 'Origen' },
-    { key: 'action', letter: 'B', label: 'Acción' }
-  ]
-  if (selectedAction.value?.needsTarget) lista.push({ key: 'target', letter: 'C', label: 'Destino' })
-  lista.push({ key: 'filtros', letter: selectedAction.value?.needsTarget ? 'D' : 'C', label: 'Filtros' })
-  lista.push({ key: 'save', letter: '✓', label: 'Guardar' })
-  return lista
-})
-
-const pasoActual = computed(() => pasos.value[Math.min(pasoIdx.value, pasos.value.length - 1)]?.key || 'source')
-
-/** Qué falta para poder pasar al siguiente paso. */
-const puedeAvanzar = computed(() => {
-  if (pasoActual.value === 'source') {
-    return !!draft.source.type && (!selectedSource.value?.needsPlaylist || !!draft.source.playlistId)
-  }
-  if (pasoActual.value === 'action') return !!draft.action.type
-  if (pasoActual.value === 'target') {
-    if (!draft.target.type) return false
-    if (selectedTarget.value?.needsPlaylist && !draft.target.playlistId) return false
-    if (selectedTarget.value?.needsName && !draft.target.newPlaylistName.trim()) return false
-    return true
-  }
-  return pasoActual.value === 'filtros'
-})
-
-function avanzar () {
-  if (!puedeAvanzar.value) return
-  pasoIdx.value = Math.min(pasoIdx.value + 1, pasos.value.length - 1)
-}
-
-function retroceder () {
-  pasoIdx.value = Math.max(pasoIdx.value - 1, 0)
-}
-
-/** Macro que se está editando en el asistente; '' si se crea una nueva. */
+const borrador = ref(null)
 const editandoId = ref('')
-const asistente = ref(null)
+const borradorId = ref(0)
+const creando = computed(() => connected.value && 'crear' in route.query)
 
-/** Lleva un borrador (una predefinida o una macro guardada) al asistente y lo abre. */
-async function rellenar (borrador, id = '') {
-  reiniciarBorrador()
+function abrirCrear (inicial = null, id = '') {
+  borrador.value = inicial
   editandoId.value = id
-  draft.name = borrador.name || ''
-  draft.source = { ...draft.source, ...borrador.source }
-  draft.action = { ...borrador.action }
-  draft.target = { ...draft.target, ...(borrador.target || {}) }
-  draft.filtros = { ...SIN_FILTROS, ...borrador.filtros }
-  presetBorrador = borrador.preset || ''
-  asistente.value?.abrir()
+  borradorId.value++
   // Puede haber playlists nuevas desde la última lectura (las que crean otras macros).
-  if (selectedSource.value?.needsPlaylist && !loadingPlaylists.value) void loadPlaylists()
-  // El panel se despliega con una animación: hasta que acaba, no se sabe dónde queda.
-  await new Promise(resolve => setTimeout(resolve, 350))
-  // Si sólo falta elegir la playlist, se va directo a ese campo.
-  const falta = selectedSource.value?.needsPlaylist && !draft.source.playlistId
-  const campo = falta ? panelCrear.value?.querySelector('[data-elegir-origen]') : null
-  if (campo) campo.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  else panelCrear.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
-let presetBorrador = ''
-
-const editar = macro => rellenar({ name: macro.name, source: macro.source, action: macro.action, target: macro.target, filtros: macro.filtros }, macro.id)
-
-function reiniciarBorrador () {
-  draft.name = ''
-  draft.source = { type: '', playlistId: '', playlistName: '', playlistWritable: null, plays: PLAYS_DEFECTO, windowDays: VENTANAS_DIAS[0] }
-  draft.action = { type: '' }
-  draft.target = { type: '', playlistId: '', playlistName: '', newPlaylistName: '', playlistWritable: null }
-  draft.filtros = { ...SIN_FILTROS }
-  pasoIdx.value = 0
-  editandoId.value = ''
-  presetBorrador = ''
+  if (!cargandoPlaylists.value) void loadPlaylists()
+  router.push({ path: '/macros', query: { crear: null } })
 }
 
-// Cambiar de acción añade o quita el paso «destino»: sin esto el índice se
-// quedaría apuntando fuera de la lista.
-/** Panel «Crear una macro»: al cambiar de paso la vista se alinea con su parte superior. */
-const panelCrear = ref(null)
-
-watch(pasoIdx, async () => {
-  await nextTick()
-  panelCrear.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-})
-
-/** Las semanales corren en la app, no en el servicio; las que van a la cola, sólo a mano. */
-function motivoSemanal (macro) {
-  return macro.action?.type === 'queue' || macro.target?.type === 'queue'
-    ? 'Sólo a mano: pulsa «Ejecutar» cuando quieras oírlas.'
-    : 'Se renueva sola la primera vez que abres la app a partir de cada lunes.'
+function cerrarCrear () {
+  if (window.history.state?.back) router.back()
+  else router.replace('/macros')
 }
 
-/** ¿Sólo se ejecuta cuando el usuario lo pide? */
-function esManual (macro) {
-  return macro?.source?.type === 'manual'
-}
+// ── Playlists de la cuenta ──────────────────────────────────────────────────
 
-watch(pasos, (lista) => {
-  if (pasoIdx.value > lista.length - 1) pasoIdx.value = lista.length - 1
-})
-
-/**
- * Número de canciones de una playlist. Spotify pasó de exponerlo en `tracks` a
- * exponerlo en `items`; se leen las dos para no depender de la versión.
- */
-function playlistCount (pl) {
-  return pl?.items?.total ?? pl?.tracks?.total ?? 0
-}
-
-/**
- * Las macros que gobierna el servicio llevan su cuenta en el lado nativo: es él
- * quien las ejecuta con la app cerrada, así que sus cifras son las buenas.
- */
-function ejecuciones (macro) {
-  return estadisticasNativas(macro)?.runs ?? macro.stats.runs
-}
-
-function aplicadas (macro) {
-  return estadisticasNativas(macro)?.applied ?? macro.stats.applied
-}
-
-/** Última ejecución automática, para poder comprobar de un vistazo que va. */
-function ultimaAutomatica (macro) {
-  const st = estadisticasNativas(macro)
-  if (!st?.lastRunAt) return ''
-  const fecha = new Date(Number(st.lastRunAt))
-  if (Number.isNaN(fecha.getTime())) return ''
-  const cuando = fecha.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-  return st.lastResult ? `${cuando} · ${st.lastResult}` : cuando
-}
-
-/** «Tras N escuchas»: una escucha más o menos, dentro de los límites. */
-function ajustarPlays (delta) {
-  draft.source.plays = Math.min(PLAYS_MAX, Math.max(PLAYS_MIN, (Number(draft.source.plays) || PLAYS_DEFECTO) + delta))
-}
-
-function pickSource (source) {
-  draft.source.type = source.type
-  if (!source.needsPlaylist) {
-    draft.source.playlistId = ''
-    draft.source.playlistName = ''
-    draft.source.playlistWritable = null
-  }
-  // «Mover» y «quitar del origen» exigen una playlist de origen: si deja de
-  // serlo, la acción elegida ya no vale.
-  if (selectedAction.value?.requiresPlaylistSource && !source.needsPlaylist) {
-    draft.action.type = ''
-    draft.target.type = ''
-  }
-  // Sin playlist que elegir el paso ya está resuelto: se pasa solo al siguiente.
-  // «Tras N escuchas» se queda: hay que ajustar cuántas y en cuánto tiempo.
-  if (!source.needsPlaylist && !source.afterPlays) avanzar()
-}
-
-function pickAction (action) {
-  draft.action.type = action.type
-
-  // La playlist de origen puede haber dejado de valer: borrar de ella sólo se
-  // puede si es tuya o colaborativa. En ese caso se vuelve al primer paso.
-  if (action.requiresPlaylistSource && draft.source.playlistWritable === false) {
-    draft.source.playlistId = ''
-    draft.source.playlistName = ''
-    draft.source.playlistWritable = null
-    pasoIdx.value = 0
-    return
-  }
-
-  if (!action.needsTarget) {
-    draft.target.type = ''
-  } else if (draft.target.type && !action.targets.includes(draft.target.type)) {
-    draft.target.type = ''
-  }
-
-  avanzar()
-}
-
-function pickTarget (target) {
-  draft.target.type = target.type
-  if (!target.needsPlaylist || draft.target.playlistWritable === false) {
-    draft.target.playlistId = ''
-    draft.target.playlistName = ''
-    draft.target.playlistWritable = null
-  }
-  if (!target.needsName) draft.target.newPlaylistName = ''
-  // Los destinos que no piden nada más («Tus me gusta», la cola) cierran el paso.
-  if (!target.needsPlaylist && !target.needsName) avanzar()
-}
-
-function syncSourcePlaylistName () {
-  const found = playlists.value.find(pl => pl.id === draft.source.playlistId)
-  draft.source.playlistName = found?.name || ''
-  draft.source.playlistWritable = found ? found.writable : null
-}
-
-function syncTargetPlaylistName () {
-  const found = playlists.value.find(pl => pl.id === draft.target.playlistId)
-  draft.target.playlistName = found?.name || ''
-  draft.target.playlistWritable = found ? found.writable : null
-}
-
-async function onCreate () {
-  if (draftError.value) return
-  const datos = {
-    name: draft.name,
-    preset: presetBorrador,
-    source: { ...draft.source },
-    action: { ...draft.action },
-    target: selectedAction.value?.needsTarget ? { ...draft.target } : null,
-    filtros: { ...draft.filtros }
-  }
-  const id = editandoId.value
-  const enlazada = id && nativeState.boton.macroId === id
-  const macro = id ? updateMacro(id, datos) : createMacro(datos)
-  reiniciarBorrador()
-  if (!macro) return
-  const fallo = await prepararMacro(macro)
-  // Cambiar el origen le da otro id: el botón de los auriculares sigue siendo suyo.
-  if (enlazada && macro.id !== id) await vincularBoton(macro.id)
-  if (fallo) return avisar(fallo, { error: true })
-  avisar(id ? 'Cambios guardados.' : `«${macro.name}» creada.`)
-  void ejecutarSemanales()
-}
-
-async function onPreview (macro) {
-  running.value = true
-  const result = await runMacro(macro, { dryRun: true })
-  results[macro.id] = {
-    error: !!result.error,
-    message: result.error
-      ? result.error
-      : result.matched
-        ? `Se procesarían ${result.matched} canción(es)${result.limited ? ' (por tandas, para no agotar el cupo de Spotify)' : ''}: `
-          + `${result.tracks.map(t => t.name).slice(0, 5).join(', ')}${result.matched > 5 ? '…' : ''}`
-        : result.nota || (result.descartadas ? 'Ninguna pasa los filtros.' : 'No hay canciones pendientes ahora mismo.')
-  }
-  if (result.matched && result.descartadas) results[macro.id].message += ` · ${result.descartadas} fuera por los filtros`
-  running.value = false
-}
-
-/** Macro con la confirmación de «Deshacer» abierta. */
-const porDeshacer = ref('')
-
-const momento = at => new Date(at).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-
-function nombreDePlaylist (id) {
-  const m = macros.find(x => x.source?.playlistId === id || x.target?.playlistId === id)
-  return playlists.value.find(pl => pl.id === id)?.name ||
-    (m?.target?.playlistId === id ? m.target.playlistName || m.target.newPlaylistName : m?.source?.playlistName) || ''
-}
-
-/** Por qué «Deshacer» está apagado. */
-function sinDeshacer (macro) {
-  return macro.action?.type === 'queue' || macro.target?.type === 'queue'
-    ? 'Spotify no deja quitar canciones de la cola.'
-    : 'No hay ninguna ejecución de los últimos 7 días que deshacer.'
-}
-
-async function onDeshacer (macro) {
-  running.value = true
-  const fallo = await deshacerUltima(macro)
-  running.value = false
-  if (!fallo) porDeshacer.value = ''
-  results[macro.id] = { error: !!fallo, message: fallo || 'Deshecho: todo vuelve a estar como antes de esa ejecución.' }
-  await loadLibrary()
-}
-
-async function onRun (macro) {
-  running.value = true
-  const result = await runMacro(macro)
-  results[macro.id] = {
-    error: !!result.error,
-    message: result.error || (result.applied
-      ? `Listo: ${result.applied} canción(es) procesadas.`
-      : result.nota || macro.stats.lastResult || 'Sin cambios.')
-  }
-  running.value = false
-  await loadLibrary()
-}
-
-async function onRunAll () {
-  running.value = true
-  const summary = await runAllEnabled()
-  for (const { macro, result } of summary) {
-    results[macro.id] = {
-      error: !!result.error,
-      message: result.error || (result.applied ? `${result.applied} canción(es).` : 'Sin cambios.')
-    }
-    // Un resultado que nadie ve no sirve: se despliega la macro que lo produjo.
-    abierta[macro.id] = true
-  }
-  running.value = false
-}
+const playlists = ref([])
+const cargandoPlaylists = ref(false)
+const libraryError = ref('')
+const escribibles = computed(() => playlists.value.filter(pl => pl.writable))
 
 /**
  * Relee las playlists de la cuenta. Se llama también al volver a la app: quien
@@ -1375,7 +155,7 @@ async function onRunAll () {
  */
 async function loadPlaylists () {
   if (!connected.value) return
-  loadingPlaylists.value = true
+  cargandoPlaylists.value = true
   try {
     // `/me/playlists` devuelve también las que solo sigues (editoriales, de
     // otras personas). Sobre esas Spotify responde 403 al escribir, así que se
@@ -1391,72 +171,85 @@ async function loadPlaylists () {
   } catch (error) {
     libraryError.value = error?.message || 'No se pudieron cargar tus playlists.'
   } finally {
-    loadingPlaylists.value = false
+    cargandoPlaylists.value = false
   }
 }
 
-/**
- * Recarga lo que la pestaña necesita de la cuenta: las playlists del desplegable.
- * (Las cifras de la cuenta —playlists, me gusta— las enseñaba el panel propio
- * de esta pestaña; ahora la cabecera es la del panel de Inicio y no las lleva.)
- */
-async function loadLibrary () {
-  if (!connected.value) return
-  loadingLibrary.value = true
-  libraryError.value = ''
-  try {
-    await loadPlaylists()
-  } finally {
-    loadingLibrary.value = false
+function nombreDePlaylist (id) {
+  const m = macros.find(x => x.source?.playlistId === id || x.target?.playlistId === id)
+  return playlists.value.find(pl => pl.id === id)?.name ||
+    (m?.target?.playlistId === id ? m.target.playlistName || m.target.newPlaylistName : m?.source?.playlistName) || ''
+}
+
+// ── Ejecutar, probar y deshacer ─────────────────────────────────────────────
+
+const canciones = n => `${n} ${n === 1 ? 'canción' : 'canciones'}`
+
+async function onPreview (macro) {
+  running.value = true
+  const r = await runMacro(macro, { dryRun: true })
+  running.value = false
+  let message = r.error
+  if (!message && r.matched) {
+    message = `Pasarían ${canciones(r.matched)}${r.limited ? ' (por tandas, para no agotar el cupo de Spotify)' : ''}: ` +
+      `${r.tracks.map(t => t.name).slice(0, 5).join(', ')}${r.matched > 5 ? '…' : ''}` +
+      (r.descartadas ? ` · ${r.descartadas} fuera por los filtros` : '')
+  }
+  results[macro.id] = {
+    error: !!r.error,
+    message: message || r.nota || (r.descartadas ? 'Ninguna pasa los filtros.' : 'No hay canciones pendientes ahora mismo.')
   }
 }
 
-async function onVisibilityChange () {
-  if (document.visibilityState !== 'visible') return
+async function onRun (macro) {
+  running.value = true
+  const r = await runMacro(macro)
+  running.value = false
+  results[macro.id] = {
+    error: !!r.error,
+    message: r.error || (r.applied ? `Listo: ${canciones(r.applied)}.` : r.nota || macro.stats.lastResult || 'Sin cambios.')
+  }
+  await loadPlaylists()
+}
+
+async function onRunAll () {
+  running.value = true
+  for (const { macro, result } of await runAllEnabled()) {
+    results[macro.id] = { error: !!result.error, message: result.error || (result.applied ? `Listo: ${canciones(result.applied)}.` : 'Sin cambios.') }
+  }
+  running.value = false
+}
+
+async function onDeshacer (macro, hecho) {
+  running.value = true
+  const fallo = await deshacerUltima(macro)
+  running.value = false
+  if (!fallo) hecho()
+  results[macro.id] = { error: !!fallo, message: fallo || 'Deshecho: todo vuelve a estar como antes de esa ejecución.' }
+  await loadPlaylists()
+}
+
+// ── Ciclo de vida ───────────────────────────────────────────────────────────
+
+function onVisibilityChange () {
   // Vuelta desde Spotify: puede haber playlists nuevas.
-  if (connected.value && !loadingPlaylists.value) await loadPlaylists()
+  if (document.visibilityState === 'visible' && !cargandoPlaylists.value) void loadPlaylists()
 }
 
 const tour = useTour()
-const { avisar } = useAviso()
 
 onMounted(async () => {
   // Primera visita a la pestaña: la guía se abre sola, una única vez. Si el
   // tour de la app está a la vista, espera: dos paneles a la vez no se leen.
   if (!tour.state.open) guiaMacros.autoStart()
-
   document.addEventListener('visibilitychange', onVisibilityChange)
-
-  if (connected.value) {
-    if (!state.profile) await loadProfile()
-    await loadLibrary()
-  }
-
+  await loadPlaylists()
   // Se le pasan las macros al servicio y se recoge lo que haya hecho solo.
   await sincronizarConNativo()
   await refrescarEstadoNativo()
 })
+onUnmounted(() => document.removeEventListener('visibilitychange', onVisibilityChange))
 
-onUnmounted(() => {
-  document.removeEventListener('visibilitychange', onVisibilityChange)
-})
-
-// Al vincular la cuenta (desde el panel, en la app, o al volver el navegador)
-// se cargan el perfil y las playlists.
-watch(connected, async (value) => {
-  if (!value) return
-  if (!state.profile) await loadProfile()
-  await loadLibrary()
-})</script>
-
-<style scoped>
-.desplegar-enter-active, .desplegar-leave-active {
-  transition: opacity 0.2s ease, max-height 0.25s ease;
-  overflow: hidden;
-  max-height: 320px;
-}
-.desplegar-enter-from, .desplegar-leave-to {
-  opacity: 0;
-  max-height: 0;
-}
-</style>
+// Al vincular la cuenta se cargan el perfil y las playlists.
+watch(connected, si => { if (si) void loadPlaylists() })
+</script>

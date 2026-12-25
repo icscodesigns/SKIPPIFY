@@ -51,7 +51,6 @@ export const MACRO_SOURCES = [
     type: 'current_track',
     glyph: 'actual',
     label: 'La canción que suena ahora',
-    icon: '🎧',
     detail: 'Toma la reproducción activa de Spotify al ejecutar la macro.',
     needsPlaylist: false,
     incremental: false
@@ -60,7 +59,6 @@ export const MACRO_SOURCES = [
     type: 'manual',
     glyph: 'manual',
     label: 'Ejecución manual',
-    icon: '👆',
     detail: 'Actúa sobre la canción que suena, sólo al pulsar «Ejecutar» o el botón de los auriculares.',
     needsPlaylist: false,
     incremental: false,
@@ -70,7 +68,6 @@ export const MACRO_SOURCES = [
     type: 'playlist_new',
     glyph: 'novedades',
     label: 'Novedades de una playlist',
-    icon: '🆕',
     detail: 'Las canciones añadidas a una playlist desde la última vez.',
     needsPlaylist: true,
     incremental: true
@@ -79,7 +76,6 @@ export const MACRO_SOURCES = [
     type: 'playlist_all',
     glyph: 'playlist',
     label: 'Todas las canciones de una playlist',
-    icon: '📃',
     detail: 'Recorre la playlist entera cada vez. Útil para sincronizar.',
     needsPlaylist: true,
     incremental: false
@@ -88,7 +84,6 @@ export const MACRO_SOURCES = [
     type: 'recently_played',
     glyph: 'reciente',
     label: 'Tus reproducciones recientes',
-    icon: '🕒',
     detail: 'Las últimas que has escuchado en Spotify (máx. 50).',
     needsPlaylist: false,
     incremental: true
@@ -97,7 +92,6 @@ export const MACRO_SOURCES = [
     type: 'liked_new',
     glyph: 'megusta',
     label: 'Novedades en «Tus me gusta»',
-    icon: '💚',
     detail: 'Las que marcas como favoritas desde la última ejecución.',
     needsPlaylist: false,
     incremental: true
@@ -106,7 +100,6 @@ export const MACRO_SOURCES = [
     type: 'top_tracks',
     glyph: 'top',
     label: 'Tus canciones más escuchadas',
-    icon: '🏆',
     detail: 'Tu top personal según Spotify, con tu historial reciente.',
     needsPlaylist: false,
     incremental: false
@@ -222,7 +215,6 @@ export const MACRO_ACTIONS = [
     type: 'copy',
     glyph: 'copiar',
     label: 'Copiar',
-    icon: '📋',
     detail: 'Añade las canciones al destino sin tocar el origen.',
     needsTarget: true,
     targets: ['playlist', 'new_playlist', 'liked', 'queue']
@@ -231,7 +223,6 @@ export const MACRO_ACTIONS = [
     type: 'move',
     glyph: 'mover',
     label: 'Mover',
-    icon: '📦',
     detail: 'Añade al destino y las quita del origen. Solo con orígenes de playlist.',
     needsTarget: true,
     targets: ['playlist', 'new_playlist', 'liked'],
@@ -241,7 +232,6 @@ export const MACRO_ACTIONS = [
     type: 'remove',
     glyph: 'eliminar',
     label: 'Eliminar',
-    icon: '🗑️',
     detail: 'Quita las canciones del destino indicado.',
     needsTarget: true,
     targets: ['playlist', 'liked']
@@ -250,7 +240,6 @@ export const MACRO_ACTIONS = [
     type: 'remove_from_source',
     glyph: 'vaciar',
     label: 'Quitar del origen',
-    icon: '🧹',
     detail: 'Vacía de la playlist de origen las canciones que la macro encuentre, sin copiarlas a ningún sitio.',
     needsTarget: false,
     requiresPlaylistSource: true
@@ -259,7 +248,6 @@ export const MACRO_ACTIONS = [
     type: 'queue',
     glyph: 'cola',
     label: 'Poner en cola',
-    icon: '⏭️',
     detail: 'Encola las canciones para que suenen a continuación. Requiere reproducción activa.',
     needsTarget: false
   }
@@ -272,7 +260,6 @@ export const MACRO_TARGETS = [
     type: 'playlist',
     glyph: 'playlist',
     label: 'Una playlist existente',
-    icon: '🎵',
     detail: 'Una de tus playlists, propia o colaborativa.',
     needsPlaylist: true
   },
@@ -280,12 +267,11 @@ export const MACRO_TARGETS = [
     type: 'new_playlist',
     glyph: 'nueva',
     label: 'Una playlist nueva',
-    icon: '✨',
     detail: 'Se crea la primera vez que se ejecuta la macro.',
     needsName: true
   },
-  { type: 'liked', glyph: 'megusta', label: 'Tus me gusta', icon: '💚', detail: 'Tu biblioteca de canciones guardadas.' },
-  { type: 'queue', glyph: 'cola', label: 'La cola de reproducción', icon: '⏭️', detail: 'Suenan a continuación. Requiere Premium.' }
+  { type: 'liked', glyph: 'megusta', label: 'Tus me gusta', detail: 'Tu biblioteca de canciones guardadas.' },
+  { type: 'queue', glyph: 'cola', label: 'La cola de reproducción', detail: 'Suenan a continuación. Requiere Premium.' }
 ]
 
 export function sourceMeta (type) {

@@ -1,7 +1,7 @@
 /**
  * Guía animada de la pestaña Funciones, en seis pasos: cómo decide el salto de
- * duplicadas, los tres modos, la calibración, el silenciamiento de anuncios, el
- * temporizador y cómo se pliegan y despliegan los paneles. Las escenas animadas
+ * repetidas, los tres modos, la calibración, el silenciamiento de anuncios, el
+ * temporizador y dónde se enciende cada cosa. Las escenas animadas
  * están en `components/guias/EscenaFunciones.vue`.
  */
 import { crearGuia } from '@/composables/crearGuia'
@@ -19,7 +19,7 @@ export const guiaFunciones = crearGuia({
   pasos: [
     {
       id: 'duplicadas',
-      titulo: 'Salto de duplicadas',
+      titulo: 'Saltar repetidas',
       escena: EscenaFunciones,
       escenaProps: { paso: 'duplicadas' },
       puntos: [
@@ -34,9 +34,9 @@ export const guiaFunciones = crearGuia({
       escena: EscenaFunciones,
       escenaProps: { paso: 'modos' },
       puntos: [
-        { icono: 'ajuste:brujula', titulo: 'Descubrimiento', detalle: 'Prioriza música nueva: no repite nada oído en el último año.' },
+        { icono: 'ajuste:brujula', titulo: 'Descubrir', detalle: 'Prioriza música nueva: no repite nada oído en el último año.' },
         { icono: 'ajuste:casual', titulo: 'Casual', detalle: 'Sin filtros: no salta nada por haberlo oído antes.' },
-        { icono: 'ajuste:ajustes', titulo: 'Personalizado', detalle: 'Tú pones el plazo, de 1 semana a 6 meses. Es el mismo que ofrece la notificación.' }
+        { icono: 'ajuste:ajustes', titulo: 'A mi medida', detalle: 'Tú pones el plazo, de 1 semana a 6 meses. Es el mismo que ofrece la notificación.' }
       ]
     },
     {
@@ -45,9 +45,9 @@ export const guiaFunciones = crearGuia({
       escena: EscenaFunciones,
       escenaProps: { paso: 'calibracion' },
       puntos: [
-        { icono: 'ajuste:calibrar', titulo: 'Una prueba guiada', detalle: 'Úsala si salta canciones que no toca o deja pasar duplicadas.', tono: 'violet' },
+        { icono: 'ajuste:calibrar', titulo: 'Una prueba guiada', detalle: 'Úsala si salta canciones que no toca o deja pasar repetidas.', tono: 'violet' },
         { icono: 'ajuste:umbral', titulo: 'Ajusta el motor contigo', detalle: 'Mide cómo responde tu móvil y afina los parámetros del salto.', tono: 'violet' },
-        { icono: 'ajuste:ayuda', titulo: 'También a mano', detalle: 'Si ya sabes qué quieres mover, elige el ajuste manual.', tono: 'violet' }
+        { icono: 'ajuste:ayuda', titulo: 'También a mano', detalle: 'Si ya sabes qué quieres mover, los controles están en la misma pantalla.', tono: 'violet' }
       ]
     },
     {
@@ -73,14 +73,14 @@ export const guiaFunciones = crearGuia({
       ]
     },
     {
-      id: 'paneles',
-      titulo: 'Paneles plegables',
+      id: 'vista',
+      titulo: 'Todo a la vista',
       escena: EscenaFunciones,
-      escenaProps: { paso: 'paneles' },
+      escenaProps: { paso: 'vista' },
       puntos: [
-        { icono: 'ajuste:ojo', titulo: 'Su estado, de un vistazo', detalle: 'Plegada, cada función enseña su nombre y su estado: el modo, los anuncios o el tiempo que queda.' },
-        { icono: 'ajuste:tour', titulo: 'Toca para desplegar', detalle: 'Toca la cabecera para ver todas sus opciones; vuelve a tocarla para plegarla.' },
-        { icono: 'ajuste:comprobado', titulo: 'Sólo uno abierto', detalle: 'Al abrir una función se pliega la que tenías abierta, para no perderte.' }
+        { icono: 'ajuste:ojo', titulo: 'Su estado, de un vistazo', detalle: 'Cada función tiene su tarjeta, siempre abierta: el modo, los anuncios o el tiempo que queda.' },
+        { icono: 'ajuste:comprobado', titulo: 'Se enciende ahí mismo', detalle: 'Las repetidas y los anuncios, con su interruptor. El temporizador, con su botón.' },
+        { icono: 'ajuste:campana', titulo: 'También sin abrir la app', detalle: 'El modo se cambia desde la notificación y desde el widget de la pantalla de inicio.' }
       ]
     }
   ]

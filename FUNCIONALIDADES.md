@@ -1,6 +1,6 @@
 # Funcionalidades de Skippify
 
-Qué hace la app, pantalla a pantalla. **Versión descrita: 4.12.0.**
+Qué hace la app, pantalla a pantalla. **Versión descrita: 4.13.0.**
 
 > **Cómo se mantiene.** Todo cambio que añada, quite o modifique una función actualiza este documento en el mismo commit (ver `NORMAS.md`). Si cambia la versión de la app, se actualiza también la de arriba. La descripción sale del código; las funciones marcadas como experimentales lo están también en la app.
 
@@ -12,7 +12,7 @@ Leyenda: 🔗 necesita la cuenta de Spotify vinculada · ⭐ además necesita Sp
 2. [Inicio](#2-inicio)
 3. [Estadísticas](#3-estadísticas)
 4. [Funciones](#4-funciones)
-5. [Calibración de salto](#5-calibración-de-salto)
+5. [Calibrar](#5-calibrar)
 6. [Grupos](#6-grupos)
 7. [Macros](#7-macros)
 8. [Configuración](#8-configuración)
@@ -24,6 +24,7 @@ Leyenda: 🔗 necesita la cuenta de Spotify vinculada · ⭐ además necesita Sp
 - **Cómo sabe lo que suena:** lee las notificaciones de Spotify (solo las suyas). Sin ese permiso la app queda bloqueada con una guía paso a paso adaptada al móvil.
 - **Navegación:** Inicio, Estadísticas, Funciones, Grupos y Macros, más Configuración. Barra lateral plegable en pantallas anchas y barra inferior en el móvil.
 - **Vinculación con Spotify** (opcional, desde Inicio o Macros): tutorial interactivo paso a paso para crear tu propio Client ID, que se comprueba al pegarlo. Desbloquea «Tus me gusta», playlists, cola, macros y el registro por la API. Lo bloqueado se ve atenuado con un candado.
+- **Aspecto:** todo se enseña con dibujos antes que con texto. Cada artista tiene un disco de su color, siempre el mismo, y cada persona de un grupo, el suyo; las cifras van en anillos y barras.
 - **Ayudas:** tour de la app, guías rápidas en Funciones, Grupos y Macros, y aviso cuando faltan ajustes por activar.
 
 ## 2. Inicio
@@ -37,9 +38,8 @@ Leyenda: 🔗 necesita la cuenta de Spotify vinculada · ⭐ además necesita Sp
 - **Descubrimiento del mes:** artistas nuevos que has empezado a escuchar en los últimos 30 días. Se desbloquea al llegar a 300 canciones distintas.
 - **¿Te acuerdas de esta?:** una canción que oías mucho y llevas al menos 60 días sin poner. Puedes pedir otra, ponerla en cola (⭐) o crear la playlist «Olvidadas» (🔗).
 - **Lo que sonaba hace un año:** el día o la semana de hace un año, con tu artista, tiempo y canciones, y playlist con ello (🔗). Si tu historial no llega a un año, se puede importar el de Spotify.
-- **% de variedad** (escuchas no duplicadas del último mes) e **índice de exclusividad** (duplicadas que se han saltado).
+- **Cómo escuchas:** anillos con la variedad (escuchas no repetidas del último mes), las repetidas que se han saltado y la duración media de tus sesiones del año.
 - **Escuchas por día:** gráfica de los últimos 7 días.
-- **Sesiones del año:** duración media y número de sesiones.
 - **Historial de reproducciones:** buscador, filtro por mes, origen (notificación o API), corazón por canción y borrado por rango de antigüedad o completo.
 
 ## 3. Estadísticas
@@ -57,42 +57,45 @@ Leyenda: 🔗 necesita la cuenta de Spotify vinculada · ⭐ además necesita Sp
 
 ## 4. Funciones
 
-### Salto de duplicadas
+Cada función es una tarjeta siempre abierta, con su interruptor a la vista.
+
+### Saltar repetidas
 
 Salta las canciones que ya has oído dentro del plazo elegido. Modos de escucha:
 
 | Modo | Qué hace |
 |---|---|
-| Descubrimiento | No repite nada escuchado en el último año |
+| Descubrir | No repite nada escuchado en el último año |
 | Casual | No salta nada |
-| Personalizado (por defecto) | Tú eliges el plazo, de 1 semana a 6 meses |
+| A mi medida (por defecto) | Tú eliges el plazo, de 1 semana a 6 meses |
 
 La voz del DJ de Spotify no se trata como canción ni se salta. Desde aquí se abre la calibración.
 
-### Silenciamiento de anuncios 🧪
+### Callar anuncios 🧪
 
 Baja el volumen mientras dura un anuncio (solo tiene efecto en cuentas gratuitas). Detecta por palabras clave; las de serie no se pueden quitar y puedes añadir las tuyas.
 
 ### Temporizador
 
-Pausa la música al acabar la canción cuando se agota el tiempo: 15, 30, 45, 60 o 90 minutos, o a medida hasta 23:59. Se puede alargar 15 minutos o cancelar, y avisar con un sonido.
+Pausa la música al acabar la canción cuando se agota el tiempo: se elige con un dial de hasta 2 horas, con atajos de 15, 30, 45, 60 y 90 minutos, o se escribe hasta 23:59. Se puede alargar 15 minutos o cancelar, y avisar con un sonido.
 
-## 5. Calibración de salto
+## 5. Calibrar
 
 Se entra desde Funciones; solo existe en la app de Android.
 
-- **Asistente guiado:** guarda tu configuración, prepara una prueba, te pregunta el síntoma (uno o dos), propone y aplica el ajuste, lo verifica y lo guarda como preajuste.
-- **Ajuste manual:**
-  - Parámetros: ventana de decisión, espera de estabilización, silencio máximo de seguridad y retardo al devolver el sonido.
-  - Interruptores: silenciar mientras se decide, reiniciar si no era duplicada, registrar decisiones, freno de cadena (tras 10 saltos seguidos para 15 minutos; apagado de serie) y pausar antes de saltar (método antiguo).
-  - Puntos de restauración (hasta 8) y valores por defecto.
+- **Prueba guiada:** eliges qué te pasa entre ocho síntomas dibujados (uno o dos), y la app guarda cómo estaba todo, prepara la prueba, propone y aplica el ajuste, lo comprueba contigo y lo guarda con nombre.
+- **Ajuste a mano**, en la misma pantalla:
+  - Tiempos, sobre un dibujo de lo que hace el motor: esperar a que se asiente, decidir si es repetida, devolver el sonido y silencio máximo.
+  - Interruptores: callar mientras decide, reiniciar si era nueva, guardar las decisiones, frenar tras 10 saltos seguidos (para 15 minutos; apagado de serie) y pausar antes de saltar (método antiguo).
+  - Puntos guardados (hasta 8) y valores de fábrica.
   - Reproducción en curso y registro de las últimas decisiones con su motivo.
-  - Borrar el historial de duplicadas sin tocar las estadísticas.
+  - Olvidar lo escuchado: vacía el historial de repetidas sin tocar las estadísticas.
 
 ## 6. Grupos
 
 Grupos entre amigos sin servidor: cada móvil guarda una copia y sincroniza cifrada por relés públicos (Nostr). Máximo 5 grupos.
 
+- **Selector de grupos** arriba, con las caras de sus miembros y un botón para añadir otro.
 - **Crear o unirse** con un código exprés (con QR) que vale una vez y 1 hora. El creador es administrador: invita, expulsa y cambia el nombre.
 - **Resumen por semana o mes:** horas totales, miembros, canciones, podio, tu puesto y ranking completo. Las cifras son provisionales hasta que todos sincronizan.
 - **Ficha de cada miembro:** horas, canciones, artista y tema top, terminadas, variedad, día top, perfil horario, sesión más larga, repertorio y % en común contigo.
@@ -128,17 +131,17 @@ Automatizaciones con Spotify (🔗): **de dónde salen las canciones → qué se
 ## 8. Configuración
 
 - **Permisos:** acceso a notificaciones, mostrar notificaciones y optimización de batería, con ayuda manual.
-- **Respaldo:** exportar e importar historial y configuración (importar sustituye el historial, con vista previa).
+- **Copia:** guardar y recuperar historial y configuración (recuperar sustituye el historial, con vista previa).
 - **Historial de Spotify:** importar el archivo que entrega Spotify; alimenta «Hace un año», «¿Te acuerdas de esta?», las fichas, las etapas y los récords, no el resto de las estadísticas. Se puede borrar.
-- **Registro de funcionalidad:** exportar cada canción y la decisión del motor; **medir fundido** 🧪 (crossfade, DJ, Mix), que pregunta en una notificación; **compartir registro** con tus grupos (activado por defecto).
+- **Registro del motor:** exportar cada canción y la decisión del motor; **medir fundido** 🧪 (crossfade, DJ, Mix), que pregunta en una notificación; **compartir registro** con tus grupos (activado por defecto).
 - **Actualizaciones** (versión de GitHub): versión instalada, búsqueda manual e instalación desde la app. Se avisa 6 horas después de publicarse; pasada una semana es obligatoria. La versión de Google Play la actualiza la tienda.
-- **Ayuda:** tour, política de privacidad ([PRIVACIDAD.md](PRIVACIDAD.md)) y diagnóstico «¿Por qué no detecta?» con arreglo en un toque.
-- **Umbrales:** una canción se registra al 25 % escuchado, suma tiempo al 80 % y cuenta como duplicada al 25 %.
+- **Ayuda:** tour, política de privacidad ([PRIVACIDAD.md](PRIVACIDAD.md)) y diagnóstico «¿No detecta?» con arreglo en un toque.
+- **Cuándo cuenta una canción:** una canción se registra al 25 % escuchado, suma tiempo al 80 % y cuenta como repetida al 25 %.
 
 ## 9. En segundo plano, avisos y widgets
 
 - **Servicio permanente:** los saltos, el registro, las macros, el temporizador y los grupos siguen con la app cerrada y tras reiniciar el móvil.
-- **Notificación persistente:** modo activo, duplicadas y saltadas de hoy y botones para cambiar de modo.
+- **Notificación persistente:** modo activo, repetidas y saltadas de hoy y botones para cambiar de modo.
 - **Registro por la API** (🔗): recupera escuchas de cualquier dispositivo de la cuenta.
 - **Avisos:** actualización disponible, resultados semanales de grupos (domingos a las 17:00), pregunta de fundido y «Esta lista ya la has escuchado» (freno de cadena).
 - **Widgets:** «Modo de escucha» (cambiar de modo y contadores de hoy) y «Tu mes» (medias diarias de escuchas, tiempo y saltadas en 30 días).

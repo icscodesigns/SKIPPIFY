@@ -1,34 +1,31 @@
 <template>
-  <section class="sk-card sk-card-lit p-5" data-wrapped>
-    <!-- Cerrado: una tarjeta de opción que invita a abrir la vista previa. -->
-    <OpcionFila
-      as="button"
-      compacta
-      color-tesela
-      :titulo="abierto ? 'Tu Wrapped del mes' : 'Crea tu Wrapped del mes'"
-      detalle="Tu último mes completo en una imagen vertical, lista para tus historias de Instagram."
-      class="w-full"
-      :aria-expanded="abierto"
-      data-wrapped-toggle
-      @click="alternar"
+  <section class="overflow-hidden rounded-card bg-brand-400 p-5 text-tinta" data-wrapped>
+    <button
+      type="button" class="flex w-full min-w-0 items-center gap-5 text-left" :aria-expanded="abierto" data-wrapped-toggle @click="alternar"
     >
-      <template #icono><StatIcon name="wrapped" class="h-5 w-5" /></template>
-      <template #fin>
-        <svg
-          class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200"
-          :class="abierto ? 'rotate-180' : ''"
-          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-        ><polyline points="6 9 12 15 18 9" /></svg>
-      </template>
-    </OpcionFila>
+      <!-- La imagen en pequeño, sólo de adorno. -->
+      <span class="flex h-[152px] w-[92px] shrink-0 -rotate-[5deg] flex-col gap-2 rounded-2xl bg-ink-800 p-3 text-[13px] font-extrabold leading-none text-white" aria-hidden="true">
+        <span class="capitalize">{{ nombreMes }}</span>
+        <Disco color="#ff6b88" class="h-auto w-full" />
+        <span class="h-[7px] rounded-full bg-violet-400" />
+        <span class="h-[7px] w-[70%] rounded-full bg-amber-400" />
+        <span class="h-[7px] w-[45%] rounded-full bg-sky-400" />
+      </span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-2xl font-black leading-[1.05] tracking-[-0.03em]">Tu Wrapped del mes</span>
+        <span class="mt-2 block text-sm font-semibold leading-snug">Tu último mes completo, en una imagen para tus historias</span>
+        <span class="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-tinta px-4 text-[15px] font-extrabold text-white">
+          <StatIcon name="wrapped" class="h-5 w-5" />{{ abierto ? 'Cerrar' : 'Crear' }}
+        </span>
+      </span>
+    </button>
 
-    <div v-if="abierto" class="mt-4">
+    <div v-if="abierto" class="mt-5">
       <!-- Vista previa: la propia imagen que se compartirá, 9:16. Imagen,
            botones y aviso comparten ancho (320 px como mucho) y van separados
            por el mismo hueco (mt-4), dentro del relleno p-5 de la tarjeta. -->
       <div class="mx-auto w-full max-w-[320px]">
-        <div class="relative aspect-[9/16] w-full overflow-hidden rounded-card bg-black/40">
+        <div class="relative aspect-[9/16] w-full overflow-hidden rounded-pozo bg-ink-800">
           <img
             v-if="vistaUrl"
             :src="vistaUrl"
@@ -38,23 +35,23 @@
           />
           <p
             v-else-if="error"
-            class="absolute inset-0 flex items-center justify-center px-4 text-center text-xs text-rose-200"
+            class="absolute inset-0 flex items-center justify-center px-4 text-center text-sm text-rose-200"
           >{{ error }}</p>
-          <p v-else class="absolute inset-0 flex items-center justify-center text-xs text-slate-400">Generando imagen…</p>
+          <p v-else class="absolute inset-0 flex items-center justify-center text-sm text-slate-300">Generando imagen…</p>
         </div>
       </div>
 
       <div class="mx-auto mt-4 grid w-full max-w-[320px] gap-2">
-        <button type="button" class="sk-btn sk-btn-primary w-full justify-center" :disabled="!blob || ocupado" data-wrapped-compartir @click="compartir">
-          <StatIcon name="compartir" class="h-4 w-4" />
+        <button type="button" class="sk-btn w-full bg-tinta text-white" :disabled="!blob || ocupado" data-wrapped-compartir @click="compartir">
+          <StatIcon name="compartir" class="h-5 w-5" />
           Compartir
         </button>
-        <button type="button" class="sk-btn sk-btn-ghost w-full justify-center" :disabled="!blob || ocupado" data-wrapped-guardar @click="guardar">
-          <StatIcon name="descargar" class="h-4 w-4" />
+        <button type="button" class="sk-btn w-full bg-tinta/15 text-tinta" :disabled="!blob || ocupado" data-wrapped-guardar @click="guardar">
+          <StatIcon name="descargar" class="h-5 w-5" />
           Guardar imagen
         </button>
       </div>
-      <p v-if="aviso" class="sk-stat-hint mx-auto mt-4 max-w-[320px] text-center [overflow-wrap:anywhere]" role="status">{{ aviso }}</p>
+      <p v-if="aviso" class="mx-auto mt-4 max-w-[320px] text-center text-[13px] font-semibold [overflow-wrap:anywhere]" role="status">{{ aviso }}</p>
     </div>
   </section>
 </template>
@@ -71,7 +68,7 @@
  * sin datos del motor queda en null y la imagen pinta «—».
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import OpcionFila from '@/components/OpcionFila.vue'
+import Disco from '@/components/visual/Disco.vue'
 import StatIcon from '@/components/StatIcon.vue'
 import { useEventStore } from '@/stores/events'
 import { useDuplicateStats } from '@/composables/useDuplicateStats'
@@ -84,6 +81,7 @@ const { events } = useEventStore()
 const dup = useDuplicateStats()
 
 const abierto = ref(false)
+const nombreMes = new Date(mesAnterior(Date.now()).inicio).toLocaleDateString('es-ES', { month: 'long' })
 const blob = ref(null)
 const vistaUrl = ref('')
 const error = ref('')

@@ -83,7 +83,7 @@ export const routes = [
     name: 'calibration',
     component: CalibrationView,
     meta: {
-      title: 'Calibración de salto'
+      title: 'Calibrar'
     }
   },
   {

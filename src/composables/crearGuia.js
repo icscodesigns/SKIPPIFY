@@ -26,7 +26,7 @@
  *            escena: EscenaFunciones,         // componente con el esquema animado
  *            escenaProps: { paso: 'modo' },   // (opcional) props de la escena
  *            puntos: [                        // cada punto = una tarjeta compacta
- *              { icono: 'ajuste:brujula', titulo: 'Descubrimiento', detalle: 'Una frase.' }
+ *              { icono: 'ajuste:brujula', titulo: 'Descubrir', detalle: 'Una frase.' }
  *            ]
  *          }
  *        ]

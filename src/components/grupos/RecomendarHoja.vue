@@ -1,34 +1,35 @@
 <template>
   <HojaInferior :abierta="abierta" titulo="Recomendar una canción" @cerrar="$emit('cerrar')">
-    <form class="space-y-4" data-recomendar-hoja @submit.prevent="enviar">
+    <form class="flex flex-col gap-5" data-recomendar-hoja @submit.prevent="enviar">
       <fieldset class="min-w-0">
-        <legend class="text-xs font-bold text-slate-200">¿Para quién?</legend>
-        <div class="mt-2 flex flex-wrap gap-1.5">
-          <button v-for="m in otros" :key="m.id" type="button" class="sk-btn sk-btn-sm max-w-full" :class="para === m.id ? 'sk-btn-primary' : 'sk-btn-ghost'" :aria-pressed="para === m.id" :data-para="m.id" @click="para = m.id"><span class="truncate">{{ m.nombre }}</span></button>
+        <legend class="text-[17px] font-extrabold text-white">¿Para quién?</legend>
+        <div class="mt-3 grid grid-cols-4 gap-2 max-[359px]:grid-cols-3">
+          <button v-for="m in otros" :key="m.id" type="button" class="flex min-w-0 flex-col items-center gap-1.5 rounded-[20px] border-[3px] bg-white/[0.07] px-1 py-2.5" :class="para === m.id ? 'border-brand-400' : 'border-transparent'" :aria-pressed="para === m.id" :data-para="m.id" @click="para = m.id">
+            <Avatar :nombre="m.nombre" class="h-11 w-11 text-lg" />
+            <span class="w-full truncate text-center text-[13px] font-bold text-white">{{ m.nombre }}</span>
+          </button>
         </div>
       </fieldset>
       <fieldset class="min-w-0">
-        <legend class="text-xs font-bold text-slate-200">¿Cuál?</legend>
-        <p v-if="!temas.length" class="mt-2 text-xs text-slate-400">Escucha alguna canción y aparecerá aquí.</p>
-        <div class="mt-2 space-y-1.5">
+        <legend class="text-[17px] font-extrabold text-white">¿Cuál?</legend>
+        <p v-if="!temas.length" class="mt-2 text-sm font-semibold text-slate-400">Escucha alguna canción y aparecerá aquí.</p>
+        <div class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
           <button
-            v-for="t in temas" :key="t.clave" type="button" class="flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left ring-1 ring-inset" :aria-pressed="elegida === t.clave" data-tema
-            :class="elegida === t.clave ? 'bg-brand-400/[0.14] ring-brand-400' : 'bg-black/25 ring-transparent'" @click="elegida = t.clave"
+            v-for="t in temas" :key="t.clave" type="button" class="flex min-w-0 flex-col items-center gap-1 rounded-[20px] border-[3px] bg-white/[0.07] px-1.5 py-3 text-center" :aria-pressed="elegida === t.clave" data-tema
+            :class="elegida === t.clave ? 'border-brand-400' : 'border-transparent'" @click="elegida = t.clave"
           >
-            <span class="min-w-0 flex-1">
-              <span class="block truncate text-xs font-semibold text-slate-100">{{ t.track }}</span>
-              <span class="block truncate text-[11px] text-slate-500">{{ t.artist }}</span>
-            </span>
-            <GrupoIcono v-if="elegida === t.clave" name="check" class="h-4 w-4 shrink-0 text-brand-300" />
+            <Disco :artista="t.artist" class="mb-1 h-14 w-14" />
+            <span class="sk-clamp-2 max-w-full text-[13px] font-extrabold leading-tight text-white [overflow-wrap:anywhere]">{{ t.track }}</span>
+            <span class="w-full truncate text-xs font-semibold text-slate-400">{{ t.artist }}</span>
           </button>
         </div>
       </fieldset>
       <label class="block">
-        <span class="text-xs font-bold text-slate-200">Una nota (opcional)</span>
-        <textarea v-model="nota" rows="2" :maxlength="MAX_NOTA" class="sk-input mt-2 w-full resize-none text-xs" placeholder="Por qué le va a gustar" data-nota />
+        <span class="text-[17px] font-extrabold text-white">Una nota</span>
+        <textarea v-model="nota" rows="2" :maxlength="MAX_NOTA" class="sk-input mt-3 w-full resize-none" placeholder="Por qué le va a gustar (opcional)" data-nota />
       </label>
-      <button type="submit" class="sk-btn sk-btn-primary w-full" :disabled="!para || !tema || enviando" data-enviar>{{ enviando ? 'Enviando…' : 'Enviar' }}</button>
-      <p class="text-[11px] leading-relaxed text-slate-500">Viaja cifrada con el grupo. Skippify sólo se la enseña a esa persona, pero no es un mensaje privado: todos los miembros la reciben en su móvil.</p>
+      <button type="submit" class="sk-btn sk-btn-primary w-full" :disabled="!para || !tema || enviando" data-enviar><GrupoIcono name="share" class="h-5 w-5" />{{ enviando ? 'Enviando…' : 'Enviar' }}</button>
+      <p class="text-[13px] leading-snug text-slate-400">Viaja cifrada con el grupo. Skippify sólo se la enseña a esa persona, pero no es un mensaje privado: todos los miembros la reciben en su móvil.</p>
     </form>
   </HojaInferior>
 </template>
@@ -38,6 +39,8 @@
 import { computed, ref, watch } from 'vue'
 import HojaInferior from './HojaInferior.vue'
 import GrupoIcono from './GrupoIcono.js'
+import Avatar from '@/components/visual/Avatar.vue'
+import Disco from '@/components/visual/Disco.vue'
 import { useEventStore } from '@/stores/events'
 import { useLocalLeague } from '@/composables/useLocalLeague'
 import { useAviso } from '@/composables/useAviso'

@@ -44,7 +44,7 @@
 
             <TextView
                 style="@style/SkippifyWidgetRotulo"
-                android:text="Duplicadas hoy" />
+                android:text="Repetidas hoy" />
 
             <TextView
                 android:id="@+id/widget_modo_duplicadas"
@@ -80,7 +80,7 @@
             android:id="@+id/widget_modo_descubrimiento"
             style="@style/SkippifyWidgetModo"
             android:layout_weight="1.3"
-            android:text="Descubrimiento" />
+            android:text="Descubrir" />
 
         <TextView
             android:id="@+id/widget_modo_casual"
@@ -92,6 +92,6 @@
             android:id="@+id/widget_modo_personalizado"
             style="@style/SkippifyWidgetModo"
             android:layout_weight="1.2"
-            android:text="Personalizado" />
+            android:text="A mi medida" />
     </LinearLayout>
 </LinearLayout>

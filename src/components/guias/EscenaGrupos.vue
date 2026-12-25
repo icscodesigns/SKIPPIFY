@@ -98,13 +98,11 @@ defineProps({
 
 .gg-eyebrow {
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #8a8a8a;
+  color: #b0b1b8;
 }
-.gg-title { display: block; font-size: 13px; font-weight: 700; color: #fff; }
+.gg-title { display: block; font-size: 15px; font-weight: 700; color: #fff; }
 .gg-code { display: block; font-family: ui-monospace, monospace; font-size: 15px; font-weight: 800; letter-spacing: 0.12em; color: #fff; }
 .gg-grow { min-width: 0; flex: 1; }
 
@@ -113,7 +111,7 @@ defineProps({
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.07);
 }
 .gg-tile {
@@ -122,11 +120,11 @@ defineProps({
   height: 36px;
   flex-shrink: 0;
   place-items: center;
-  border-radius: 10px;
+  border-radius: 16px;
   background: rgba(30, 215, 96, 0.22);
   color: #b7f5cf;
 }
-.gg-tile-sky { background: rgba(125, 211, 252, 0.22); color: #bae6fd; }
+.gg-tile-sky { background: rgba(79, 184, 255, 0.22); color: #bae6fd; }
 
 /* Móviles conectados */
 .gg-nodes { display: flex; align-items: center; justify-content: center; padding: 4px 0 6px; }
@@ -143,7 +141,7 @@ defineProps({
   font-weight: 800;
   color: #fff;
 }
-.gg-av-a { background: #1ed760; color: #000; }
+.gg-av-a { background: #1ed760; color: #101113; }
 .gg-link {
   display: block;
   width: 44px;
@@ -158,14 +156,14 @@ defineProps({
   flex-direction: column;
   gap: 5px;
   padding: 7px 12px;
-  border-radius: 10px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.07);
 }
 .gg-line { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
 .gg-line .gg-eyebrow { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gg-track { display: block; height: 8px; overflow: hidden; border-radius: 9999px; background: rgba(255, 255, 255, 0.1); }
 .gg-fill { display: block; height: 100%; border-radius: 9999px; background: #1ed760; transform-origin: left; }
-.gg-fill-time { width: 0; background: #7dd3fc; animation: gg-time var(--ciclo) linear infinite; }
+.gg-fill-time { width: 0; background: #4fb8ff; animation: gg-time var(--ciclo) linear infinite; }
 .gg-fill-full { width: 100%; animation: gg-grow var(--ciclo) ease infinite; }
 .gg-fill-half { width: 50%; animation: gg-grow var(--ciclo) ease infinite; }
 
@@ -178,11 +176,11 @@ defineProps({
   border-radius: 9999px;
   background: rgba(30, 215, 96, 0.18);
   color: #7ff0a8;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-align: center;
 }
-.gg-chip-sky { background: rgba(125, 211, 252, 0.18); color: #bae6fd; }
+.gg-chip-sky { background: rgba(79, 184, 255, 0.18); color: #bae6fd; }
 .gg-chip-soft { background: rgba(255, 255, 255, 0.1); color: #e5e5e5; }
 .gg-pop { animation: gg-pop var(--ciclo) ease infinite; }
 .gg-pop-late { animation: gg-pop-late var(--ciclo) ease infinite; }
@@ -194,11 +192,11 @@ defineProps({
   padding: 2px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.08);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .gg-seg span { padding: 5px 14px; border-radius: 9999px; color: #cbd5e1; }
-.gg-seg-a { background: #1ed760; color: #000 !important; animation: gg-seg-a var(--ciclo) ease infinite; }
+.gg-seg-a { background: #1ed760; color: #101113 !important; animation: gg-seg-a var(--ciclo) ease infinite; }
 .gg-seg-b { animation: gg-seg-b var(--ciclo) ease infinite; }
 
 /* Podio */
@@ -209,7 +207,7 @@ defineProps({
   align-items: flex-start;
   justify-content: center;
   padding-top: 5px;
-  border-radius: 8px 8px 0 0;
+  border-radius: 14px 8px 0 0;
   background: linear-gradient(180deg, rgba(30, 215, 96, 0.4), rgba(30, 215, 96, 0.1));
   transform-origin: bottom;
 }
@@ -255,7 +253,7 @@ defineProps({
 }
 @keyframes gg-seg-b {
   0%, 46% { background: transparent; color: #cbd5e1; }
-  54%, 100% { background: #1ed760; color: #000; }
+  54%, 100% { background: #1ed760; color: #101113; }
 }
 @keyframes gg-pop {
   0%, 62% { opacity: 0; transform: scale(0.8); }

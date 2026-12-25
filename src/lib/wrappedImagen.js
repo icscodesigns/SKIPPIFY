@@ -1,7 +1,7 @@
 /**
  * Imagen del Wrapped mensual: 1080 × 1920 px (formato historias, vertical),
  * dibujada con Canvas 2D y sin dependencias. Sigue SIEMPRE la apariencia de la
- * app (norma 7): lienzo #121212, tarjetas #1F1F1F redondeadas, verde de marca
+ * app (norma 7): lienzo #0B0B0D, tarjetas #191A1E redondeadas, verde de marca
  * #1ED760 y su gama, la misma pila tipográfica, la marca de la cabecera (disco
  * verde con la «S» oscura), iconos propios de `statIconos.js` y nada de emoji.
  *
@@ -32,18 +32,18 @@ export const WRAPPED_ALTO = 1920
 /** Lo que tapa Instagram en una historia de 1920 px: perfil arriba, respuesta abajo. */
 export const ZONA_SEGURA = Object.freeze({ arriba: 250, abajo: 340 })
 
-const FUENTE = 'Montserrat, Gotham, "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif'
+const FUENTE = '"Figtree Variable", "Segoe UI Variable Display", "Segoe UI", system-ui, Roboto, sans-serif'
 
 const C = {
-  lienzo: '#121212',
-  tarjeta: '#1f1f1f',
+  lienzo: '#0b0b0d',
+  tarjeta: '#191a1e',
   verde: '#1ed760',
   verde200: '#96eab8',
   blanco: '#ffffff',
-  gris300: '#d4d4d4',
-  gris400: '#b3b3b3',
-  gris500: '#9a9a9a',
-  gris600: '#7c7c7c',
+  gris300: '#d3d4d9',
+  gris400: '#b0b1b8',
+  gris500: '#9a9ba3',
+  gris600: '#85868e',
   tesela: 'rgba(30, 215, 96, 0.18)',
   pastilla: 'rgba(30, 215, 96, 0.14)',
   chip: 'rgba(255, 255, 255, 0.06)',
@@ -475,8 +475,19 @@ function recortarTextoCon (L, str, px, max) {
  */
 export const cacheWrapped = { png: null }
 
+/**
+ * Espera a que esté cargada la tipografía de la app: el lienzo no la pide por su
+ * cuenta y, sin ella, la primera imagen saldría con la letra del sistema.
+ */
+export async function cargarFuente () {
+  try {
+    await Promise.all([600, 700, 800, 900].map(peso => document.fonts.load(`${peso} 40px "Figtree Variable"`)))
+  } catch { /* sin la API de fuentes se dibuja con la del sistema */ }
+}
+
 /** Genera el PNG como Blob (rechaza si el navegador no puede codificarlo). */
 export async function generarWrappedPng (datos) {
+  await cargarFuente()
   const canvas = document.createElement('canvas')
   dibujarWrapped(canvas, datos)
   return new Promise((resolve, reject) => {

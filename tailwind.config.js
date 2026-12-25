@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 
 /**
- * Paleta de Skippify, rehecha sobre el lenguaje visual de Spotify.
+ * Paleta de Skippify, negro, verde y un color por artista.
  *
  * La decisión de fondo: en vez de repasar a mano los cientos de literales de
  * color repartidos por las vistas (`text-slate-400`, `bg-slate-900/55`…), se
@@ -10,26 +10,25 @@
  * exactamente lo que se pedía: cambia la apariencia, no el comportamiento.
  *
  * Contraste: es el motivo principal de que las rampas no sean las de Tailwind.
- * Sobre el negro de Spotify (#121212), el `slate-500` original (#64748b) se
+ * Sobre un negro casi puro, el `slate-500` original (#64748b) se
  * quedaba en 4,0:1 y el `slate-600` (#475569) en 2,6:1 — texto secundario
  * ilegible. Las rampas de abajo son NEUTRAS y están corridas hacia arriba: el
- * paso 400 es el gris secundario de Spotify (#b3b3b3, 9,7:1) y hasta el 600
- * (#7c7c7c) mantiene 4,6:1. Ninguna combinación de texto baja de AA.
+ * paso 400 (#b0b1b8) da más de 8:1 sobre tarjeta y el 600 se queda en 4,7:1. Ninguna combinación de texto baja de AA.
  */
 
-/** Gris neutro de Spotify. Sustituye a `slate` en toda la app. */
+/** Gris neutro con una gota de azul. Sustituye a `slate` en toda la app. */
 const neutral = {
   50: '#ffffff',
-  100: '#f7f7f7',
-  200: '#e4e4e4',
-  300: '#cfcfcf',
-  400: '#b3b3b3', // texto secundario de Spotify
-  500: '#9a9a9a',
-  600: '#7c7c7c', // el tono más apagado que sigue siendo legible (4,6:1)
-  700: '#535353', // bordes fuertes y pistas deshabilitadas
-  800: '#2a2a2a', // bordes y separadores
-  900: '#181818', // superficie de tarjeta
-  950: '#121212' // lienzo
+  100: '#f5f5f7',
+  200: '#e4e4e8',
+  300: '#d5d6db',
+  400: '#b0b1b8', // texto secundario
+  500: '#9d9ea6',
+  600: '#85868e', // el tono más apagado que sigue siendo legible sobre tarjeta
+  700: '#4a4b52', // pistas deshabilitadas
+  800: '#2b2c31', // separadores
+  900: '#191a1e', // superficie de tarjeta
+  950: '#0b0b0d' // lienzo
 }
 
 /** Verde de Spotify. `brand-400` es el verde vivo (#1ed760) del botón. */
@@ -55,26 +54,28 @@ export default {
     extend: {
       colors: {
         brand,
+        /** Texto e iconos sobre el verde o sobre un color claro. */
+        tinta: '#08120b',
 
         /**
-         * Escala de superficies, de la más honda a la más elevada. Spotify no
-         * usa transparencias para elevar: usa grises sólidos, que es lo que
-         * hace que las listas largas no se emborronen unas sobre otras.
+         * Escala de superficies, de la más honda a la más elevada. Se eleva
+         * con grises sólidos, no con transparencias: así las listas largas no
+         * se emborronan unas sobre otras.
          */
         ink: {
-          900: '#000000', // barra lateral y fondos a sangre
-          850: '#0a0a0a',
-          800: '#121212', // lienzo de la aplicación
-          700: '#181818', // tarjeta en reposo
-          600: '#1f1f1f',
-          500: '#242424', // tarjeta al pasar por encima
-          400: '#2a2a2a',
-          300: '#333333' // control pulsado / relleno de pista
+          900: '#060607', // fondos a sangre
+          850: '#0b0b0d',
+          800: '#0b0b0d', // lienzo de la aplicación
+          700: '#191a1e', // tarjeta
+          600: '#191a1e',
+          500: '#232428', // barra de pestañas, tarjeta al pasar por encima
+          400: '#2b2c31', // menús sobre una tarjeta
+          300: '#3a3b41' // control pulsado / relleno de pista
         },
 
         // Las familias de acento se redefinen para que mantengan viveza y
         // contraste sobre negro. Las de Tailwind están pensadas para fondo
-        // claro y sobre #121212 se apagan.
+        // claro y sobre negro se apagan.
         slate: neutral,
         gray: neutral,
         zinc: neutral,
@@ -154,7 +155,7 @@ export default {
           100: '#d2efff',
           200: '#a9e0ff',
           300: '#7bcdfb',
-          400: '#56bdf7',
+          400: '#4fb8ff',
           500: '#2ea3e8',
           600: '#1c86c6',
           700: '#15689a',
@@ -188,24 +189,11 @@ export default {
       },
 
       /**
-       * Spotify compone en Circular, que no es redistribuible. La pila busca lo
-       * más parecido que ya esté en el dispositivo —geométrica, de caja alta y
-       * ancha— sin depender de descargar nada: una fuente remota en una APK
-       * implica esperar a la red para pintar el primer texto.
+       * Figtree va dentro de la app (paquete @fontsource-variable/figtree): una
+       * fuente remota en una APK implica esperar a la red para el primer texto.
        */
       fontFamily: {
-        sans: [
-          'Montserrat',
-          'Gotham',
-          'Segoe UI Variable Display',
-          'Segoe UI',
-          'Inter',
-          'system-ui',
-          '-apple-system',
-          'Roboto',
-          'Helvetica Neue',
-          'sans-serif'
-        ]
+        sans: ['Figtree Variable', 'Segoe UI Variable Display', 'Segoe UI', 'system-ui', 'Roboto', 'sans-serif']
       },
 
       letterSpacing: {
@@ -213,14 +201,15 @@ export default {
       },
 
       borderRadius: {
-        card: '12px',
-        shelf: '16px'
+        card: '28px',
+        shelf: '28px',
+        // Bloque dentro de una tarjeta: el radio de fuera menos parte del relleno.
+        pozo: '20px'
       },
 
       boxShadow: {
-        // Spotify no dibuja bordes en las tarjetas: las separa con sombra dura
-        // y un gris ligeramente distinto al del lienzo.
-        card: '0 8px 24px rgba(0, 0, 0, 0.5)',
+        // Las tarjetas se separan del lienzo por color, sin borde ni sombra.
+        card: 'none',
         lift: '0 16px 40px rgba(0, 0, 0, 0.65)',
         glow: '0 8px 28px -10px rgba(30, 215, 96, 0.55)',
         header: '0 6px 18px rgba(0, 0, 0, 0.45)'

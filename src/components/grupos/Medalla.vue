@@ -2,7 +2,7 @@
   <!-- Posición: medalla para el podio, número para el resto. Las clases
        oro/plata/bronce las usan también las pruebas. -->
   <span
-    class="medalla relative flex shrink-0 items-center justify-center rounded-full font-mono font-bold tabular-nums"
+    class="medalla relative flex shrink-0 items-center justify-center rounded-full font-black tabular-nums"
     :class="[claseMedalla, TAMANOS[tamano] || TAMANOS.md]"
     :aria-label="sinDatos ? 'Sin posición' : `Puesto ${posicion}`"
   >
@@ -20,7 +20,7 @@ const props = defineProps({
   tamano: { type: String, default: 'md' }
 })
 
-const TAMANOS = { sm: 'h-5 w-5 text-[10px]', md: 'h-7 w-7 text-[11px]', lg: 'h-8 w-8 text-xs' }
+const TAMANOS = { sm: 'h-5 w-5 text-xs', md: 'h-7 w-7 text-xs', lg: 'h-9 w-9 text-lg' }
 
 const claseMedalla = computed(() => {
   if (props.sinDatos) return 'bg-white/[0.06] text-slate-500'

@@ -1,9 +1,8 @@
 <template>
-  <div class="space-y-4">
-    <!-- El detalle se monta dentro del panel plegable del grupo abierto
-         (CommunityView deja ahí un hueco con id `grupo-cuerpo-<id>`). -->
-    <Teleport v-if="activeGroup && abierto && abierto === activeGroupId" defer :to="`#grupo-cuerpo-${activeGroupId}`">
+  <div>
     <GrupoDetalle
+      v-if="activeGroup && abierto && abierto === activeGroupId"
+      :key="activeGroupId"
       :nombre="activeGroup.name"
       :grupo-id="activeGroupId"
       :extras="extras[activeGroupId] || null"
@@ -22,103 +21,80 @@
       @expulsar="onExpulsar"
       @renombrar="onRenombrar"
     >
-      <template #aviso>
-        <p
-          v-if="activeStatus !== 'ready'"
-          class="mx-5 mb-4 rounded-card bg-sky-500/[0.12] px-3.5 py-3 text-xs text-sky-200"
-        >
-          <template v-if="activeStatus === 'joining'">
-            Esperando a que un miembro del grupo tenga la app abierta y te deje entrar. Mantén esta app abierta: se comprueba cada pocos segundos.
-          </template>
-          <template v-else-if="activeStatus === 'expelled'">
-            Ya no formas parte de este grupo: un administrador te ha expulsado, o llevabas 30 días sin
-            enviar nada y se te dio de baja. Lo que ya tenías sigue en este móvil. Pulsa «Abandonar»
-            para quitarlo y pide una invitación nueva si quieres volver.
-          </template>
-          <template v-else>
-            Restaurando: este móvil recibirá las llaves del grupo en cuanto otro miembro sincronice.
-          </template>
-        </p>
-        <p v-if="message || error" class="mx-5 mb-4 text-xs" :class="error ? 'text-rose-300' : 'text-brand-400'">{{ error || message }}</p>
+      <template v-if="activeStatus !== 'ready' || message || error" #aviso>
+        <div v-if="activeStatus !== 'ready'" class="flex items-start gap-3.5 rounded-card bg-sky-500/[0.16] p-4 text-sm font-semibold leading-snug text-sky-100" role="status">
+          <GrupoIcono :name="activeStatus === 'expelled' ? 'userX' : activeStatus === 'joining' ? 'key' : 'restore'" class="h-7 w-7 shrink-0 text-sky-300" />
+          <p class="min-w-0">
+            <template v-if="activeStatus === 'joining'">
+              Esperando a que un miembro del grupo tenga la app abierta y te deje entrar. Mantén esta app abierta: se comprueba cada pocos segundos.
+            </template>
+            <template v-else-if="activeStatus === 'expelled'">
+              Ya no formas parte de este grupo: un administrador te ha expulsado, o llevabas 30 días sin
+              enviar nada y se te dio de baja. Lo que ya tenías sigue en este móvil. Pulsa «Abandonar»
+              para quitarlo y pide una invitación nueva si quieres volver.
+            </template>
+            <template v-else>
+              Restaurando: este móvil recibirá las llaves del grupo en cuanto otro miembro sincronice.
+            </template>
+          </p>
+        </div>
+        <p v-if="message || error" class="rounded-2xl px-4 py-3 text-sm font-semibold leading-snug" :class="error ? 'bg-rose-400/[0.16] text-rose-200' : 'bg-brand-400/[0.14] text-brand-200'" role="status">{{ error || message }}</p>
       </template>
 
-      <template #invitacion>
-        <InvitacionExpres
-          v-if="expres"
-          class="mt-3"
-          :codigo="expres.codigo"
-          :caduca="expres.caduca"
-          :nombre-grupo="activeGroup.name"
-          @nueva="onExpres"
-        />
+      <template v-if="expres" #invitacion>
+        <InvitacionExpres :codigo="expres.codigo" :caduca="expres.caduca" :nombre-grupo="activeGroup.name" @nueva="onExpres" />
       </template>
     </GrupoDetalle>
-    </Teleport>
 
-    <!-- Crear o unirme: sube desde abajo al pulsar una de las opciones de «Añadir grupo». -->
+    <!-- Crear o unirme: sube desde abajo al pulsar el «+». -->
     <HojaInferior :abierta="!!nuevo" titulo="Nuevo grupo" @cerrar="$emit('update:nuevo', '')">
-      <div class="grid gap-2.5 sm:grid-cols-2">
-        <OpcionFila
-          v-for="opcion in opciones"
-          :key="opcion.id"
-          as="button"
-          compacta
-          :activo="accion === opcion.id"
-          :titulo="opcion.title"
-          :detalle="opcion.description"
-          @click="accion = opcion.id"
-        >
-          <template #icono><GrupoIcono :name="opcion.icon" class="h-5 w-5" /></template>
-        </OpcionFila>
-      </div>
+      <div class="flex flex-col gap-5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            v-for="opcion in opciones" :key="opcion.id" type="button" :aria-pressed="accion === opcion.id" :data-opcion="opcion.id"
+            class="flex min-w-0 flex-col items-center gap-2 rounded-3xl border-[3px] bg-white/[0.07] px-2 py-4 text-center transition-colors"
+            :class="accion === opcion.id ? 'border-brand-400' : 'border-transparent hover:bg-white/[0.11]'"
+            @click="accion = opcion.id"
+          >
+            <Tesela :tono="opcion.tono"><GrupoIcono :name="opcion.icon" /></Tesela>
+            <span class="text-base font-extrabold leading-tight text-white">{{ opcion.title }}</span>
+            <span class="text-[13px] font-semibold leading-snug text-slate-400">{{ opcion.description }}</span>
+          </button>
+        </div>
 
-      <div class="mt-4 border-t border-white/[0.07] pt-4">
         <label class="block">
-          <span class="sk-eyebrow">Tu nombre en los rankings</span>
-          <input v-model.trim="displayName" class="sk-input mt-1.5" maxlength="24" placeholder="Nombre de usuario (mín. 3 caracteres)">
+          <span class="text-[15px] font-extrabold text-white">Tu nombre en los rankings</span>
+          <input v-model.trim="displayName" class="sk-input mt-2 w-full" maxlength="24" placeholder="Mínimo 3 caracteres">
+        </label>
+        <label v-if="accion === 'crear'" class="block">
+          <span class="text-[15px] font-extrabold text-white">Nombre del grupo</span>
+          <input v-model.trim="groupNameInput" class="sk-input mt-2 w-full" maxlength="32" placeholder="Opcional">
+        </label>
+        <label v-else class="block">
+          <span class="text-[15px] font-extrabold text-white">Código de invitación</span>
+          <input v-model.trim="codigoInput" class="sk-input mt-2 w-full text-lg font-bold tracking-wide" placeholder="K7QM-4TXD" autocapitalize="characters" autocomplete="off" spellcheck="false">
+          <span class="mt-1.5 block text-[13px] leading-snug text-slate-400">Lo genera el administrador del grupo y vale 1 hora.</span>
         </label>
 
         <!-- Aviso de privacidad: qué ven los demás antes de crear o entrar. -->
-        <div class="mt-3 rounded-md bg-white/[0.05] px-3 py-3" data-aviso-grupos>
-          <p class="text-[11px] leading-relaxed text-slate-300">
+        <div class="sk-well flex flex-col gap-3.5 p-4" data-aviso-grupos>
+          <p class="text-sm leading-relaxed text-slate-300">
             En un grupo, todos los miembros ven tu nombre y lo que escuchas de los últimos 40 días: título,
             artista, hora y duración. Viaja cifrado de extremo a extremo por relays públicos de Nostr, que no
             pueden leerlo pero sí ven la IP de tu móvil. Al salir se retira lo tuyo del grupo.
           </p>
-          <label class="mt-2.5 flex items-start gap-2 text-[11px] font-semibold text-white">
-            <input v-model="aceptaAviso" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#1ed760]" data-acepto-grupos>
-            <span>Entendido, quiero compartirlo con el grupo</span>
+          <label class="flex min-h-[44px] items-center gap-3 text-[15px] font-bold leading-tight text-white">
+            <input v-model="aceptaAviso" type="checkbox" class="h-6 w-6 shrink-0 accent-[#1ed760]" data-acepto-grupos>
+            <span class="min-w-0">Entendido, quiero compartirlo con el grupo</span>
           </label>
         </div>
 
-        <template v-if="accion === 'crear'">
-          <input v-model.trim="groupNameInput" class="sk-input mt-3" maxlength="32" placeholder="Nombre del grupo (opcional)">
-          <button class="sk-btn sk-btn-primary sk-btn-sm mt-3 w-full" :disabled="!canUseName || !aceptaAviso || busy" @click="onCreate">
-            Crear grupo
-          </button>
-          <p class="mt-2 text-[11px] text-slate-500">Serás el administrador: sólo tú podrás invitar y expulsar.</p>
-        </template>
+        <button v-if="accion === 'crear'" type="button" class="sk-btn sk-btn-primary w-full" :disabled="!canUseName || !aceptaAviso || busy" @click="onCreate">Crear grupo</button>
+        <button v-else type="button" class="sk-btn sk-btn-primary w-full" :disabled="!canUseName || !aceptaAviso || !codigoInput || busy" @click="onJoin">Unirme al grupo</button>
 
-        <template v-else>
-          <input
-            v-model.trim="codigoInput"
-            class="sk-input mt-3 w-full font-mono"
-            placeholder="Código de invitación (K7QM-4TXD)"
-            autocapitalize="characters"
-            autocomplete="off"
-            spellcheck="false"
-          >
-          <button class="sk-btn sk-btn-primary sk-btn-sm mt-3 w-full" :disabled="!canUseName || !aceptaAviso || !codigoInput || busy" @click="onJoin">
-            Unirme al grupo
-          </button>
-          <p class="mt-2 text-[11px] text-slate-500">El código lo genera el administrador del grupo y vale 1 hora.</p>
-        </template>
+        <p v-if="error" class="rounded-2xl bg-rose-400/[0.16] px-4 py-3 text-sm font-semibold leading-snug text-rose-200" role="alert">{{ error }}</p>
+        <p v-else-if="message" class="text-sm font-semibold text-brand-300">{{ message }}</p>
       </div>
-
-      <div v-if="error" class="mt-3 rounded-card bg-rose-500/[0.16] px-3.5 py-3">
-        <p class="text-xs text-rose-200">{{ error }}</p>
-      </div>
-      <p v-else-if="message" class="mt-3 text-xs text-brand-400">{{ message }}</p>
     </HojaInferior>
   </div>
 </template>
@@ -127,7 +103,7 @@
 /**
  * Panel de un grupo de Grupos: sus resultados, la invitación exprés y la hoja
  * para crear o unirse a otro. Los grupos viven en los móviles (LocalHost), sin
- * servidor. La lista de grupos y las opciones de añadir están en CommunityView.
+ * servidor. El selector de grupos y el «+» están en CommunityView.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useLocalLeague } from '@/composables/useLocalLeague'
@@ -136,13 +112,13 @@ import GrupoDetalle from '@/components/grupos/GrupoDetalle.vue'
 import InvitacionExpres from '@/components/grupos/InvitacionExpres.vue'
 import HojaInferior from '@/components/grupos/HojaInferior.vue'
 import GrupoIcono from '@/components/grupos/GrupoIcono.js'
-import OpcionFila from '@/components/OpcionFila.vue'
+import Tesela from '@/components/visual/Tesela.vue'
 import { conectarLocal, grupoLocalPedido } from '@/lib/comunidadLocal'
 
 const props = defineProps({
   /** Hoja de «Nuevo grupo»: '' cerrada, o la acción con la que se abre ('crear' | 'unirme'). */
   nuevo: { type: String, default: '' },
-  /** Id del grupo cuyo panel está abierto (donde se monta el detalle). */
+  /** Id del grupo elegido en el selector. */
   abierto: { type: String, default: '' }
 })
 const emit = defineEmits(['update:nuevo'])
@@ -192,8 +168,8 @@ watch(aceptaAviso, (v) => {
 })
 
 const opciones = [
-  { id: 'crear', icon: 'plus', title: 'Crear grupo', description: 'Abres uno nuevo y eres su administrador.' },
-  { id: 'unirme', icon: 'key', title: 'Unirme', description: 'Con el código de un amigo.' }
+  { id: 'crear', icon: 'plus', tono: 'brand', title: 'Crear uno', description: 'Tú invitas y expulsas' },
+  { id: 'unirme', icon: 'key', tono: 'violet', title: 'Unirme', description: 'Con el código de un amigo' }
 ]
 
 const canUseName = computed(() => (displayName.value || '').trim().length >= 3)
@@ -294,12 +270,12 @@ async function onRefresh () {
   await refreshAll({ silent: false })
 }
 
-// El desplegable de CommunityView lee el estado en vivo (estado de entrada,
+// El selector de CommunityView lee el estado en vivo (estado de entrada,
 // miembros, cifras) en vez de la caché de localStorage. Se le pasan los objetos
-// reactivos, no una copia, para que siga al día con el panel cerrado.
+// reactivos, no una copia, para que siga al día.
 conectarLocal({ state, statuses, members, semanas })
 
-// Un grupo elegido en el desplegable: se atiende al montar o al momento.
+// Un grupo elegido en el selector: se atiende al montar o al momento.
 watch(grupoLocalPedido, (id) => {
   if (!id) return
   grupoLocalPedido.value = ''

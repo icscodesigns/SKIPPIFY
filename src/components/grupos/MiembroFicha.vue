@@ -1,178 +1,74 @@
 <template>
   <li
-    class="ficha relative overflow-hidden rounded-card transition-colors"
-    :class="[
-      ficha.yo ? 'bg-brand-400/[0.10] ring-1 ring-inset ring-brand-400/30' : 'bg-white/[0.04]',
-      sinDatos ? 'opacity-70' : ''
-    ]"
+    class="ficha overflow-hidden rounded-3xl"
+    :class="[ficha.yo ? 'bg-brand-400/[0.12]' : 'bg-white/[0.06]', sinDatos ? 'opacity-70' : '']"
     :style="{ '--retardo': `${indice * 70}ms` }"
     :data-miembro="ficha.id"
   >
-    <!-- Cabecera: siempre visible. Tocarla despliega las cifras; el icono de
-         información (hermano, no hijo: un botón dentro de otro no es válido)
-         despliega el registro de funcionalidad de ESTE miembro. -->
-    <div class="flex items-center">
+    <!-- Tocar la cabecera abre las cifras. El parecido contigo va aparte: abre el cara a cara. -->
+    <div class="flex items-center gap-1.5 p-3">
       <button
-        type="button"
-        class="flex min-w-0 flex-1 items-center gap-2.5 py-3 pl-3 pr-1 text-left"
-        :class="expandible ? 'hover:bg-white/[0.03]' : 'cursor-default'"
-        :aria-expanded="expandible ? abierta : undefined"
-        :aria-controls="expandible ? `ficha-${ficha.id}` : undefined"
-        :disabled="!expandible"
-        @click="abierta = !abierta"
+        type="button" class="flex min-w-0 flex-1 items-center gap-3 text-left" :class="expandible ? '' : 'cursor-default'"
+        :aria-expanded="expandible ? abierta : undefined" :aria-controls="expandible ? `ficha-${ficha.id}` : undefined" :disabled="!expandible" @click="abierta = !abierta"
       >
-        <!-- Avatar con anillo (su tiempo respecto al que más ha escuchado) y,
-             en su esquina, la medalla del puesto. -->
-        <span class="relative h-11 w-11 shrink-0">
-          <svg viewBox="0 0 44 44" class="absolute inset-0 h-11 w-11 -rotate-90" aria-hidden="true">
-            <circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="3" class="text-white/[0.08]" />
-            <circle
-              cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"
-              class="anillo text-brand-400"
-              :stroke-dasharray="CIRCUNFERENCIA"
-              :stroke-dashoffset="CIRCUNFERENCIA * (1 - (visible ? progreso : 0))"
-            />
+        <!-- El anillo es su tiempo respecto al que más ha escuchado. -->
+        <span class="relative h-14 w-14 shrink-0">
+          <svg viewBox="0 0 56 56" class="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+            <circle cx="28" cy="28" r="25.5" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="5" />
+            <circle cx="28" cy="28" r="25.5" fill="none" :stroke="colorPersona(ficha.nombre)" stroke-width="5" stroke-linecap="round" class="anillo" :stroke-dasharray="CIRCUNFERENCIA" :stroke-dashoffset="CIRCUNFERENCIA * (1 - (visible ? progreso : 0))" />
           </svg>
-          <span
-            class="absolute inset-[5px] flex items-center justify-center rounded-full text-sm font-bold"
-            :class="ficha.yo ? 'bg-brand-400 text-black' : 'bg-white/[0.12] text-slate-100'"
-          >{{ inicialDe(ficha.nombre) }}</span>
-          <span class="absolute -bottom-1 -left-1 flex rounded-full ring-2 ring-[#1c1c1c]"><Medalla tamano="sm" :posicion="posicion" :sin-datos="sinDatos" /></span>
+          <Avatar :nombre="ficha.nombre" class="absolute inset-2 text-lg" />
+          <span class="absolute -bottom-1 -left-1 flex rounded-full ring-[3px] ring-ink-600"><Medalla tamano="sm" :posicion="posicion" :sin-datos="sinDatos" /></span>
         </span>
-
         <span class="min-w-0 flex-1">
-          <span class="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <span class="sk-clamp-2 text-sm font-semibold text-white">{{ ficha.nombre }}</span>
-            <span v-if="ficha.yo" class="text-[10px] font-bold uppercase tracking-wider text-brand-400">tú</span>
-            <span v-if="ficha.admin" class="sk-chip !px-2 !py-0.5 !text-[10px]">Admin</span>
-          </span>
-          <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
-            <template v-if="!sinDatos">
-              <span class="font-mono text-xs font-bold tabular-nums text-brand-400">{{ formatearHoras(ficha.minutos) }}</span>
-              <span>{{ ficha.canciones }} canciones</span>
-            </template>
-            <span v-else>{{ sinDatosTexto }}</span>
-          </span>
+          <span class="sk-clamp-2 text-base font-extrabold leading-tight text-white [overflow-wrap:anywhere]">{{ ficha.nombre }}<span v-if="ficha.yo" class="text-brand-300"> (tú)</span></span>
+          <span v-if="!sinDatos" class="mt-0.5 block text-sm font-bold leading-snug text-slate-300">{{ formatearHoras(ficha.minutos) }}</span>
+          <span class="block text-[13px] font-semibold leading-snug text-slate-400">{{ sinDatos ? sinDatosTexto : `${ficha.canciones} canciones` }}<template v-if="ficha.admin"> · admin</template></span>
         </span>
-
-        <GrupoIcono
-          v-if="expandible"
-          name="chevron"
-          class="h-4 w-4 shrink-0 text-slate-500 transition-transform duration-300 max-[299px]:hidden"
-          :class="abierta ? '-rotate-90' : 'rotate-90'"
-        />
       </button>
-
-      <button
-        v-if="descargar"
-        type="button"
-        class="mx-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors"
-        :class="registroAbierto ? 'bg-brand-400 text-black' : 'bg-white/[0.08] text-slate-300 hover:bg-white/[0.16]'"
-        :aria-expanded="registroAbierto"
-        :aria-controls="`registro-${ficha.id}`"
-        :aria-label="`Registro de funcionalidad de ${ficha.nombre}`"
-        title="Registro de funcionalidad"
-        data-info-registro
-        @click="registroAbierto = !registroAbierto"
-      >
-        <GrupoIcono name="info" class="h-4 w-4" />
+      <button v-if="comun !== null && comun !== undefined" type="button" class="shrink-0 rounded-full" :aria-label="`${comun} % en común: comparar`" title="La parte de su escucha que coincide con la tuya, artista a artista" data-comun @click="$emit('comparar', ficha.id)">
+        <Aro class="w-14" :valor="comun" :grosor="9"><span class="text-[13px] font-black leading-none text-white tabular-nums">{{ comun }} %</span><span class="sr-only">{{ comun }} % en común</span></Aro>
       </button>
+      <GrupoIcono v-if="expandible" name="chevron" class="h-5 w-5 shrink-0 text-slate-400 transition-transform duration-300 max-[359px]:hidden" :class="abierta ? '-rotate-90' : 'rotate-90'" />
     </div>
 
-    <!-- % de escucha común contigo: sólo en la ficha de los demás. Abre el cara a
-         cara, así que es un botón propio, fuera del que despliega la ficha. -->
-    <div v-if="comun !== null && comun !== undefined" class="-mt-1.5 pb-2.5 pl-[66px] pr-3">
-      <button
-        type="button"
-        class="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-brand-400/[0.14] px-3 py-1 text-[11px] font-bold text-brand-300 transition-colors hover:bg-brand-400/[0.24]"
-        title="La parte de su escucha que coincide con la tuya, artista a artista"
-        data-comun
-        @click="$emit('comparar', ficha.id)"
-      >
-        <GrupoIcono name="users" class="h-3.5 w-3.5" />{{ comun }} % en común<GrupoIcono name="chevron" class="h-3 w-3" />
-      </button>
-    </div>
-
-    <!-- Registro de funcionalidad de este miembro (icono de información). -->
-    <div :id="`registro-${ficha.id}`" class="desplegable grid" :class="registroAbierto ? 'abierta' : ''" :inert="!registroAbierto">
+    <div v-if="expandible" :id="`ficha-${ficha.id}`" class="desplegable grid" :class="abierta ? 'abierta' : ''" :inert="!abierta">
       <div class="min-h-0 overflow-hidden">
-        <div class="px-3 pb-3">
-          <RegistroMiembro v-if="descargar" :registro="registro" :descargar="descargar" />
-        </div>
-      </div>
-    </div>
-
-    <!-- Cifras desplegables. Se quedan en el DOM (también para lectores de
-         pantalla con la ficha abierta); la altura anima con grid-rows. -->
-    <div
-      v-if="expandible"
-      :id="`ficha-${ficha.id}`"
-      class="desplegable grid"
-      :class="abierta ? 'abierta' : ''"
-    >
-      <div class="min-h-0 overflow-hidden">
-        <div class="space-y-3 px-3 pb-3">
-          <!-- Lo más escuchado, con las veces que sonó. -->
-          <div v-if="!sinDatos && (ficha.artista || ficha.tema)" class="grid gap-1.5 sm:grid-cols-2">
-            <p v-if="ficha.artista" class="flex min-w-0 items-center gap-2 rounded-md bg-white/[0.05] px-2.5 py-2 text-[11px]" :title="ficha.artista">
-              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-400/15 text-brand-300">
-                <GrupoIcono name="mic" class="h-3.5 w-3.5" />
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block text-[10px] uppercase tracking-wider text-slate-500">Artista top</span>
-                <span class="block truncate font-semibold text-slate-100">{{ ficha.artista }}</span>
-              </span>
-              <span v-if="ficha.artistaVeces > 1" class="veces shrink-0 rounded-full bg-white/[0.08] px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-300">×{{ ficha.artistaVeces }}</span>
-            </p>
-            <p v-if="ficha.tema" class="flex min-w-0 items-center gap-2 rounded-md bg-white/[0.05] px-2.5 py-2 text-[11px]" :title="ficha.tema">
-              <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-400/15 text-brand-300">
-                <GrupoIcono name="note" class="h-3.5 w-3.5" />
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block text-[10px] uppercase tracking-wider text-slate-500">Tema top</span>
-                <span class="block truncate font-semibold text-slate-100">{{ ficha.tema }}</span>
-              </span>
-              <span v-if="ficha.temaVeces > 1" class="veces shrink-0 rounded-full bg-white/[0.08] px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-300">×{{ ficha.temaVeces }}</span>
-            </p>
-          </div>
-
-          <!-- Mosaico de cifras. -->
-          <ul v-if="!sinDatos && cifras.length" class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-            <li
-              v-for="(c, i) in cifras"
-              :key="c.clave"
-              class="cifra rounded-md bg-white/[0.04] px-2.5 py-2"
-              :style="{ '--orden': i }"
-              :data-cifra="c.clave"
-            >
-              <span class="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-500">
-                <GrupoIcono :name="c.icono" class="h-3.5 w-3.5 text-brand-300" />{{ c.etiqueta }}
-              </span>
-              <span class="mt-1 block truncate text-sm font-bold text-white">{{ c.valor }}</span>
-              <span v-if="c.progreso !== undefined" class="mt-1.5 block h-1 overflow-hidden rounded-full bg-white/[0.08]">
-                <span
-                  class="barra block h-full rounded-full bg-brand-400"
-                  :style="{ width: `${Math.round((abierta && visible ? c.progreso : 0) * 100)}%` }"
-                />
-              </span>
-              <span v-if="c.detalle" class="mt-1 block truncate text-[10px] text-slate-500">{{ c.detalle }}</span>
+        <div class="flex flex-col gap-3 px-3 pb-3">
+          <ul v-if="!sinDatos && (ficha.artista || ficha.tema)" class="flex flex-col gap-3 rounded-[20px] bg-white/[0.06] p-3">
+            <li v-for="x in tops" :key="x.rotulo" class="flex min-w-0 items-center gap-3">
+              <Disco :artista="x.disco" class="h-12 w-12" />
+              <span class="min-w-0 flex-1"><span class="block text-[13px] font-semibold text-slate-400">{{ x.rotulo }}</span><span class="block truncate text-[15px] font-bold text-white" :title="x.texto">{{ x.texto }}</span></span>
+              <span v-if="x.veces > 1" class="veces shrink-0 text-[15px] font-black text-white tabular-nums">×{{ x.veces }}</span>
             </li>
           </ul>
 
-          <p v-if="ficha.desde" class="text-[10px] text-slate-500">Miembro desde {{ ficha.desde }}</p>
+          <ul v-if="!sinDatos && cifras.length" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <li v-for="(c, i) in cifras" :key="c.clave" class="cifra min-w-0 rounded-[18px] bg-white/[0.06] p-3" :style="{ '--orden': i }" :data-cifra="c.clave">
+              <GrupoIcono :name="c.icono" class="h-6 w-6" :style="{ color: colorPersona(ficha.nombre) }" />
+              <span class="mt-2 block text-[17px] font-black leading-tight text-white [overflow-wrap:anywhere]">{{ c.valor }}</span>
+              <span class="mt-0.5 block text-[13px] font-semibold leading-tight text-slate-300">{{ c.etiqueta }}</span>
+              <span v-if="c.progreso !== undefined" class="mt-2 block h-2 overflow-hidden rounded-full bg-white/[0.1]"><span class="barra block h-full rounded-full" :style="{ width: `${Math.round((abierta && visible ? c.progreso : 0) * 100)}%`, background: colorPersona(ficha.nombre) }" /></span>
+              <span v-if="c.detalle" class="mt-1 block text-xs font-medium leading-tight text-slate-400">{{ c.detalle }}</span>
+            </li>
+          </ul>
 
-          <!-- Sólo el administrador, nunca sobre sí mismo, y sólo con la ficha
-               desplegada: así no hay un botón destructivo a la vista de todos. -->
-          <div v-if="puedeExpulsar" class="flex justify-end">
-            <button
-              type="button"
-              class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold text-rose-300 transition-colors hover:bg-rose-500/[0.16]"
-              :data-expulsar="ficha.id"
-              @click="pedirExpulsion"
-            >
-              <GrupoIcono name="userX" class="h-3.5 w-3.5" />{{ confirmandoExpulsion ? '¿Seguro? Pulsa otra vez' : 'Expulsar' }}
-            </button>
-          </div>
+          <p v-if="ficha.desde" class="text-[13px] text-slate-400">Miembro desde {{ ficha.desde }}</p>
+
+          <!-- Registro de funcionalidad de este miembro. -->
+          <button
+            v-if="descargar" type="button" class="flex min-h-[44px] items-center gap-3 text-left" :aria-expanded="registroAbierto" :aria-controls="`registro-${ficha.id}`"
+            :aria-label="`Registro de funcionalidad de ${ficha.nombre}`" data-info-registro @click="registroAbierto = !registroAbierto"
+          >
+            <GrupoIcono name="info" class="h-6 w-6 shrink-0 text-slate-400" /><span class="min-w-0 flex-1 text-sm font-bold text-white">Registro del motor</span>
+            <GrupoIcono name="chevron" class="h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200" :class="registroAbierto ? '-rotate-90' : 'rotate-90'" />
+          </button>
+          <RegistroMiembro v-if="descargar" v-show="registroAbierto" :id="`registro-${ficha.id}`" :registro="registro" :descargar="descargar" />
+
+          <!-- Sólo el administrador, nunca sobre sí mismo, y sólo con la ficha abierta. -->
+          <button v-if="puedeExpulsar" type="button" class="sk-btn sk-btn-danger sk-btn-sm self-start" :data-expulsar="ficha.id" @click="pedirExpulsion">
+            <GrupoIcono name="userX" class="h-5 w-5" />{{ confirmandoExpulsion ? '¿Seguro? Pulsa otra vez' : 'Expulsar' }}
+          </button>
         </div>
       </div>
     </div>
@@ -181,21 +77,27 @@
 
 <script setup>
 /**
- * Ficha de un miembro en el panel «Miembros y resultados».
+ * Ficha de un miembro del grupo.
  *
- * Plegada enseña lo esencial (puesto, nombre, tiempo y un anillo con su parte
- * respecto al que más ha escuchado); al tocarla se despliega lo más escuchado
- * y el mosaico de cifras. Las animaciones (anillo, barras, despliegue, brillo
+ * Plegada enseña su puesto, su tiempo (en el anillo, respecto al que más ha
+ * escuchado) y cuánto coincide contigo; al tocarla se abren lo que más escucha,
+ * sus cifras y el registro del motor. Las animaciones (anillo, barras, despliegue, brillo
  * del primer puesto) se apagan con «reducir movimiento».
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
 import GrupoIcono from './GrupoIcono.js'
 import Medalla from './Medalla.vue'
 import RegistroMiembro from './RegistroMiembro.vue'
-import { formatearHoras, inicialDe } from '@/lib/gruposResumen'
+import Aro from '@/components/visual/Aro.vue'
+import Avatar from '@/components/visual/Avatar.vue'
+import Disco from '@/components/visual/Disco.vue'
+import { colorDe } from '@/lib/colores'
+import { formatearHoras } from '@/lib/gruposResumen'
 import { cifrasDe } from '@/lib/gruposExtras'
 
-const CIRCUNFERENCIA = 2 * Math.PI * 20
+const CIRCUNFERENCIA = 2 * Math.PI * 25.5
+
+const colorPersona = inject('colorPersona', colorDe)
 
 const props = defineProps({
   ficha: { type: Object, required: true },
@@ -234,10 +136,14 @@ function pedirExpulsion () {
 onBeforeUnmount(() => clearTimeout(confirmTimer))
 
 const sinDatos = computed(() => !(Number(props.ficha.minutos) > 0))
-/** Con datos se despliegan las cifras; sin ellos, sólo hay algo que abrir si se puede expulsar. */
-const expandible = computed(() => !sinDatos.value || props.puedeExpulsar)
+/** Con datos se despliegan las cifras; sin ellos, el registro y expulsar. */
+const expandible = computed(() => !sinDatos.value || props.puedeExpulsar || !!props.descargar)
 const abierta = ref(props.abiertaAlInicio && expandible.value)
 const registroAbierto = ref(false)
+const tops = computed(() => [
+  { rotulo: 'Su artista', texto: props.ficha.artista, disco: props.ficha.artista, veces: props.ficha.artistaVeces },
+  { rotulo: 'Su canción', texto: props.ficha.tema, disco: props.ficha.tema, veces: props.ficha.temaVeces }
+].filter(x => x.texto))
 const cifras = computed(() => cifrasDe(props.ficha.datos))
 
 // El anillo y las barras parten de cero y crecen al montarse la ficha. En el

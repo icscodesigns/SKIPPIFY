@@ -62,21 +62,21 @@
         class="sk-header sticky top-0 z-30"
         :class="scrolled ? 'sk-header--solid' : ''"
       >
-        <div class="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
-          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-400 shadow-glow md:hidden">
-            <BrandMark class="h-[22px] w-[22px] text-black" />
+        <div class="mx-auto flex h-[4.5rem] max-w-[90rem] items-center gap-3 px-4 sm:px-6">
+          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-400 text-tinta max-[359px]:h-10 max-[359px]:w-10 md:hidden">
+            <BrandMark class="h-[27px] w-[27px]" />
           </div>
 
           <!-- Sólo el título, centrado en vertical con el logotipo y los botones
                (la fila es `items-center`) y a una línea: si no cabe, se recorta con
                puntos suspensivos, así la cabecera no cambia de altura entre pestañas. -->
-          <h1 class="min-w-0 flex-1 truncate text-xl font-extrabold leading-tight tracking-tightest text-white sm:text-2xl">
+          <h1 class="min-w-0 flex-1 truncate text-[22px] font-extrabold leading-tight tracking-[-0.03em] text-white min-[375px]:text-[28px]">
             {{ currentTabTitle }}
           </h1>
 
           <!-- Estado en vivo, siempre visible sin volver a Inicio. -->
           <span
-            class="hidden shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-bold lg:inline-flex"
+            class="hidden shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold lg:inline-flex"
             :class="statusPill.classes"
           >
             <span class="h-2 w-2 rounded-full" :class="statusPill.dot" />
@@ -89,7 +89,7 @@
             v-if="tour.showHeaderIcon.value"
             type="button"
             data-tour="resume"
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-400/[0.18] text-brand-300 transition-colors hover:bg-brand-400/[0.28]"
+            class="sk-redondo !bg-brand-400/[0.18] !text-brand-300 min-[375px]:!h-12 min-[375px]:!w-12"
             aria-label="Retomar el tour de la app"
             @click="tour.resume()"
           >
@@ -107,7 +107,7 @@
             v-if="guiaActual && guiaActual.showHeaderIcon.value"
             type="button"
             :data-tour="`guia-${guiaActual.id}`"
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-400/[0.18] text-brand-300 transition-colors hover:bg-brand-400/[0.28]"
+            class="sk-redondo !bg-brand-400/[0.18] !text-brand-300 min-[375px]:!h-12 min-[375px]:!w-12"
             :aria-label="guiaActual.botonLabel"
             @click="guiaActual.open()"
           >
@@ -121,17 +121,14 @@
                engranaje de Spotify. -->
           <button
             type="button"
-            class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-slate-300 transition-colors hover:bg-white/[0.16] hover:text-white md:hidden"
+            class="sk-redondo relative min-[375px]:!h-12 min-[375px]:!w-12 md:hidden"
             aria-label="Configuración"
             @click="router.push('/settings')"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
+            <NavIcon name="shield" class="h-6 w-6" />
             <span
               v-if="ajustesPendientes.length"
-              class="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-rose-400 ring-2 ring-ink-800"
+              class="absolute right-0.5 top-0.5 h-3 w-3 rounded-full bg-rose-400 ring-2 ring-ink-800"
             />
           </button>
         </div>
@@ -142,21 +139,21 @@
         <button
           v-if="ajustesPendientes.length && !tour.state.open && route.path !== '/settings'"
           type="button"
-          class="flex w-full items-center gap-3 bg-amber-400/[0.14] px-4 py-2.5 text-left transition-colors hover:bg-amber-400/[0.22] sm:px-6"
+          class="mx-auto mb-2 flex w-[calc(100%-2rem)] max-w-[87rem] items-center gap-3 rounded-pozo bg-amber-400 px-4 py-3 text-left text-tinta transition-colors hover:bg-amber-300 sm:w-[calc(100%-3rem)]"
           @click="router.push('/settings')"
         >
-          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-400/25 text-sm">⚠️</span>
+          <AjusteIcon name="alerta" class="h-7 w-7 shrink-0" />
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-xs font-bold text-amber-100">
+            <span class="block text-sm font-extrabold leading-tight">
               {{ ajustesPendientes.length === 1 ? 'Falta un ajuste por activar' : `Faltan ${ajustesPendientes.length} ajustes por activar` }}
             </span>
-            <span class="block truncate text-[11px] text-amber-200/80">{{ ajustesPendientesTexto }}</span>
+            <span class="mt-0.5 block truncate text-xs font-semibold">{{ ajustesPendientesTexto }}</span>
           </span>
-          <span class="shrink-0 text-[11px] font-bold text-amber-200">Configurar →</span>
+          <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
         </button>
       </header>
 
-      <main class="sk-main mx-auto w-full max-w-7xl flex-1 px-4 pt-5 sm:px-6">
+      <main class="sk-main mx-auto w-full max-w-[90rem] flex-1 px-4 pt-1 sm:px-6">
         <router-view v-slot="{ Component }">
           <Transition name="view" mode="out-in">
             <component
@@ -181,6 +178,8 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import AppSidebar from '@/components/AppSidebar.vue'
+import AjusteIcon from '@/components/AjusteIcon.vue'
+import NavIcon from '@/components/NavIcon.js'
 import AppTour from '@/components/AppTour.vue'
 import UpdateBanner from '@/components/UpdateBanner.vue'
 import AvisoFlotante from '@/components/AvisoFlotante.vue'
@@ -420,7 +419,7 @@ onBeforeUnmount(() => {
 }
 
 .sk-header--solid {
-  background-color: rgba(18, 18, 18, 0.88);
+  background-color: rgba(11, 11, 13, 0.9);
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);

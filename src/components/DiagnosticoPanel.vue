@@ -1,62 +1,18 @@
 <template>
-  <div class="space-y-2" data-diagnostico>
-    <!-- La tarjeta que lanza el diagnóstico. Su texto es fijo y el indicador de
-         progreso ocupa siempre el mismo sitio (#fin): no cambia ni de ancho ni
-         de alto mientras comprueba, así que no hay parpadeo. -->
-    <OpcionFila
-      as="button"
-      tono="sky"
-      class="w-full"
-      :aria-busy="ocupado"
-      titulo="¿Por qué no detecta?"
-      detalle="Diagnóstico guiado con el arreglo en un toque."
-      @click="ejecutar()"
-    >
-      <template #icono><AjusteIcon name="pulso" class="h-8 w-8" /></template>
-      <template #fin>
-        <span class="flex h-5 w-5 shrink-0 items-center justify-center" aria-hidden="true">
-          <span v-if="ocupado" class="h-4 w-4 animate-spin rounded-full border-2 border-sky-300/30 border-t-sky-200" />
-        </span>
-      </template>
-    </OpcionFila>
+  <div v-if="resultado" class="flex flex-col gap-3" data-diagnostico :aria-busy="ocupado">
+    <p class="rounded-2xl px-4 py-3 text-sm font-semibold leading-snug" :class="resultado.problemas ? 'bg-amber-400/[0.14] text-amber-100' : 'bg-brand-400/[0.14] text-brand-100'" role="status" data-diagnostico-resumen>{{ resultado.resumen }}</p>
+    <p v-if="mensaje" class="rounded-2xl bg-white/[0.07] px-4 py-3 text-sm leading-snug text-slate-200" role="status">{{ mensaje }}</p>
 
-    <template v-if="resultado">
-      <p
-        class="rounded-card px-3 py-2.5 text-xs leading-relaxed"
-        :class="resultado.problemas ? 'bg-amber-400/[0.14] text-amber-100' : 'bg-brand-400/[0.14] text-brand-100'"
-        role="status"
-        data-diagnostico-resumen
-      >{{ resultado.resumen }}</p>
-
-      <p v-if="mensaje" class="rounded-card bg-white/[0.06] px-3 py-2.5 text-xs leading-relaxed text-slate-200" role="status">{{ mensaje }}</p>
-
-      <!-- Una tarjeta compacta por comprobación; el botón del arreglo va debajo,
-           fuera de la tarjeta, para no pasar del alto de referencia. -->
-      <div v-for="it in resultado.items" :key="it.id" :data-comprobacion="it.id" :data-estado="it.estado">
-        <OpcionFila
-          as="article"
-          compacta
-          plana
-          :color-tesela="it.estado !== 'nd'"
-          :tenue="it.estado === 'nd'"
-          :tono="TONOS[it.estado]"
-          :titulo="it.titulo"
-          :detalle="it.detalle"
-          :aria-label="`${ETIQUETAS[it.estado]}: ${it.titulo}. ${it.detalle}`"
-        >
-          <template #icono><AjusteIcon :name="ICONOS[it.estado]" class="h-6 w-6" /></template>
-        </OpcionFila>
-
-        <button
-          v-if="it.arreglo"
-          type="button"
-          class="sk-btn sk-btn-sm mt-2 w-full sm:w-auto"
-          :class="CLASE_BOTON[it.estado]"
-          :disabled="aplicando"
-          @click="arreglar(it)"
-        >{{ it.arreglo.etiqueta }}</button>
-      </div>
-    </template>
+    <ul class="flex flex-col gap-3">
+      <li v-for="it in resultado.items" :key="it.id" class="flex items-start gap-3" :data-comprobacion="it.id" :data-estado="it.estado">
+        <AjusteIcon :name="ICONOS[it.estado]" class="mt-0.5 h-7 w-7 shrink-0" :class="TONOS[it.estado]" role="img" :aria-label="ETIQUETAS[it.estado]" />
+        <div class="min-w-0 flex-1">
+          <p class="text-[15px] font-bold leading-tight text-white">{{ it.titulo }}</p>
+          <p class="mt-0.5 text-[13px] leading-snug text-slate-400">{{ it.detalle }}</p>
+          <button v-if="it.arreglo" type="button" class="sk-btn sk-btn-sm mt-2" :class="CLASE_BOTON[it.estado]" :disabled="aplicando" @click="arreglar(it)">{{ it.arreglo.etiqueta }}</button>
+        </div>
+      </li>
+    </ul>
   </div>
 </template>
 
@@ -77,14 +33,13 @@ import { useNotifListener } from '@/composables/useNotifListener'
 import { useSpotify } from '@/composables/useSpotify'
 import { evaluarDiagnostico } from '@/lib/diagnostico'
 import AjusteIcon from '@/components/AjusteIcon.vue'
-import OpcionFila from '@/components/OpcionFila.vue'
 
 const router = useRouter()
 const { getPlugin, activarPermiso, abrirAccesoNotificaciones, isCapacitor } = useNotifListener()
 const spotify = useSpotify()
 
 const ICONOS = { ok: 'comprobado', fallo: 'cruz', aviso: 'alerta', info: 'informacion', nd: 'guion' }
-const TONOS = { ok: 'brand', fallo: 'rose', aviso: 'amber', info: 'sky', nd: 'brand' }
+const TONOS = { ok: 'text-brand-400', fallo: 'text-rose-400', aviso: 'text-amber-300', info: 'text-sky-400', nd: 'text-slate-400' }
 const ETIQUETAS = { ok: 'Correcto', fallo: 'Problema', aviso: 'Aviso', info: 'Información', nd: 'No disponible' }
 const CLASE_BOTON = {
   ok: 'bg-white/[0.08] text-slate-200 hover:bg-white/[0.16]',
@@ -194,6 +149,9 @@ function alVolver () {
     ejecutar({ limpiar: false })
   }
 }
+
+// Se lanza desde su botón de «Ayuda».
+defineExpose({ ejecutar })
 
 onMounted(() => document.addEventListener('visibilitychange', alVolver))
 onUnmounted(() => document.removeEventListener('visibilitychange', alVolver))

@@ -136,12 +136,12 @@ async function main () {
   check('el primero marcado como actual', /class="(is-current tour-dot|tour-dot is-current)"/.test(html))
   check('muestra la versión', html.includes('tour-badge'))
   check('el esquema es de adorno (inert)', /tour-screen[^>]*inert/.test(html))
-  check('y se construye con los componentes de la app (StatTile)', html.includes('sk-stat-hint') || html.includes('sk-eyebrow'))
+  check('y se construye con los componentes de la app ', html.includes('sk-disco') || /<circle/.test(html.slice(html.indexOf('tour-screen'))))
   check('tiene el botón «Abrir esta ventana»', html.includes('Abrir esta ventana'))
   check('en el primer paso «Anterior» está desactivado', /disabled[^>]*>\s*Anterior/.test(html))
-  const puntos = (html.match(/<li><div class="[^"]*rounded-xl border/g) || []).length
+  const puntos = (html.match(/<li><div class="[^"]*rounded-\[20px\] border/g) || []).length
   check('con entre dos y cuatro tarjetas de opción', puntos >= 2 && puntos <= 4, `(hay ${puntos})`)
-  check('compactas (tesela de 40 px, no la grande)', html.includes('h-10 w-10 rounded-xl') && !html.includes('h-14 w-14'))
+  check('compactas (tesela de 44 px, no la grande)', html.includes('h-11 w-11 rounded-[14px]') && !html.includes('h-14 w-14'))
   check('y sin viñetas sueltas', !html.includes('rounded-full bg-brand-400'))
 
   console.log('\nEstado del tour')
@@ -274,7 +274,7 @@ async function main () {
   check('el panel se pinta', htmlG.includes('Cómo funciona la pestaña Macros'))
   check('son cuatro pasos', htmlG.includes('1 / 4') && MACROS_GUIDE_STEPS === 4 && (htmlG.match(/class="[^"]*gi-dot[ "]/g) || []).length === MACROS_GUIDE_STEPS)
   check('la clave es la v2 (el contenido cambió: se vuelve a ver)', MACROS_GUIDE_KEY === 'skippify.macros-guide.v2')
-  check('los puntos son tarjetas de opción compactas', htmlG.includes('h-10 w-10 rounded-xl') && htmlG.includes('Tú decides cuándo'))
+  check('los puntos son tarjetas de opción compactas', htmlG.includes('h-11 w-11 rounded-[14px]') && htmlG.includes('Tú decides cuándo'))
   check('el primero es la ejecución manual', htmlG.includes('Macro sugerida: ejecución manual') && htmlG.includes('mg-tap'))
   check('y deja claro que es una sugerencia, no algo ya configurado',
     htmlG.includes('Una sugerencia') && htmlG.includes('Aún no la tienes configurada') && htmlG.includes('Macro sugerida · créala tú'))
@@ -324,13 +324,13 @@ async function main () {
     setup: () => ({ guia: guiaFunciones }),
     template: '<GuiaInteractiva :guia="guia" />'
   }))
-  const titulosF = ['Salto de duplicadas', 'Elige un modo de escucha', 'Calibra el salto', 'Silencia los anuncios', 'Temporizador', 'Paneles plegables']
-  const clavesEscena = ['fg-skip', 'Descubrimiento', 'Prueba guiada', 'Anuncio detectado', 'Música pausada', 'Sólo uno abierto']
+  const titulosF = ['Saltar repetidas', 'Elige un modo de escucha', 'Calibra el salto', 'Silencia los anuncios', 'Temporizador', 'Todo a la vista']
+  const clavesEscena = ['fg-skip', 'Descubrir', 'Prueba guiada', 'Anuncio detectado', 'Música pausada', 'Quedan 18 min']
   for (let i = 0; i < titulosF.length; i++) {
     gf.goTo(i)
     const h = await pintarF()
     check(`paso ${i + 1}: «${titulosF[i]}» con su escena y tarjetas compactas`,
-      h.includes(titulosF[i]) && h.includes(clavesEscena[i]) && h.includes('h-10 w-10 rounded-xl') && h.includes(`${i + 1} / 6`))
+      h.includes(titulosF[i]) && h.includes(clavesEscena[i]) && h.includes('h-11 w-11 rounded-[14px]') && h.includes(`${i + 1} / 6`))
   }
   check('y todos los puntos llevan icono propio (sin emoji)',
     guiaFunciones.pasos.every(p => p.puntos.every(pt => /^(ajuste|feature|macro):/.test(pt.icono) && !/\p{Extended_Pictographic}/u.test(pt.titulo + pt.detalle))))
@@ -358,7 +358,7 @@ async function main () {
     gg.goTo(i)
     const h = await pintarGr()
     check(`paso ${i + 1}: «${titulosGr[i]}» con su escena y tarjetas compactas`,
-      h.includes(titulosGr[i]) && h.includes(clavesGr[i]) && h.includes('h-10 w-10 rounded-xl') && h.includes(`${i + 1} / 5`))
+      h.includes(titulosGr[i]) && h.includes(clavesGr[i]) && h.includes('h-11 w-11 rounded-[14px]') && h.includes(`${i + 1} / 5`))
   }
   const textoGr = guiaGrupos.pasos.map(p => p.puntos.map(pt => pt.titulo + ' ' + pt.detalle).join(' ')).join(' ')
   check('explica cifrado, invitación de 1 hora, administrador, relays y la app cerrada',

@@ -21,11 +21,11 @@ export function dibujarWrappedGrupo (canvas, nombre, d, registro) {
   canvas.width = WRAPPED_ANCHO
   canvas.height = WRAPPED_ALTO
   const ctx = canvas.getContext('2d')
-  ctx.fillStyle = '#121212'
+  ctx.fillStyle = '#0b0b0d'
   ctx.fillRect(0, 0, WRAPPED_ANCHO, WRAPPED_ALTO)
   const L = crearLienzo(ctx, registro)
   const verde = '#1ed760'
-  const gris = '#b3b3b3'
+  const gris = '#b0b1b8'
   let y = ZONA_SEGURA.arriba + 32
 
   const mes = `${d.mes} ${d.anio}`.toUpperCase()

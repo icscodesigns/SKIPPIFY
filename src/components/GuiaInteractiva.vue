@@ -17,14 +17,14 @@
       <header class="flex items-center justify-between gap-3">
         <span class="gi-badge">{{ guia.etiqueta }}</span>
         <div class="flex items-center gap-2">
-          <span class="text-xs font-bold tabular-nums text-slate-400">{{ guia.state.step + 1 }} / {{ guia.total }}</span>
+          <span class="text-sm font-bold tabular-nums text-slate-400">{{ guia.state.step + 1 }} / {{ guia.total }}</span>
           <button
             type="button"
             class="gi-close"
             aria-label="Cerrar la guía. Podrás reabrirla desde el icono de la cabecera"
             @click="guia.minimize"
           >
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
@@ -38,7 +38,7 @@
           <component :is="paso.escena" v-bind="paso.escenaProps || {}" />
         </div>
 
-        <h3 class="mt-4 text-lg font-extrabold leading-tight tracking-tight text-white">{{ paso.titulo }}</h3>
+        <h3 class="mt-4 text-[22px] font-black leading-tight tracking-[-0.02em] text-white">{{ paso.titulo }}</h3>
         <GuiaPuntos class="mt-3" :puntos="paso.puntos" />
       </div>
 
@@ -112,29 +112,29 @@ watch(() => props.guia.state.open, async (abierto) => {
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   gap: 14px;
   max-height: 92dvh;
-  padding: 14px 16px 18px;
-  border-radius: 16px;
-  background: #242424;
+  padding: 14px 18px 18px;
+  border-radius: 28px;
+  background: #191a1e;
   box-shadow: 0 -12px 60px rgba(0, 0, 0, 0.65);
   outline: none;
 }
 
 .gi-badge {
-  padding: 3px 10px;
+  padding: 5px 12px;
   border-radius: 9999px;
   background: rgba(30, 215, 96, 0.16);
   color: #1ed760;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
 }
 
 .gi-close {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
-  color: #b3b3b3;
+  color: #b0b1b8;
   background: rgba(255, 255, 255, 0.08);
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -182,9 +182,8 @@ watch(() => props.guia.state.open, async (abierto) => {
   --ciclo: 6s;
   position: relative;
   overflow: hidden;
-  border-radius: 12px;
-  background: #121212;
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 24px;
+  background: #0b0b0d;
 }
 
 /* ── Entrada y salida del panel ─────────────────────────────────────── */

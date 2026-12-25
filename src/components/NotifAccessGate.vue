@@ -22,15 +22,15 @@
             </svg>
           </span>
           <div class="min-w-0">
-            <h2 id="sk-gate-title" class="text-lg font-extrabold leading-tight tracking-tight text-white">
+            <h2 id="sk-gate-title" class="text-[22px] font-black tracking-[-0.02em] leading-tight tracking-tight text-white">
               Activa el acceso a notificaciones
             </h2>
-            <p class="mt-0.5 text-[11px] font-semibold text-amber-300">Imprescindible para usar Skippify</p>
+            <p class="mt-0.5 text-sm font-semibold text-amber-300">Imprescindible para usar Skippify</p>
           </div>
         </div>
-        <p class="text-sm leading-relaxed text-slate-300">
+        <p class="text-[15px] leading-snug text-slate-300">
           Skippify lee la notificación de Spotify para saber qué canción suena. Sin
-          este permiso no puede saltar duplicadas, silenciar anuncios ni registrar
+          este permiso no puede saltar repetidas, silenciar anuncios ni registrar
           tus escuchas, así que la app queda bloqueada hasta que lo actives.
         </p>
       </div>
@@ -38,20 +38,20 @@
       <!-- ── Qué se lee y qué se hace con ello (aviso previo al permiso) ───── -->
       <div class="sk-card p-4" data-aviso-notificaciones>
         <p class="sk-eyebrow">Qué lee Skippify</p>
-        <ul class="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-300">
+        <ul class="mt-2 space-y-1.5 text-sm leading-snug text-slate-300">
           <li>Sólo las notificaciones de Spotify: canción, artista, álbum, duración y si está sonando. Las de cualquier otra app se ignoran.</li>
           <li>Con eso salta repetidas, silencia anuncios, ejecuta tus macros y guarda tu historial de escuchas en este móvil.</li>
           <li>No se envía a ningún servidor de Skippify. Sólo si te unes a un grupo se comparten tus escuchas con sus miembros, cifradas.</li>
         </ul>
         <button
           type="button"
-          class="mt-2 text-[11px] font-semibold text-brand-400 underline-offset-2 hover:underline"
+          class="mt-2 text-sm font-semibold text-brand-400 underline-offset-2 hover:underline"
           @click="abrirPolitica"
         >
           Leer la política de privacidad
         </button>
-        <label class="mt-3 flex items-start gap-2 text-[11px] font-semibold text-white">
-          <input v-model="aceptaAviso" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-[#1ed760]" data-acepto-notificaciones>
+        <label class="mt-3 flex items-start gap-2 text-sm font-semibold text-white">
+          <input v-model="aceptaAviso" type="checkbox" class="mt-0.5 h-6 w-6 shrink-0 accent-[#1ed760]" data-acepto-notificaciones>
           <span>Entendido, permito que Skippify lea las notificaciones de Spotify</span>
         </label>
       </div>
@@ -66,7 +66,7 @@
         </span>
         <div class="min-w-0 flex-1">
           <p class="sk-eyebrow">Tu dispositivo</p>
-          <p class="break-words text-sm font-bold text-white">{{ guia.dispositivo }}</p>
+          <p class="break-words text-[15px] font-bold text-white">{{ guia.dispositivo }}</p>
           <span v-if="guia.restringido" class="sk-badge sk-badge-warn mt-1.5">Ajuste restringido por instalar la APK</span>
         </div>
       </div>
@@ -80,8 +80,8 @@
       >
         <div class="flex items-start gap-3">
           <span
-            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold"
-            :class="estadoPaso(paso, i) === 'hecho' ? 'bg-brand-400 text-black' : estadoPaso(paso, i) === 'actual' ? 'bg-white text-black' : 'bg-white/[0.08] text-slate-300'"
+            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold"
+            :class="estadoPaso(paso, i) === 'hecho' ? 'bg-brand-400 text-tinta' : estadoPaso(paso, i) === 'actual' ? 'bg-white text-tinta' : 'bg-white/[0.08] text-slate-300'"
           >
             <svg v-if="estadoPaso(paso, i) === 'hecho'" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5.6 12.6C7 13.9 8.4 15.3 9.7 16.8C12.4 13 15.3 9.6 18.6 6.8" />
@@ -89,9 +89,9 @@
             <template v-else>{{ i + 1 }}</template>
           </span>
           <div class="min-w-0 flex-1">
-            <p class="text-sm font-bold text-white">{{ paso.titulo }}</p>
-            <p class="mt-1 text-xs leading-relaxed text-slate-400">{{ paso.texto }}</p>
-            <p v-if="paso.ruta" class="mt-1.5 text-[11px] leading-relaxed text-slate-500">{{ paso.ruta }}</p>
+            <p class="text-[15px] font-bold text-white">{{ paso.titulo }}</p>
+            <p class="mt-1 text-sm leading-snug text-slate-400">{{ paso.texto }}</p>
+            <p v-if="paso.ruta" class="mt-1.5 text-sm leading-snug text-slate-400">{{ paso.ruta }}</p>
             <button
               type="button"
               class="sk-btn mt-3 w-full"
@@ -107,8 +107,8 @@
 
       <!-- Sin saber si la instalación está restringida: se avisa por si acaso. -->
       <div v-if="guia.condicional" class="sk-card p-4">
-        <p class="text-sm font-bold text-white">Si aparece «Ajuste restringido»</p>
-        <p class="mt-1 text-xs leading-relaxed text-slate-400">{{ guia.condicional }}</p>
+        <p class="text-[15px] font-bold text-white">Si aparece «Ajuste restringido»</p>
+        <p class="mt-1 text-sm leading-snug text-slate-400">{{ guia.condicional }}</p>
         <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm mt-3" @click="ejecutar({ id: 'restringidos', accion: 'info-app' })">
           Abrir información de la app
         </button>
@@ -117,7 +117,7 @@
       <!-- ── Aviso tras volver sin el permiso ──────────────────────────────── -->
       <p
         v-if="aviso"
-        class="rounded-card bg-amber-400/[0.12] px-4 py-3 text-xs leading-relaxed text-amber-100"
+        class="rounded-2xl bg-amber-400/[0.12] px-4 py-3 text-sm leading-snug text-amber-100"
         role="status"
       >
         {{ aviso }}
@@ -131,12 +131,12 @@
           :aria-expanded="verManual"
           @click="verManual = !verManual"
         >
-          <span class="min-w-0 flex-1 text-sm font-bold text-white">¿No encuentras el ajuste?</span>
+          <span class="min-w-0 flex-1 text-[15px] font-bold text-white">¿No encuentras el ajuste?</span>
           <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-slate-400 transition-transform" :class="verManual ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6.4 9.4C8.3 11.2 10.1 13 12 14.9C13.9 13 15.7 11.2 17.6 9.4" />
           </svg>
         </button>
-        <div v-if="verManual" class="space-y-2 border-t border-white/[0.07] px-4 py-3 text-xs leading-relaxed text-slate-400">
+        <div v-if="verManual" class="space-y-2 px-4 py-3 text-sm leading-snug text-slate-400">
           <p>{{ guia.rutaManual }}</p>
           <p v-if="guia.consejo">{{ guia.consejo }}</p>
         </div>

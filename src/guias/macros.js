@@ -30,7 +30,7 @@ export const guiaMacros = crearGuia({
       escena: EscenaMacros,
       escenaProps: { paso: 'manual' },
       puntos: [
-        { icono: 'macro:novedades', titulo: 'Una sugerencia', detalle: 'Aún no la tienes configurada. Está en «Macros listas para usar» como «Botón de favoritos».', tono: 'violet' },
+        { icono: 'macro:novedades', titulo: 'Una sugerencia', detalle: 'Aún no la tienes configurada. Está en «Listas para usar» como «Botón de favoritos».', tono: 'violet' },
         { icono: 'macro:manual', titulo: 'Tú decides cuándo', detalle: 'Actúa sobre la canción que suena, sólo cuando tú lo pides.' },
         { icono: 'ajuste:play', titulo: 'Nunca se lanza sola', detalle: 'Se ejecuta con «Ejecutar» o con el botón de los auriculares.' },
         { icono: 'ajuste:ojo', titulo: 'Pruébala antes', detalle: 'La vista previa te dice qué haría, sin tocar nada.', tono: 'sky' }
@@ -54,7 +54,7 @@ export const guiaMacros = crearGuia({
       puntos: [
         { icono: 'macro:megusta', titulo: 'Tus me gusta', detalle: 'La canción acaba en tu biblioteca de canciones guardadas.' },
         { icono: 'macro:nueva', titulo: 'O una playlist', detalle: 'También puede ser una playlist tuya o una nueva.', tono: 'sky' },
-        { icono: 'macro:guardar', titulo: 'Guárdala', detalle: 'Ponle nombre en el último paso y queda en «Tus macros».' }
+        { icono: 'macro:guardar', titulo: 'Guárdala', detalle: 'Ponle nombre y queda en «Tus macros».' }
       ]
     },
     {
@@ -63,7 +63,7 @@ export const guiaMacros = crearGuia({
       escena: EscenaMacros,
       escenaProps: { paso: 'boton' },
       puntos: [
-        { icono: 'feature:auriculares', titulo: 'Elige la macro', detalle: 'En «Botón de los auriculares», marca tu macro.', tono: 'sky' },
+        { icono: 'feature:auriculares', titulo: 'Elige la macro', detalle: 'En «Botón del auricular», elige tu macro.', tono: 'sky' },
         { icono: 'macro:manual', titulo: 'Mantén pulsado', detalle: 'El botón de función la ejecuta, con la app cerrada.', tono: 'sky' },
         { icono: 'ajuste:campana', titulo: 'Aviso sonoro', detalle: 'Actívalo y sonará un tono al ejecutarse: tu seña de que ha ido bien.', tono: 'sky' },
         { icono: 'ajuste:ayuda', titulo: 'La primera vez', detalle: 'Android pregunta con qué app abrirlo: Skippify · macro y Siempre.', tono: 'amber' }

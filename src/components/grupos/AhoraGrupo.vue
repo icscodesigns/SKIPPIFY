@@ -1,46 +1,42 @@
 <template>
-  <SeccionGrupo titulo="Ahora en el grupo" detalle="Lo que está sonando en este momento." data-seccion="ahora">
-    <template #icono><GrupoIcono name="directo" class="h-5 w-5" /></template>
+  <SeccionGrupo titulo="Sonando ahora" data-seccion="ahora">
+    <template v-if="sonando.length" #fin><span class="mt-1.5 h-3 w-3 shrink-0 animate-pulse rounded-full bg-brand-400" aria-hidden="true" /></template>
 
-    <JuntosBarra v-if="juntos" class="mt-3" />
+    <JuntosBarra v-if="juntos" />
 
-    <ul v-if="sonando.length" class="mt-3 grid gap-2 lg:grid-cols-2">
-      <li v-for="s in sonando" :key="s.uid" class="flex min-w-0 flex-col rounded-xl bg-black/25 p-3" data-sonando>
-        <div class="flex min-w-0 items-start gap-3">
-          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.12] text-sm font-bold text-slate-100" aria-hidden="true">{{ inicialDe(s.nombre) }}</span>
-          <div class="min-w-0 flex-1">
-            <p class="text-[11px] font-semibold leading-snug text-brand-200 [overflow-wrap:anywhere]">{{ s.nombre }}<span v-if="s.conmigo" class="text-slate-400">, a la vez que tú</span><span v-else-if="s.con" class="text-slate-400">, a la vez que {{ s.con }}</span></p>
-            <p class="sk-clamp-2 mt-0.5 text-sm font-bold leading-snug text-white [overflow-wrap:anywhere]" :title="s.track">{{ s.track }}</p>
-            <p class="truncate text-[11px] text-slate-400">{{ s.artist }}</p>
-          </div>
-        </div>
-        <div v-if="s.duracion" class="mt-2.5 h-1 overflow-hidden rounded-full bg-white/[0.14]" aria-hidden="true">
-          <div class="barra h-full rounded-full bg-brand-400" :style="{ width: `${s.pct}%` }" />
-        </div>
-        <div class="mt-auto flex flex-wrap gap-2 pt-2.5">
-          <BotonSpotify :id="`ahora-${s.uid}`" etiqueta="A mi cola" @accion="encolar(s, `ahora-${s.uid}`)">
-            <template #icono><MacroIcon name="cola" class="h-4 w-4 shrink-0" /></template>
-          </BotonSpotify>
+    <ul v-if="sonando.length" class="grid gap-3 min-[420px]:grid-cols-2" :class="sonando.length === 1 ? '!grid-cols-1' : ''">
+      <li v-for="s in sonando" :key="s.uid" class="flex min-w-0 flex-col items-center rounded-3xl bg-white/[0.05] p-3.5 text-center" data-sonando>
+        <Aro class="w-[112px]" :valor="s.duracion ? s.pct : 0" :grosor="5">
+          <Disco :artista="s.artist" class="h-[92px] w-[92px]" />
+          <Avatar :nombre="s.nombre" class="absolute -bottom-1.5 -right-1.5 h-10 w-10 text-base ring-4 ring-[#232428]" />
+        </Aro>
+        <p class="mt-3 max-w-full text-[15px] font-extrabold leading-tight text-white [overflow-wrap:anywhere]">{{ s.nombre }}</p>
+        <p v-if="s.conmigo || s.con" class="mt-0.5 max-w-full text-[13px] font-bold leading-tight text-brand-300 [overflow-wrap:anywhere]">a la vez que {{ s.conmigo ? 'tú' : s.con }}</p>
+        <p class="sk-clamp-2 mt-1.5 max-w-full text-sm font-bold leading-tight text-white [overflow-wrap:anywhere]" :title="s.track">{{ s.track }}</p>
+        <p class="mt-0.5 max-w-full truncate text-[13px] font-medium text-slate-400">{{ s.artist }}</p>
+        <div class="mt-auto flex w-full flex-col gap-2 pt-3">
           <!-- Si ya escucha lo tuyo, seguirle sería daros vueltas el uno al otro. -->
           <BotonSpotify v-if="!s.conmigo && juntos?.uid !== s.uid" :id="`juntos-${s.uid}`" principal etiqueta="Escuchar a la vez" @accion="seguir(s)">
-            <template #icono><GrupoIcono name="juntos" class="h-4 w-4 shrink-0" /></template>
+            <template #icono><GrupoIcono name="juntos" class="h-5 w-5 shrink-0" /></template>
+          </BotonSpotify>
+          <BotonSpotify :id="`ahora-${s.uid}`" etiqueta="A mi cola" @accion="encolar(s, `ahora-${s.uid}`)">
+            <template #icono><MacroIcon name="cola" class="h-5 w-5 shrink-0" /></template>
           </BotonSpotify>
         </div>
       </li>
     </ul>
-    <p v-else class="mt-3 text-xs leading-relaxed text-slate-400" data-nada-suena>Ahora mismo no suena nada, o quien está escuchando no lo comparte.</p>
+    <div v-else class="flex items-center gap-4" data-nada-suena>
+      <Disco color="#3a3c44" class="h-16 w-16" />
+      <p class="min-w-0 flex-1 text-sm font-semibold leading-snug text-slate-400">No suena nada, o quien escucha no lo comparte.</p>
+    </div>
 
-    <div class="mt-3 flex min-w-0 items-start gap-3 border-t border-white/[0.07] pt-3">
+    <div class="flex min-w-0 items-center gap-3">
+      <AjusteIcon name="antena" class="h-7 w-7 shrink-0 text-brand-400" />
       <div class="min-w-0 flex-1">
-        <p :id="`compartir-${grupoId}`" class="text-xs font-bold leading-snug text-slate-100">Compartir lo que escucho</p>
-        <p class="mt-0.5 text-[11px] leading-snug text-slate-400">Tus grupos ven la canción que te suena, sólo mientras suena. Puedes apagarlo cuando quieras.</p>
+        <p class="text-[15px] font-bold leading-tight text-white">Que vean lo que escucho</p>
+        <p class="mt-0.5 text-[13px] leading-snug text-slate-400">En todos tus grupos, sólo mientras suena</p>
       </div>
-      <button
-        type="button" role="switch" class="sk-switch mt-0.5" :class="compartir ? 'border-transparent bg-brand-400' : 'border-transparent bg-white/[0.18]'"
-        :aria-checked="compartir" :aria-labelledby="`compartir-${grupoId}`" data-compartir-ahora @click="fijarCompartir(!compartir)"
-      >
-        <span class="sk-switch-knob" :class="compartir ? 'translate-x-6' : 'translate-x-1'" />
-      </button>
+      <Interruptor :model-value="compartir" etiqueta="Que mis grupos vean lo que escucho" data-compartir-ahora @update:model-value="fijarCompartir" />
     </div>
   </SeccionGrupo>
 </template>
@@ -49,15 +45,19 @@
 /** Qué escucha cada amigo en este momento: a tu cola, o a la vez que él. */
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import SeccionGrupo from './SeccionGrupo.vue'
+import Aro from '@/components/visual/Aro.vue'
+import Avatar from '@/components/visual/Avatar.vue'
+import Disco from '@/components/visual/Disco.vue'
+import Interruptor from '@/components/visual/Interruptor.vue'
 import GrupoIcono from './GrupoIcono.js'
 import BotonSpotify from '@/components/BotonSpotify.vue'
 import JuntosBarra from '@/components/JuntosBarra.vue'
+import AjusteIcon from '@/components/AjusteIcon.vue'
 import MacroIcon from '@/components/MacroIcon.vue'
 import { useAhora } from '@/composables/useAhora'
 import { useAccionesSpotify } from '@/composables/useAccionesSpotify'
 import { useAviso } from '@/composables/useAviso'
 import { useSpotify } from '@/composables/useSpotify'
-import { inicialDe } from '@/lib/gruposResumen'
 
 const props = defineProps({ grupoId: { type: String, required: true } })
 const { compartir, fijarCompartir, vigilar, sonandoEn, juntos, escucharCon } = useAhora()
@@ -75,8 +75,3 @@ let soltar = null
 onMounted(() => { soltar = vigilar(props.grupoId) })
 onBeforeUnmount(() => soltar?.())
 </script>
-
-<style scoped>
-.barra { transition: width 5s linear; }
-@media (prefers-reduced-motion: reduce) { .barra { transition: none; } }
-</style>

@@ -53,7 +53,7 @@ export function pedirGrupoLocal (groupId) {
   if (!vivo.value) copia.value = { ...copia.value, activeGroupId: groupId }
 }
 
-/** Grupos sin servidor en el formato del árbol: `{ id, nombre, estado, miembros, minutos }`. */
+/** Grupos sin servidor en el formato del árbol: `{ id, nombre, estado, miembros, personas, minutos }`. */
 export const gruposLocales = computed(() => {
   const v = vivo.value
   const lista = v ? v.state.value.groups : copia.value.groups
@@ -64,6 +64,7 @@ export const gruposLocales = computed(() => {
       nombre: g.name || 'Grupo',
       estado: v ? (v.statuses[g.groupId] || 'ready') : '',
       miembros: v ? (v.members[g.groupId] || []).length : 0,
+      personas: v ? (v.members[g.groupId] || []).map(m => m.displayName || '') : [],
       minutos: (lb?.members || []).reduce((s, m) => s + (Number(m.totalMinutes) || 0), 0)
     }
   })

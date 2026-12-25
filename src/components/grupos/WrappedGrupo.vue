@@ -1,24 +1,26 @@
 <template>
-  <SeccionGrupo v-if="datos" :titulo="`Wrapped del grupo: ${datos.mes}`" :detalle="`${datos.miembros} miembros, ${datos.escuchas.toLocaleString('es-ES')} canciones`" data-seccion="wrapped">
-    <template #icono><GrupoIcono name="disc" class="h-5 w-5" /></template>
-    <p class="mt-3 text-3xl font-extrabold leading-none tabular-nums text-white">{{ formatearHoras(datos.minutos) }}</p>
-    <dl class="mt-3 grid gap-2 sm:grid-cols-2">
-      <div v-for="c in cifras" :key="c.rotulo" class="sk-well min-w-0 px-3 py-2.5">
-        <dt class="text-[11px] text-slate-500">{{ c.rotulo }}</dt>
-        <dd class="sk-clamp-2 mt-0.5 text-sm font-bold text-white">{{ c.valor }}</dd>
-        <dd v-if="c.dato" class="mt-0.5 truncate text-[11px] text-slate-400">{{ c.dato }}</dd>
+  <section v-if="datos" class="flex flex-col gap-4 rounded-card bg-brand-400 p-5 text-tinta max-[359px]:p-4" data-seccion="wrapped">
+    <div>
+      <h3 class="text-xl font-black leading-tight tracking-[-0.02em]">Vuestro {{ datos.mes }}</h3>
+      <p class="mt-2 text-[40px] font-black leading-none tracking-[-0.04em] tabular-nums">{{ formatearHoras(datos.minutos) }}</p>
+      <p class="mt-1.5 text-sm font-bold">{{ datos.escuchas.toLocaleString('es-ES') }} canciones entre {{ datos.miembros }}</p>
+    </div>
+    <dl class="grid grid-cols-2 gap-2 max-[359px]:grid-cols-1">
+      <div v-for="c in cifras" :key="c.rotulo" class="min-w-0 rounded-[20px] bg-[#101113] p-3.5 text-white last:odd:col-span-full">
+        <dt class="text-[13px] font-bold leading-tight text-slate-400">{{ c.rotulo }}</dt>
+        <dd class="sk-clamp-2 mt-1.5 text-base font-extrabold leading-tight [overflow-wrap:anywhere]">{{ c.valor }}</dd>
+        <dd v-if="c.dato" class="mt-1 text-[13px] font-semibold leading-tight text-slate-400">{{ c.dato }}</dd>
       </div>
     </dl>
-    <button type="button" class="sk-btn sk-btn-primary sk-btn-sm mt-3" :disabled="ocupado" data-compartir-wrapped @click="compartir">
-      <GrupoIcono name="share" class="h-4 w-4" />{{ ocupado ? 'Preparando…' : 'Compartir imagen' }}
+    <button type="button" class="sk-btn w-full bg-[#101113] text-white hover:bg-black" :disabled="ocupado" data-compartir-wrapped @click="compartir">
+      <GrupoIcono name="share" class="h-5 w-5" />{{ ocupado ? 'Preparando…' : 'Compartir imagen' }}
     </button>
-  </SeccionGrupo>
+  </section>
 </template>
 
 <script setup>
 /** El mes cerrado del grupo, con una imagen vertical para compartir. */
 import { computed, ref } from 'vue'
-import SeccionGrupo from './SeccionGrupo.vue'
 import GrupoIcono from './GrupoIcono.js'
 import { formatearHoras } from '@/lib/gruposResumen'
 import { useAviso } from '@/composables/useAviso'
@@ -35,7 +37,10 @@ const cifras = computed(() => cifrasWrappedGrupo(props.datos))
 async function compartir () {
   ocupado.value = true
   try {
-    const [{ dibujarWrappedGrupo }, { compartirPng }] = await Promise.all([import('@/lib/wrappedGrupo'), import('@/lib/compartirImagen')])
+    const [{ dibujarWrappedGrupo }, { compartirPng }, { cargarFuente }] = await Promise.all([
+      import('@/lib/wrappedGrupo'), import('@/lib/compartirImagen'), import('@/lib/wrappedImagen')
+    ])
+    await cargarFuente()
     const canvas = document.createElement('canvas')
     dibujarWrappedGrupo(canvas, props.nombre, props.datos)
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))

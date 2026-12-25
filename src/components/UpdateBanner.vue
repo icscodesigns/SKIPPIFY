@@ -7,11 +7,11 @@
       <div class="sk-card sk-card-lit my-auto w-full max-w-md p-6">
         <div class="mb-4 flex items-center gap-3">
           <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-400 shadow-glow">
-            <UpdateIcon class="h-6 w-6 text-black" />
+            <UpdateIcon class="h-6 w-6 text-tinta" />
           </span>
           <div class="min-w-0">
-            <h2 class="truncate text-lg font-extrabold tracking-tight text-white">{{ update.obligatoria.value ? 'Actualización obligatoria' : 'Actualización disponible' }}</h2>
-            <p class="truncate text-[11px] font-bold text-brand-400">Skippify {{ update.latest.value?.version }}</p>
+            <h2 class="truncate text-[22px] font-black tracking-[-0.02em] tracking-tight text-white">{{ update.obligatoria.value ? 'Actualización obligatoria' : 'Actualización disponible' }}</h2>
+            <p class="truncate text-sm font-bold text-brand-400">Skippify {{ update.latest.value?.version }}</p>
           </div>
         </div>
 
@@ -20,14 +20,14 @@
           aviso alarmante al instalar fuera de Play Store y ese es el momento en
           que la gente cancela, así que conviene anticiparlo.
         -->
-        <p v-if="update.obligatoria.value" class="mb-3 rounded-xl bg-amber-400/[0.14] px-3 py-2 text-xs font-semibold leading-relaxed text-amber-100" data-actualizacion-obligatoria>
+        <p v-if="update.obligatoria.value" class="mb-3 rounded-[20px] bg-amber-400/[0.14] px-3 py-2 text-sm font-semibold leading-snug text-amber-100" data-actualizacion-obligatoria>
           Esta versión lleva más de una semana publicada. Para seguir usando Skippify hay que actualizar.
         </p>
-        <p v-if="needsInstallPermission" class="mb-5 text-sm leading-relaxed text-slate-300">
+        <p v-if="needsInstallPermission" class="mb-5 text-[15px] leading-snug text-slate-300">
           Android necesita tu permiso para instalar aplicaciones fuera de Play Store.
           Concédeselo a Skippify y vuelve aquí.
         </p>
-        <p v-else class="mb-5 text-sm leading-relaxed text-slate-300">
+        <p v-else class="mb-5 text-[15px] leading-snug text-slate-300">
           Al instalar, Android avisará de que la aplicación procede de una fuente
           desconocida. Pulsa <span class="font-bold text-white">«Instalar de todos modos»</span>:
           es segura, va firmada con la misma clave que la versión que ya tienes.
@@ -36,7 +36,7 @@
         <div class="flex flex-wrap gap-2">
           <button
             v-if="needsInstallPermission"
-            class="sk-btn min-w-0 flex-1 bg-amber-400 text-black hover:bg-amber-300"
+            class="sk-btn min-w-0 flex-1 bg-amber-400 text-tinta hover:bg-amber-300"
             @click="update.openInstallSettings()"
           >
             Conceder permiso
@@ -69,7 +69,7 @@
         </div>
 
         <div v-if="update.status.value === 'downloading'" class="mt-4">
-          <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.14]">
+          <div class="h-3 w-full overflow-hidden rounded-full bg-white/[0.14]">
             <div class="h-full rounded-full bg-brand-400 transition-[width] duration-300" :style="{ width: update.progress.value + '%' }" />
           </div>
         </div>
@@ -80,7 +80,7 @@
         -->
         <p
           v-if="update.status.value === 'error'"
-          class="mt-3 text-xs font-semibold text-rose-200"
+          class="mt-3 text-sm font-semibold text-rose-200"
         >{{ update.error.value }}</p>
       </div>
     </div>

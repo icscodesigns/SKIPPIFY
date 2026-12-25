@@ -1,24 +1,33 @@
 <template>
-  <div v-if="historia" class="mt-5 border-t border-white/[0.08] pt-4" data-historia-cancion>
-    <h3 class="text-center text-xs font-bold text-slate-200">Tu historia con esta canción</h3>
+  <div v-if="historia" class="flex w-full flex-col gap-3" data-historia-cancion>
+    <h3 class="sr-only">Tu historia con esta canción</h3>
 
-    <p v-if="!historia.previas" class="mt-1.5 text-center text-xs leading-relaxed text-slate-400" data-historia-primera>
+    <p v-if="!historia.previas" class="text-center text-sm font-semibold text-white/85" data-historia-primera>
       {{ importado ? 'Es la primera vez que la oyes.' : 'Es la primera vez que la oyes desde que usas Skippify.' }}
     </p>
-    <dl v-else class="mt-2.5 grid grid-cols-1 gap-2 min-[300px]:grid-cols-2">
-      <div class="flex min-w-0 flex-col rounded-xl bg-black/25 px-3 py-2.5 text-center">
-        <dt class="text-[11px] leading-snug text-slate-400">{{ importado ? 'La oíste por primera vez' : 'Primera vez en Skippify' }}</dt>
-        <dd class="mt-auto pt-0.5 text-sm font-extrabold leading-snug text-white">{{ fecha(historia.primera) }}</dd>
+    <template v-else>
+      <!-- Escuchas de los 12 últimos meses, el actual en blanco. -->
+      <div class="flex h-11 items-end gap-[5px]" role="img" :aria-label="descripcionMeses">
+        <span
+          v-for="(n, i) in historia.meses" :key="i" class="min-w-0 flex-1 rounded-[5px]" :title="tituloMes(n, i)"
+          :class="i === historia.meses.length - 1 ? 'bg-white' : 'bg-white/35'" :style="{ height: n ? `${Math.max(16, n / maximo * 100)}%` : '4px' }"
+        />
       </div>
-      <div class="flex min-w-0 flex-col rounded-xl bg-black/25 px-3 py-2.5 text-center">
-        <dt class="text-[11px] leading-snug text-slate-400">Con esta, la has oído</dt>
-        <dd class="mt-auto pt-0.5 text-sm font-extrabold leading-snug text-white">{{ (historia.previas + 1).toLocaleString('es-ES') }} veces</dd>
-      </div>
-    </dl>
+      <dl class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[13px]">
+        <div class="flex min-w-0 flex-wrap gap-x-1 text-white/80">
+          <dt>{{ importado ? 'La oíste por primera vez' : 'Primera vez en Skippify' }}</dt>
+          <dd class="font-bold">{{ fecha(historia.primera) }}</dd>
+        </div>
+        <div class="flex min-w-0 flex-wrap gap-x-1 font-extrabold text-white">
+          <dt>Con esta, la has oído</dt>
+          <dd>{{ (historia.previas + 1).toLocaleString('es-ES') }} veces</dd>
+        </div>
+      </dl>
+    </template>
 
-    <div v-if="amigos.length" class="mt-2 flex min-w-0 items-center justify-center gap-2.5 rounded-xl bg-black/25 px-3 py-2.5" data-historia-grupo>
+    <div v-if="amigos.length" class="flex min-w-0 items-center gap-2.5 rounded-2xl bg-black/25 px-3 py-2.5" data-historia-grupo>
       <Avatares :personas="amigos" />
-      <p class="min-w-0 text-xs leading-snug text-slate-300 [overflow-wrap:anywhere]">{{ textoAmigos }}</p>
+      <p class="min-w-0 text-[13px] leading-snug text-white/90 [overflow-wrap:anywhere]">{{ textoAmigos }}</p>
     </div>
   </div>
 </template>
@@ -61,6 +70,13 @@ watch(() => [props.track, props.artist, cargado.value, importado.value, events.v
 }, { immediate: true })
 onBeforeUnmount(() => clearTimeout(pendiente))
 
+const maximo = computed(() => Math.max(1, ...(historia.value?.meses || [])))
+function tituloMes (n, i) {
+  const hoy = new Date()
+  const mes = new Date(hoy.getFullYear(), hoy.getMonth() - (historia.value.meses.length - 1 - i), 1)
+  return `${mes.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}: ${veces(n)}`
+}
+const descripcionMeses = computed(() => historia.value.meses.map(tituloMes).join('. '))
 const fecha = ms => new Date(ms).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
 const veces = n => `${n} ${n === 1 ? 'vez' : 'veces'}`
 /** «Ana la ha oído 12 veces y Bea, 3, en los últimos 40 días.» */

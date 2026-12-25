@@ -1,37 +1,20 @@
 <template>
   <TourScreen title="Macros" active="bolt">
-    <article class="sk-card overflow-hidden">
-      <header class="sk-card-head">
-        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-400/[0.18]">
-          <NavIcon name="bolt" class="h-5 w-5 text-brand-400" />
-        </span>
-        <div class="min-w-0 flex-1">
-          <h2 class="text-sm font-bold text-white">Novedades a Tus me gusta</h2>
-          <p class="text-[11px] text-slate-400">Última ejecución: ayer</p>
-        </div>
-        <span class="sk-badge sk-badge-ok">Activa</span>
-      </header>
-
-      <div class="grid gap-2 p-4">
-        <div v-for="(p, i) in piezas" :key="p.etapa" class="flex items-center gap-3">
-          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-400 text-[11px] font-bold text-black">{{ i + 1 }}</span>
-          <div class="sk-well min-w-0 flex-1 px-3 py-2">
-            <p class="sk-eyebrow">{{ p.etapa }}</p>
-            <p class="truncate text-sm font-bold text-white">{{ p.valor }}</p>
-          </div>
-        </div>
-      </div>
-    </article>
+    <section class="sk-card flex flex-col gap-4 p-5">
+      <div class="flex items-center gap-3"><h2 class="sk-title min-w-0 flex-1">Novedades a Tus me gusta</h2><Interruptor model-value etiqueta="Activa" /></div>
+      <FlujoMacro :macro="EJEMPLO" />
+      <span class="sk-btn sk-btn-primary"><AjusteIcon name="play" class="h-5 w-5" />Ejecutar</span>
+    </section>
+    <section class="sk-card p-5"><h2 class="sk-title">Limpiar repetidas</h2><div class="mt-3 flex items-center gap-3"><Pila class="h-14 w-24" :n="3" color="#ff9a4d" /><span class="sk-chip">×3</span></div></section>
   </TourScreen>
 </template>
 
 <script setup>
 import TourScreen from './TourScreen.vue'
-import NavIcon from '@/components/NavIcon.js'
+import AjusteIcon from '@/components/AjusteIcon.vue'
+import FlujoMacro from '@/components/macros/FlujoMacro.vue'
+import Interruptor from '@/components/visual/Interruptor.vue'
+import Pila from '@/components/visual/Pila.vue'
 
-const piezas = [
-  { etapa: 'Origen', valor: 'Playlist de ejemplo' },
-  { etapa: 'Acción', valor: 'Copiar las novedades' },
-  { etapa: 'Destino', valor: 'Tus me gusta' }
-]
+const EJEMPLO = { source: { type: 'playlist_new' }, action: { type: 'copy' }, target: { type: 'liked' } }
 </script>

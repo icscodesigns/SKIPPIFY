@@ -1,409 +1,177 @@
 <template>
-  <div class="sk-stagger space-y-3">
-
-    <!-- ── Permisos del sistema ───────────────────────────────────────────── -->
-    <FeaturePanel
-      data-tour="permissions-required"
-      title="Permisos del sistema"
-      subtitle="Sin ellos Skippify no puede ver lo que suena en Spotify."
-      icon-class="bg-brand-400/[0.18] text-brand-300"
-      default-open
-    >
-      <template #icono><AjusteIcon name="escudo" class="h-5 w-5" /></template>
-      <template #estado>
-        <span class="sk-badge" :class="allPermissionsGranted ? 'sk-badge-ok' : 'sk-badge-warn'">
-          <span class="h-1.5 w-1.5 rounded-full" :class="allPermissionsGranted ? 'bg-brand-400' : 'bg-amber-300'" />
-          {{ grantedCount }} / {{ orderedPermissionCards.length }}
-        </span>
-      </template>
-
-      <div class="space-y-2">
-        <!-- Cada permiso es una tarjeta de opción de alto acotado: el botón, la
-             ayuda manual y la explicación van debajo, fuera de ella.
-             El título ya no lleva el identificador de Android: con él, el
-             título ocupaba dos líneas y la tarjeta crecía más que las demás. -->
-        <div v-for="card in orderedPermissionCards" :key="card.id">
-          <OpcionFila
-            as="article"
-            plana
-            :tono="card.granted ? 'brand' : 'amber'"
-            :activo="true"
-            :titulo="card.title"
-            :detalle="`${card.granted ? 'Concedido' : 'No concedido'} · ${card.meta}`"
-          >
-            <template #icono><AjusteIcon :name="card.icon" class="h-8 w-8" /></template>
-            <template #fin>
-              <button
-                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-slate-300 transition-colors hover:bg-white/[0.16]"
-                type="button"
-                aria-label="Qué hace este permiso"
-                :aria-expanded="expandedPermissionId === card.id"
-                @click="togglePermissionInfo(card.id)"
-              >
-                <AjusteIcon name="ayuda" class="h-4 w-4" />
-              </button>
-            </template>
-          </OpcionFila>
-
+  <div class="sk-stagger sk-tablero sk-tablero--3">
+    <div class="sk-columna">
+      <!-- ── Permisos del sistema ─────────────────────────────────────────── -->
+      <section class="sk-card order-1 flex flex-col gap-4 p-5 max-[359px]:p-4" data-tour="permissions-required" data-permisos>
+        <header class="flex items-baseline justify-between gap-3">
+          <h2 class="sk-title min-w-0">Todo a punto</h2>
+          <span class="shrink-0 text-base font-extrabold tabular-nums" :class="allPermissionsGranted ? 'text-brand-300' : 'text-amber-300'">{{ grantedCount }} de {{ orderedPermissionCards.length }}</span>
+        </header>
+        <div class="grid grid-cols-3 gap-2">
           <button
-            v-if="!card.granted && isCapacitor"
-            class="sk-btn sk-btn-sm mt-2 block w-full bg-amber-400/[0.18] text-amber-100 hover:bg-amber-400/30 sm:w-auto"
-            type="button"
-            :disabled="checkingPermissions"
-            @click="activarPermiso(card.id)"
+            v-for="card in orderedPermissionCards" :key="card.id" type="button"
+            class="flex min-w-0 flex-col items-center gap-2 rounded-3xl border-[3px] px-1 py-4 text-center transition-colors"
+            :class="[card.granted ? 'bg-brand-400/[0.16] text-brand-400' : 'bg-amber-300/[0.16] text-amber-300', expandedPermissionId === card.id ? 'border-current' : 'border-transparent']"
+            :aria-expanded="expandedPermissionId === card.id" :data-permiso="card.id" @click="togglePermissionInfo(card.id)"
           >
-            {{ checkingPermissions
-              ? 'Verificando…'
-              : (permisoIntentado(card.id) ? 'Reintentar' : card.actionLabel) }}
+            <span class="relative" aria-hidden="true">
+              <AjusteIcon :name="card.icon" class="h-[42px] w-[42px]" />
+              <span class="absolute -bottom-1.5 -right-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-current"><MacroIcon :name="card.granted ? 'guardar' : 'mas'" class="h-4 w-4 text-tinta" /></span>
+            </span>
+            <span class="mt-1 text-[13px] font-extrabold leading-tight text-white">{{ card.corto }}</span>
+            <span class="text-[13px] font-bold leading-none">{{ card.granted ? 'Listo' : 'Activar' }}</span>
           </button>
+        </div>
 
+        <div v-if="permisoAbierto" :key="permisoAbierto.id" class="sk-well flex flex-col gap-3 p-4">
+          <p class="text-[15px] font-extrabold leading-tight text-white">{{ permisoAbierto.title }} <span class="font-semibold text-slate-400">({{ permisoAbierto.meta }})</span></p>
+          <p class="text-sm leading-snug text-slate-300">{{ permisoAbierto.description }}</p>
+          <button v-if="!permisoAbierto.granted && isCapacitor" type="button" class="sk-btn bg-amber-300 text-tinta hover:bg-amber-200" :disabled="checkingPermissions" @click="activarPermiso(permisoAbierto.id)">
+            {{ checkingPermissions ? 'Verificando…' : (permisoIntentado(permisoAbierto.id) ? 'Reintentar' : permisoAbierto.actionLabel) }}
+          </button>
           <!-- Instrucciones manuales: sólo tras pulsar el botón y seguir sin
                concederse. Android puede negarse a abrir el ajuste, o dejar de
-               preguntar tras dos negativas; hasta ahora, en esos casos el botón
-               parecía no hacer nada. -->
-          <p
-            v-if="ayudaManual(card.id, card.granted)"
-            class="mt-2 rounded-md bg-amber-400/[0.14] px-3 py-2.5 text-[11px] leading-relaxed text-amber-100"
-          >
-            {{ ayudaManual(card.id, card.granted) }}
-          </p>
+               preguntar tras dos negativas. -->
+          <p v-if="ayudaManual(permisoAbierto.id, permisoAbierto.granted)" class="text-sm font-semibold leading-snug text-amber-200">{{ ayudaManual(permisoAbierto.id, permisoAbierto.granted) }}</p>
+        </div>
+        <p v-if="notifError" class="rounded-2xl bg-rose-400/[0.16] px-4 py-3 text-sm font-semibold leading-snug text-rose-200" role="alert">Error al verificar permisos: {{ notifError }}</p>
+      </section>
 
-          <div v-if="expandedPermissionId === card.id" class="sk-well mt-2 px-3 py-2.5">
-            <p class="text-[11px] leading-relaxed text-slate-400">{{ card.description }}</p>
+      <!-- ── Tu cuenta ────────────────────────────────────────────────────── -->
+      <SpotifyCuentaPanel class="order-2" siempre-abierto ocultar-invitacion-macros />
+
+      <!-- ── Cuándo cuenta una canción ────────────────────────────────────── -->
+      <section class="sk-card order-4 flex flex-col gap-4 p-5 max-[359px]:p-4" data-umbrales>
+        <h2 class="sk-title">Cuándo cuenta una canción</h2>
+        <div aria-hidden="true">
+          <div class="relative h-5 text-[15px] font-extrabold leading-5 text-white tabular-nums">
+            <span class="absolute -translate-x-1/2" :style="{ left: formatPercent(REGISTER_NEW_SONG_PROGRESS_RATIO) }">{{ formatPercent(REGISTER_NEW_SONG_PROGRESS_RATIO) }}</span>
+            <span class="absolute -translate-x-1/2" :style="{ left: formatPercent(REGISTER_LISTEN_TIME_PROGRESS_RATIO) }">{{ formatPercent(REGISTER_LISTEN_TIME_PROGRESS_RATIO) }}</span>
           </div>
+          <div class="mt-2.5 flex h-7 overflow-hidden rounded-full">
+            <span class="bg-[#5b5d66]" :style="{ flexGrow: REGISTER_NEW_SONG_PROGRESS_RATIO }" />
+            <span class="bg-sky-400" :style="{ flexGrow: REGISTER_LISTEN_TIME_PROGRESS_RATIO - REGISTER_NEW_SONG_PROGRESS_RATIO }" />
+            <span class="bg-brand-400" :style="{ flexGrow: 1 - REGISTER_LISTEN_TIME_PROGRESS_RATIO }" />
+          </div>
+          <div class="mt-2 flex justify-between gap-2 text-[13px] font-bold"><span class="text-slate-400">Nada</span><span class="text-sky-300">Se registra</span><span class="text-brand-300">Suma tiempo</span></div>
+        </div>
+        <p class="text-sm font-semibold leading-snug text-slate-400"><span class="sr-only">Se registra a partir del {{ formatPercent(REGISTER_NEW_SONG_PROGRESS_RATIO) }} y suma tiempo a partir del {{ formatPercent(REGISTER_LISTEN_TIME_PROGRESS_RATIO) }}. </span>Si vuelve a sonar y pasa del {{ formatPercent(REGISTER_DUPLICATE_PROGRESS_RATIO) }}, es repetida.</p>
+      </section>
+    </div>
+
+    <div class="sk-columna">
+      <!-- ── Tu historial ─────────────────────────────────────────────────── -->
+      <section class="sk-card order-3 flex flex-col gap-4 p-5 max-[359px]:p-4" data-historial>
+        <h2 class="sk-title">Tu historial</h2>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button v-for="c in COPIAS" :key="c.titulo" type="button" class="flex min-w-0 flex-col items-start gap-3 rounded-3xl bg-white/[0.07] p-4 text-left transition-colors hover:bg-white/[0.11] max-[359px]:p-3" @click="c.accion">
+            <Tesela :tono="c.tono"><Icono :name="c.icono" /></Tesela>
+            <span class="min-w-0"><span class="block text-base font-extrabold leading-tight text-white">{{ c.titulo }}</span><span class="mt-1 block text-[13px] font-semibold leading-snug text-slate-400">{{ c.detalle }}</span></span>
+          </button>
+          <input ref="importInputRef" type="file" accept="application/json,.json" class="hidden" @change="onImportFileChange">
         </div>
 
-        <p
-          v-if="notifError"
-          class="rounded-card bg-rose-500/[0.16] px-3.5 py-2.5 text-xs text-rose-200"
-        >
-          Error al verificar permisos: {{ notifError }}
-        </p>
-      </div>
-    </FeaturePanel>
-
-    <!-- ── Respaldo ───────────────────────────────────────────────────────── -->
-    <FeaturePanel
-      title="Historial y estadísticas"
-      subtitle="Exporta o importa tus canciones junto con la configuración."
-      icon-class="bg-sky-400/[0.18] text-sky-200"
-    >
-      <template #icono><AjusteIcon name="copia" class="h-5 w-5" /></template>
-      <template #estado>
-        <span class="sk-badge bg-sky-400/[0.18] text-sky-200">Datos locales</span>
-      </template>
-
-      <div class="space-y-3">
-        <div class="grid gap-2">
-          <OpcionFila
-            as="button"
-            tono="brand"
-            titulo="Exportar respaldo"
-            detalle="Guarda tu historial y tu configuración en un archivo."
-            @click="exportBackup"
-          >
-            <template #icono><AjusteIcon name="copia" class="h-8 w-8" /></template>
-          </OpcionFila>
-
-          <OpcionFila
-            as="button"
-            tono="sky"
-            titulo="Importar respaldo"
-            detalle="Sustituye tu historial por el de un archivo guardado."
-            @click="triggerImport"
-          >
-            <template #icono><AjusteIcon name="copia" class="h-8 w-8 rotate-180" /></template>
-          </OpcionFila>
-
-          <input
-            ref="importInputRef"
-            type="file"
-            accept="application/json,.json"
-            class="hidden"
-            @change="onImportFileChange"
-          >
-        </div>
-
-        <div v-if="backupPreview" class="sk-well p-3.5 text-xs text-slate-300">
-          <p class="mb-2 flex items-center gap-2 font-bold text-white">
-            <span class="h-1.5 w-1.5 rounded-full bg-sky-400" />Vista previa de importación
-          </p>
-          <p>Canciones válidas: {{ backupPreview.totalTracks }}</p>
-          <p>Artistas únicos: {{ backupPreview.uniqueArtists }}</p>
-          <p>Canciones únicas: {{ backupPreview.uniqueTracks }}</p>
-          <p>Rango: {{ backupPreview.rangeLabel }}</p>
-          <p class="mt-2 text-slate-500">Esquema: {{ backupPreview.schema }} · Versión: {{ backupPreview.version }}</p>
-
+        <div v-if="backupPreview" class="sk-well flex flex-col gap-3.5 p-4" data-vista-previa>
+          <p class="text-[15px] font-extrabold text-white">Esto es lo que trae la copia</p>
+          <dl class="grid grid-cols-3 gap-2 text-center">
+            <div v-for="c in [['Escuchas', backupPreview.totalTracks], ['Canciones', backupPreview.uniqueTracks], ['Artistas', backupPreview.uniqueArtists]]" :key="c[0]" class="flex min-w-0 flex-col-reverse"><dt class="text-[13px] font-semibold text-slate-400">{{ c[0] }}</dt><dd class="text-xl font-black tabular-nums text-white">{{ c[1] }}</dd></div>
+          </dl>
+          <p class="text-[13px] leading-snug text-slate-400">{{ backupPreview.rangeLabel }}. Esquema {{ backupPreview.schema }}, versión {{ backupPreview.version }}.</p>
           <!--
             La importación SIEMPRE reemplaza. Fusionar dejaba un historial mezcla
             de dos dispositivos con escuchas solapadas que ninguna estadística
             sabía interpretar, así que se avisa de lo que va a pasar y ya está.
           -->
-          <p class="mt-3 block rounded-md bg-amber-400/[0.14] px-3 py-2.5 text-[11px] leading-relaxed text-amber-100">
-            <span class="font-semibold">Se reemplazará tu historial.</span>
+          <p class="rounded-2xl bg-amber-400/[0.14] px-4 py-3 text-sm leading-snug text-amber-100">
+            <b>Se reemplazará tu historial.</b>
             Las {{ currentTrackCount }} canciones que tienes ahora se sustituyen por las
-            {{ backupPreview.totalTracks }} del respaldo. No se puede deshacer: exporta antes
+            {{ backupPreview.totalTracks }} de la copia. No se puede deshacer: guarda antes una
             si quieres conservarlas.
           </p>
-
-          <div class="mt-3 flex flex-wrap gap-2">
-            <button
-              class="sk-btn sk-btn-primary sk-btn-sm"
-              @click="applyPendingImport"
-            >
-              Reemplazar historial
-            </button>
-            <button
-              class="sk-btn sk-btn-ghost sk-btn-sm"
-              @click="clearPendingImport"
-            >
-              Cancelar
-            </button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="sk-btn sk-btn-ghost flex-1" @click="clearPendingImport">Cancelar</button>
+            <button type="button" class="sk-btn sk-btn-primary flex-1" @click="applyPendingImport">Reemplazar</button>
           </div>
         </div>
 
-        <div class="border-t border-white/[0.07] pt-4">
-          <p class="text-sm font-bold text-white">Historial de Spotify</p>
-          <p class="mb-3 mt-1 text-[11px] leading-relaxed text-slate-400">Suma lo que escuchaste antes de instalar Skippify a «Hace un año», «¿Te acuerdas de esta?», las fichas, tus etapas y tus récords. No cambia el resto de tus estadísticas.</p>
+        <div v-if="backupMessage || backupWarning || backupError" class="flex flex-col gap-1.5 text-sm font-semibold leading-snug [overflow-wrap:anywhere]" role="status">
+          <p v-if="backupMessage" class="text-brand-300">{{ backupMessage }}</p>
+          <p v-if="backupWarning" class="text-amber-200">{{ backupWarning }}</p>
+          <p v-if="backupError" class="text-rose-200">{{ backupError }}</p>
+        </div>
+
+        <div class="rounded-3xl bg-white/[0.05] p-4 max-[359px]:p-3">
+          <h3 class="text-base font-extrabold leading-tight text-white">Traer tu historial de Spotify</h3>
+          <p class="mb-4 mt-1 text-[13px] font-semibold leading-snug text-slate-400">Suma lo que escuchaste antes de instalar Skippify a «Hace un año», «¿Te acuerdas de esta?», las fichas, tus etapas y tus récords. No cambia el resto de tus estadísticas.</p>
           <ImportarHistorial />
         </div>
+      </section>
 
-        <div class="space-y-1.5">
-          <p v-if="backupMessage" class="text-[11px] font-semibold text-brand-400">{{ backupMessage }}</p>
-          <p v-if="backupWarning" class="text-[11px] text-amber-300">{{ backupWarning }}</p>
-          <p v-if="backupError" class="text-[11px] text-rose-200">{{ backupError }}</p>
+      <!-- ── Registro del motor ───────────────────────────────────────────── -->
+      <!--
+        Una fila por canción con su decisión, los criterios y el calibrado de ese
+        momento y la medición de fundido. Sirve para averiguar por qué una canción
+        no se saltó y para medir con qué precisión se detecta un fundido, así que
+        se exporta aparte de la copia.
+      -->
+      <section v-if="isCapacitor" class="sk-card order-5 flex flex-col gap-3 p-5 max-[359px]:p-4" data-registro>
+        <h2 class="sk-title">Registro del motor</h2>
+        <div v-for="a in ajustesRegistro" :key="a.titulo" class="flex flex-col gap-2.5 rounded-3xl bg-white/[0.06] p-3">
+          <div class="flex items-center gap-3">
+            <Tesela :tono="a.tono"><Icono :name="a.icono" /></Tesela>
+            <button type="button" class="min-w-0 flex-1 py-1 text-left text-[15px] font-bold leading-tight text-white" :aria-expanded="ayudaRegistro === a.titulo" @click="ayudaRegistro = ayudaRegistro === a.titulo ? '' : a.titulo">{{ a.titulo }}&nbsp;<GrupoIcono name="info" class="ml-0.5 inline h-[18px] w-[18px] align-[-4px] text-slate-400" /></button>
+            <Interruptor :model-value="a.valor" :etiqueta="a.etiqueta" @update:model-value="a.poner" />
+          </div>
+          <p v-if="ayudaRegistro === a.titulo" class="px-1 pb-1 text-sm leading-snug text-slate-300">{{ a.ayuda }}</p>
         </div>
-      </div>
-    </FeaturePanel>
+        <button type="button" class="sk-btn sk-btn-ghost w-full" :disabled="playLogBusy" @click="exportSkipLog"><AjusteIcon name="registro" class="h-5 w-5" />{{ playLogBusy ? 'Exportando…' : `Exportar registro${playLogTotal ? ` (${playLogTotal})` : ''}` }}</button>
+        <p v-if="playLogMessage" class="text-sm font-semibold leading-snug text-brand-300 [overflow-wrap:anywhere]" role="status">{{ playLogMessage }}</p>
+        <p v-if="playLogError" class="text-sm font-semibold leading-snug text-rose-200" role="alert">{{ playLogError }}</p>
+      </section>
+    </div>
 
-    <!-- ── Registro de funcionalidad ──────────────────────────────────────── -->
-    <!--
-      Una fila por canción con su decisión, los criterios y el calibrado de ese
-      momento y la medición de fundido. Sirve para averiguar por qué una canción
-      no se saltó y para medir con qué precisión se detecta un fundido, así que
-      se exporta aparte del respaldo.
-    -->
-    <FeaturePanel
-      v-if="isCapacitor"
-      title="Registro de funcionalidad"
-      subtitle="Qué decide el motor con cada canción, solo en tu móvil."
-      icon-class="bg-sky-400/[0.18] text-sky-200"
-    >
-      <template #icono><AjusteIcon name="registro" class="h-5 w-5" /></template>
-      <template #estado>
-        <span class="sk-badge bg-sky-400/[0.18] text-sky-200">Experimental</span>
-      </template>
-
-      <div class="space-y-3">
-        <OpcionFila
-          as="button"
-          tono="sky"
-          class="w-full"
-          :disabled="playLogBusy"
-          :titulo="playLogBusy ? 'Exportando…' : 'Exportar registro de funcionalidad'"
-          :detalle="`Cada canción y su decisión.${playLogTotal !== null ? ` Hay ${playLogTotal}.` : ''}`"
-          @click="exportSkipLog"
-        >
-          <template #icono><AjusteIcon name="registro" class="h-8 w-8" /></template>
-        </OpcionFila>
-        <p v-if="playLogMessage" class="text-[11px] font-semibold text-brand-400">{{ playLogMessage }}</p>
-        <p v-if="playLogError" class="text-[11px] text-rose-200">{{ playLogError }}</p>
-
-        <OpcionFila
-          plana
-          tono="sky"
-          :activo="fundidoMedir"
-          titulo="Medir fundido"
-          detalle="Detecta si hay fundido."
-        >
-          <template #icono><AjusteIcon name="registro" class="h-8 w-8" /></template>
-          <template #fin>
-            <button
-              role="switch"
-              :aria-checked="fundidoMedir"
-              aria-label="Medir fundido"
-              class="sk-switch shrink-0"
-              :class="fundidoMedir ? 'border-transparent bg-brand-400' : 'border-transparent bg-white/[0.18]'"
-              @click="setFundidoMedir(!fundidoMedir)"
-            >
-              <span class="sk-switch-knob" :class="fundidoMedir ? 'translate-x-6' : 'translate-x-1'" />
-            </button>
-          </template>
-        </OpcionFila>
-        <!-- Lo que no cabe en la tarjeta va debajo, no recortado dentro. -->
-        <p class="px-1 text-[11px] leading-relaxed text-slate-500">
-          Experimental. Cubre DJ, Mix y el crossfade de Spotify. Tras escuchar 30 minutos seguidos, te pregunta en una
-          notificación si hubo fundido.
-        </p>
-
-        <OpcionFila
-          plana
-          tono="sky"
-          :activo="fundidoCompartir"
-          titulo="Compartir registro"
-          detalle="Lo ven tus grupos."
-        >
-          <template #icono><AjusteIcon name="copia" class="h-8 w-8" /></template>
-          <template #fin>
-            <button
-              role="switch"
-              :aria-checked="fundidoCompartir"
-              aria-label="Compartir mi registro de funcionalidad con mis grupos"
-              class="sk-switch shrink-0"
-              :class="fundidoCompartir ? 'border-transparent bg-brand-400' : 'border-transparent bg-white/[0.18]'"
-              @click="setFundidoCompartir(!fundidoCompartir)"
-            >
-              <span class="sk-switch-knob" :class="fundidoCompartir ? 'translate-x-6' : 'translate-x-1'" />
-            </button>
-          </template>
-        </OpcionFila>
-        <p class="px-1 text-[11px] leading-relaxed text-slate-500">
-          Activado por defecto. Todos los miembros de tus grupos pueden ver y descargar los
-          títulos, artistas y horas de lo que escuchas. Desactívalo y se retira de tus grupos; la versión de
-          tu app se sigue mostrando.
-        </p>
-      </div>
-    </FeaturePanel>
-
-    <!--
-      La comprobación automática al arrancar es silenciosa a propósito: sin
-      cobertura no debe dar la lata. El precio es que un fallo real se ve igual
-      que «no hay nada nuevo», así que aquí sí se enseña lo que ocurre.
-    -->
-    <FeaturePanel
-      title="Actualizaciones"
-      subtitle="Se comprueba sola al abrir la app."
-      icon-class="bg-brand-400/[0.18] text-brand-400"
-    >
-      <template #icono><UpdateIcon class="h-5 w-5" /></template>
-      <template #estado>
-        <span class="sk-chip font-mono">{{ installedVersionLabel }}</span>
-      </template>
-
-      <div class="space-y-2">
-        <!-- El número va en el cuerpo de la tarjeta, no en una columna estrecha
-             a la derecha: así puede ocupar varias líneas. Cada parte («4.5.5»,
-             «· build 455») es un bloque que no se parte; sólo se rompe entre ellas. -->
-        <OpcionFila
-          plana
-          tono="brand"
-          titulo="Versión instalada"
-        >
-          <template #icono><AjusteIcon name="version" class="h-8 w-8" /></template>
-          <span class="mt-0.5 block font-mono text-sm font-bold leading-snug text-brand-400" data-version-instalada>
-            <template v-for="(parte, i) in installedVersionParts" :key="i">
-              <span class="inline-block whitespace-nowrap">{{ parte }}</span>{{ ' ' }}
-            </template>
-          </span>
-        </OpcionFila>
-
-        <!-- Texto y estructura fijos: mientras comprueba sólo gira el indicador
-             de #fin (que ocupa siempre el mismo hueco). Antes el título pasaba a
-             «Comprobando…» y el botón, que se ajustaba a su contenido, cambiaba
-             de ancho con cada pulsación. No usa disabled (cambia el aspecto):
-             un guardián en checkForUpdates ignora el segundo toque. -->
-        <OpcionFila
-          v-if="!ES_PLAY"
-          as="button"
-          tono="brand"
-          class="w-full"
-          :aria-busy="updateBusy"
-          titulo="Buscar actualizaciones"
-          detalle="Mira si hay una versión nueva publicada."
-          data-buscar-actualizaciones
-          @click="checkForUpdates"
-        >
-          <template #icono><UpdateIcon class="h-8 w-8" /></template>
-          <template #fin>
-            <span class="flex h-5 w-5 shrink-0 items-center justify-center" aria-hidden="true">
-              <span v-if="updateBusy" class="h-4 w-4 animate-spin rounded-full border-2 border-brand-400/30 border-t-brand-300" />
-            </span>
-          </template>
-        </OpcionFila>
-
+    <div class="sk-columna">
+      <!--
+        La comprobación automática al arrancar es silenciosa a propósito: sin
+        cobertura no debe dar la lata. El precio es que un fallo real se ve igual
+        que «no hay nada nuevo», así que aquí sí se enseña lo que ocurre.
+      -->
+      <section class="sk-card order-6 flex flex-col gap-4 p-5 max-[359px]:p-4" data-actualizaciones>
+        <div class="flex flex-wrap items-center gap-3.5">
+          <Aro class="w-16" :valor="100" :color="hayNueva ? '#f7c948' : '#1ed760'" :grosor="10">
+            <UpdateIcon v-if="hayNueva" class="h-9 w-9 text-amber-300" />
+            <MacroIcon v-else :name="alDia ? 'guardar' : 'actualizar'" class="h-9 w-9 text-brand-400" />
+          </Aro>
+          <div class="min-w-0 flex-1 basis-[5.5rem]">
+            <h2 class="text-xl font-black leading-tight tracking-[-0.02em] text-white">{{ hayNueva ? 'Hay una nueva' : (alDia ? 'Al día' : 'Tu versión') }}</h2>
+            <p class="mt-0.5 text-sm font-semibold leading-snug text-slate-400" data-version-instalada>
+              <template v-for="(parte, i) in installedVersionParts" :key="i"><span class="inline-block whitespace-nowrap">{{ parte }}</span>{{ ' ' }}</template>
+            </p>
+          </div>
+          <!-- Mientras comprueba sólo gira el icono: el botón no cambia de ancho. No usa
+               disabled (cambia el aspecto): un guardián ignora el segundo toque. -->
+          <button v-if="!ES_PLAY" type="button" class="sk-btn sk-btn-ghost sk-btn-sm" :aria-busy="updateBusy" data-buscar-actualizaciones @click="checkForUpdates"><GrupoIcono name="refresh" class="h-5 w-5" :class="updateBusy ? 'animate-spin' : ''" />Buscar</button>
+        </div>
         <!-- El mensaje ocupa su hueco desde la primera pulsación y pasa de
              «Comprobando…» al resultado sin mover nada. -->
-        <p
-          v-if="updateCheckMessage"
-          class="flex min-h-[3.25rem] items-center rounded-card px-3 py-2.5 text-xs leading-relaxed"
-          :class="updateCheckFailed
-            ? 'bg-rose-500/[0.16] text-rose-100'
-            : 'bg-brand-400/[0.14] text-brand-100'"
-          role="status"
-          data-resultado-actualizacion
-        >{{ updateCheckMessage }}</p>
+        <p v-if="updateCheckMessage" class="flex min-h-[3.25rem] items-center rounded-2xl px-4 py-3 text-sm font-semibold leading-snug" :class="updateCheckFailed ? 'bg-rose-500/[0.16] text-rose-100' : 'bg-brand-400/[0.14] text-brand-100'" role="status" data-resultado-actualizacion>{{ updateCheckMessage }}</p>
+        <p v-if="ES_PLAY" class="text-sm font-semibold leading-snug text-slate-400">Las actualizaciones llegan desde Google Play.</p>
+        <p v-else-if="!isCapacitor" class="text-sm font-semibold leading-snug text-slate-400">Sólo en la app instalada; en el navegador no hay nada que actualizar.</p>
+      </section>
 
-        <p v-if="ES_PLAY" class="text-[11px] text-slate-500">
-          Las actualizaciones llegan desde Google Play.
-        </p>
-        <p v-else-if="!isCapacitor" class="text-[11px] text-slate-500">
-          Sólo disponible en la app instalada; en el navegador no hay nada que actualizar.
-        </p>
-      </div>
-    </FeaturePanel>
-
-    <!-- Punto fijo de entrada al tour: aquí se repite cuando ya se terminó. -->
-    <FeaturePanel
-      data-tour="help"
-      title="Ayuda"
-      subtitle="Un repaso rápido, pantalla a pantalla."
-      icon-class="bg-sky-400/[0.18] text-sky-300"
-    >
-      <template #icono><AjusteIcon name="ayuda" class="h-5 w-5" /></template>
-
-      <div class="space-y-2">
-        <OpcionFila
-          as="button"
-          tono="sky"
-          class="w-full"
-          titulo="Tour de la app"
-          detalle="Seis pasos para conocer cada pestaña."
-          @click="tour.start()"
-        >
-          <template #icono><AjusteIcon name="tour" class="h-8 w-8" /></template>
-          <template #fin><span class="sk-chip hidden shrink-0 min-[420px]:inline-flex">Ver el tour</span></template>
-        </OpcionFila>
-
-        <OpcionFila
-          as="button"
-          tono="sky"
-          class="w-full"
-          titulo="Política de privacidad"
-          detalle="Qué datos usa la app y con quién se comparten."
-          data-politica-privacidad
-          @click="abrirPoliticaPrivacidad()"
-        >
-          <template #icono><AjusteIcon name="escudo" class="h-8 w-8" /></template>
-        </OpcionFila>
-
-        <DiagnosticoPanel />
-      </div>
-    </FeaturePanel>
-
-    <FeaturePanel
-      title="Umbrales de esta versión"
-      subtitle="Cuánto tiene que sonar una canción para contar."
-      icon-class="bg-slate-400/[0.18] text-slate-200"
-    >
-      <template #icono><AjusteIcon name="umbral" class="h-5 w-5" /></template>
-
-      <div class="space-y-2">
-        <OpcionFila
-          v-for="row in runtimeRows"
-          :key="row.clave"
-          plana
-          :titulo="row.label"
-          :detalle="row.detalle"
-        >
-          <template #icono><AjusteIcon :name="row.icono" class="h-7 w-7" /></template>
-          <template #fin>
-            <span class="shrink-0 font-mono text-sm font-bold text-brand-400">{{ row.value }}</span>
-          </template>
-        </OpcionFila>
-        <p class="pt-1 text-[11px] text-slate-500">Firma de app: {{ APP_SIGNATURE }}</p>
-      </div>
-    </FeaturePanel>
-
+      <!-- Punto fijo de entrada al tour: aquí se repite cuando ya se terminó. -->
+      <section class="sk-card order-7 flex flex-col gap-4 p-5 max-[359px]:p-4" data-tour="help" data-ayuda>
+        <h2 class="sk-title">Ayuda</h2>
+        <div class="grid grid-cols-3 gap-2">
+          <button v-for="a in AYUDAS" :key="a.titulo" type="button" class="flex min-w-0 flex-col items-center gap-2.5 rounded-3xl bg-white/[0.07] px-1 py-4 text-center transition-colors hover:bg-white/[0.11]" :data-ayuda-id="a.id" @click="a.accion">
+            <Tesela :tono="a.tono"><AjusteIcon :name="a.icono" /></Tesela>
+            <span class="text-[13px] font-extrabold leading-tight text-white">{{ a.titulo }}</span>
+          </button>
+        </div>
+        <DiagnosticoPanel ref="diagnostico" />
+        <p class="text-[13px] font-semibold text-slate-400">{{ APP_SIGNATURE }}</p>
+      </section>
+    </div>
   </div>
 </template>
 
@@ -421,9 +189,14 @@ import { usePlayLog } from '@/composables/usePlayLog'
 import { useTour } from '@/composables/useTour'
 import UpdateIcon from '@/components/UpdateIcon.vue'
 import ImportarHistorial from '@/components/ImportarHistorial.vue'
-import FeaturePanel from '@/components/FeaturePanel.vue'
+import SpotifyCuentaPanel from '@/components/SpotifyCuentaPanel.vue'
+import GrupoIcono from '@/components/grupos/GrupoIcono.js'
+import MacroIcon from '@/components/MacroIcon.vue'
+import Aro from '@/components/visual/Aro.vue'
+import Icono from '@/components/visual/Icono.vue'
+import Interruptor from '@/components/visual/Interruptor.vue'
+import Tesela from '@/components/visual/Tesela.vue'
 import AjusteIcon from '@/components/AjusteIcon.vue'
-import OpcionFila from '@/components/OpcionFila.vue'
 import { guardarArchivo } from '@/lib/guardarArchivo'
 import DiagnosticoPanel from '@/components/DiagnosticoPanel.vue'
 import {
@@ -522,6 +295,21 @@ async function checkForUpdates () {
   }
 }
 
+const hayNueva = computed(() => !!appUpdate.latest.value && !!appUpdate.current.value && appUpdate.latest.value.versionCode > appUpdate.current.value.versionCode)
+/** Sólo se dice cuando se ha podido comprobar. */
+const alDia = computed(() => !hayNueva.value && !!appUpdate.latest.value && !!appUpdate.current.value && !updateCheckFailed.value)
+
+const diagnostico = ref(null)
+const AYUDAS = [
+  { id: 'tour', icono: 'tour', tono: 'brand', titulo: 'Ver el tour', accion: () => tour.start() },
+  { id: 'diagnostico', icono: 'pulso', tono: 'amber', titulo: '¿No detecta?', accion: () => diagnostico.value?.ejecutar() },
+  { id: 'privacidad', icono: 'escudo', tono: 'sky', titulo: 'Privacidad', accion: () => abrirPoliticaPrivacidad() }
+]
+const COPIAS = [
+  { icono: 'stat:descargar', tono: 'brand', titulo: 'Guardar copia', detalle: 'Historial y ajustes, en un archivo', accion: () => exportBackup() },
+  { icono: 'grupo:share', tono: 'sky', titulo: 'Recuperar copia', detalle: 'Sustituye a lo que tienes', accion: () => triggerImport() }
+]
+
 const FEATURES_STORAGE_KEY = 'skippify-features'
 const CUSTOM_SKIP_CONFIG_KEY = 'skippify-features-custom-skip'
 const BACKUP_SCHEMA = 'skippify-backup-v1'
@@ -534,6 +322,7 @@ const orderedPermissionCards = computed(() => [
   {
     id: 'notif-access',
     icon: 'campana',
+    corto: 'Leer avisos',
     title: 'Acceso a notificaciones',
     description: 'Permite detectar automáticamente las canciones reproducidas en Spotify mediante NotificationListenerService. Es obligatorio en todas las versiones de Android.',
     meta: 'Requerido',
@@ -543,6 +332,7 @@ const orderedPermissionCards = computed(() => [
   {
     id: 'post-notifications',
     icon: 'globo',
+    corto: 'Mostrar avisos',
     title: 'Mostrar notificaciones',
     description: 'Necesario para mostrar notificaciones y mantener operativo el servicio de detección en primer plano.',
     meta: 'Android 13+',
@@ -552,6 +342,7 @@ const orderedPermissionCards = computed(() => [
   {
     id: 'battery',
     icon: 'bateria',
+    corto: 'Batería libre',
     title: 'Optimización de batería',
     description: 'Excluir Skippify evita pausas agresivas del sistema y mejora la captura cuando la app está en segundo plano.',
     meta: 'Recomendado',
@@ -560,16 +351,9 @@ const orderedPermissionCards = computed(() => [
   }
 ])
 
+const permisoAbierto = computed(() => orderedPermissionCards.value.find(c => c.id === expandedPermissionId.value) || null)
 const grantedCount = computed(() => orderedPermissionCards.value.filter(card => card.granted).length)
 const allPermissionsGranted = computed(() => grantedCount.value === orderedPermissionCards.value.length)
-
-// Cada umbral lleva el icono de lo que mide, asignado por su clave (no por su
-// posición): reordenar o añadir filas no los baraja.
-const runtimeRows = computed(() => [
-  { clave: 'nueva', icono: 'nota', label: 'Nueva canción', detalle: 'Escucha mínima para registrarla.', value: formatPercent(REGISTER_NEW_SONG_PROGRESS_RATIO) },
-  { clave: 'tiempo', icono: 'tiempo', label: 'Tiempo escuchado', detalle: 'Escucha mínima para sumar su tiempo.', value: formatPercent(REGISTER_LISTEN_TIME_PROGRESS_RATIO) },
-  { clave: 'duplicada', icono: 'duplicada', label: 'Canción duplicada', detalle: 'Escucha mínima para darla por duplicada.', value: formatPercent(REGISTER_DUPLICATE_PROGRESS_RATIO) }
-])
 
 function formatPercent (ratio) {
   const numeric = Number(ratio)
@@ -698,7 +482,7 @@ async function exportBackup () {
         await writable.write(payloadJson)
         await writable.close()
 
-        backupMessage.value = `Respaldo exportado en ${dirHandle.name}/${fileName} (${payload.data.events.length} canciones).`
+        backupMessage.value = `Copia guardada en ${dirHandle.name}/${fileName} (${payload.data.events.length} canciones).`
         return
       } catch (pickerError) {
         if (pickerError?.name === 'AbortError' || pickerError?.name === 'SecurityError') {
@@ -719,7 +503,7 @@ async function exportBackup () {
         data: payloadJson,
         encoding: Encoding.UTF8
       })
-      backupMessage.value = `Respaldo autoexportado en Documents/${guardado.ruta} (${payload.data.events.length} canciones).`
+      backupMessage.value = `Copia guardada en Documents/${guardado.ruta} (${payload.data.events.length} canciones).`
       backupWarning.value = backupWarning.value || 'Se usó carpeta predeterminada porque el selector de carpeta no está disponible en este dispositivo.'
       return
     }
@@ -734,7 +518,7 @@ async function exportBackup () {
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
 
-    backupMessage.value = `Respaldo autoexportado en Descargas como ${fileName} (${payload.data.events.length} canciones).`
+    backupMessage.value = `Copia guardada en Descargas como ${fileName} (${payload.data.events.length} canciones).`
     backupWarning.value = backupWarning.value || 'Se usó carpeta predeterminada porque el selector de carpeta no está disponible en este navegador.'
   } catch (error) {
     const detail = (error?.message || '').toString().trim()
@@ -909,7 +693,7 @@ async function applyPendingImport () {
   // Sin esto aparecían en las estadísticas pero no se saltaban nunca.
   const sembradas = await importPlaysToNativeHistory(importedEvents)
   if (sembradas > 0) {
-    backupMessage.value = `${resumen} ${sembradas} escuchas añadidas al historial de duplicadas.`
+    backupMessage.value = `${resumen} ${sembradas} escuchas añadidas al historial de repetidas.`
   }
 }
 
@@ -930,6 +714,27 @@ const {
   setFundidoMedir,
   setFundidoCompartir
 } = usePlayLog()
+const ayudaRegistro = ref('')
+const ajustesRegistro = computed(() => [
+  {
+    titulo: 'Medir fundidos entre canciones',
+    etiqueta: 'Medir fundido',
+    icono: 'ajuste:pulso',
+    tono: 'violet',
+    valor: fundidoMedir.value,
+    poner: setFundidoMedir,
+    ayuda: 'Experimental. Cubre DJ, Mix y el crossfade de Spotify. Tras escuchar 30 minutos seguidos, te pregunta en una notificación si hubo fundido.'
+  },
+  {
+    titulo: 'Compartir registro con mis grupos',
+    etiqueta: 'Compartir mi registro de funcionalidad con mis grupos',
+    icono: 'grupo:users',
+    tono: 'rose',
+    valor: fundidoCompartir.value,
+    poner: setFundidoCompartir,
+    ayuda: 'Activado por defecto. Todos los miembros de tus grupos pueden ver y descargar los títulos, artistas y horas de lo que escuchas. Desactívalo y se retira de tus grupos; la versión de tu app se sigue mostrando.'
+  }
+])
 const playLogMessage = ref('')
 const playLogError = ref('')
 

@@ -1,20 +1,20 @@
 <template>
   <component
     :is="as"
-    class="flex items-center rounded-xl border text-left transition-all"
-    :class="[compacta ? 'gap-3 p-2.5' : 'gap-3.5 px-3 py-2.5', clases]"
+    class="flex items-center rounded-[20px] border-2 text-left transition-all"
+    :class="[compacta ? 'gap-3 p-3' : 'gap-3.5 p-3.5', clases]"
     :type="as === 'button' ? 'button' : undefined"
   >
     <!-- Icono grande a la izquierda: es lo que da a «Crear una macro» su
          aspecto y lo que se reparte ahora por el resto de pestañas. -->
     <span
       class="flex shrink-0 items-center justify-center transition-colors"
-      :class="[compacta ? 'h-10 w-10 rounded-xl' : 'h-14 w-14 rounded-2xl', teselaClase]"
+      :class="[compacta ? 'h-11 w-11 rounded-[14px]' : 'h-14 w-14 rounded-[18px]', teselaClase]"
     ><slot name="icono" /></span>
 
     <span class="min-w-0 flex-1">
-      <span class="line-clamp-2 font-bold text-white [overflow-wrap:anywhere]" :class="compacta ? 'text-[13px] leading-snug' : 'text-sm leading-tight'">{{ titulo }}</span>
-      <span v-if="detalle" class="mt-1 line-clamp-4 text-[11px] leading-relaxed text-slate-500">{{ detalle }}</span>
+      <span class="line-clamp-2 font-bold text-white [overflow-wrap:anywhere]" :class="compacta ? 'text-[15px] leading-tight' : 'text-base leading-tight'">{{ titulo }}</span>
+      <span v-if="detalle" class="mt-1 line-clamp-4 text-[13px] leading-snug text-slate-400">{{ detalle }}</span>
       <slot />
     </span>
 
@@ -68,7 +68,7 @@ const tono = computed(() => TONOS[props.tono] || TONOS.brand)
 
 const clases = computed(() => {
   if (props.activo) return [tono.value.borde, 'text-white']
-  if (props.plana) return ['border-white/[0.07] bg-black/30', props.tenue ? 'opacity-70' : '']
+  if (props.plana) return ['border-transparent bg-white/[0.06]', props.tenue ? 'opacity-70' : '']
   return ['sk-option', props.tenue ? 'opacity-70' : '']
 })
 

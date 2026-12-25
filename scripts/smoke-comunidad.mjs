@@ -144,16 +144,13 @@ async function main () {
 
   const html = await render('/comunidad')
 
-  // El detalle del grupo se monta con <Teleport defer> dentro del panel abierto.
-  // En servidor no hay clic que abra nada, así que se renderiza el panel con el
-  // grupo ya abierto y se lee lo teletransportado del contexto.
+  // El detalle sale bajo el selector. Se pinta el panel suelto con el grupo ya
+  // elegido para mirar sólo su contenido.
   const { default: LocalHostPanel } = await import('../src/components/LocalHostPanel.vue')
   async function renderDetalle (abierto = GRUPO_LOCAL) {
     const app = createSSRApp(LocalHostPanel, { abierto })
     app.config.warnHandler = (msg) => console.warn(`  ! aviso: ${msg}`)
-    const ctx = {}
-    await renderToString(app, ctx)
-    return ctx.teleports?.[`#grupo-cuerpo-${GRUPO_LOCAL}`] || ''
+    return renderToString(app)
   }
   const detalle = await renderDetalle()
   // El panel de cada grupo lee el estado en vivo, que no se conecta hasta que se
@@ -171,24 +168,24 @@ async function main () {
   }
   const texto = (t) => t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 
-  console.log('\nPestaña: paneles de grupos y opciones de alta')
+  console.log('\nPestaña: selector de grupos y botón de añadir')
   {
     const panel = htmlVivo.slice(htmlVivo.indexOf('data-grupo-panel'), htmlVivo.indexOf('data-anadir-grupo'))
     const anadir = html.slice(html.indexOf('data-anadir-grupo'))
     check('la pestaña se llama Grupos', routes.find(r => r.path === '/comunidad').meta.title === 'Grupos')
-    check('cada grupo es un panel plegado con su nombre y sus miembros',
-      panel.includes(NOMBRE_LOCAL_LARGO) && texto(panel).includes('3 miembros') && /aria-expanded="false"/.test(panel) && !/aria-expanded="true"/.test(panel))
+    check('el selector enseña el grupo con su nombre y sus miembros',
+      panel.includes(NOMBRE_LOCAL_LARGO) && texto(panel).includes('3 miembros') && /<button[^>]*aria-pressed="(true|false)"[^>]*data-grupo-panel/.test(htmlVivo), texto(panel))
     check('ya no hay desplegable de grupos', !html.includes('aria-haspopup="listbox"') && !html.includes('data-selector-grupos'))
-    check('al final, las opciones de añadir grupo con su cuenta',
+    check('tras los grupos, el botón de añadir con su cuenta',
       html.indexOf('data-anadir-grupo') > html.indexOf('data-grupo-panel') &&
-      texto(anadir).includes('Crear grupo') && texto(anadir).includes('Unirme') && texto(anadir).includes('1 / 5'))
+      texto(anadir).includes('1 / 5'), texto(anadir).slice(0, 200))
     check('el formulario de alta sólo sale en la hoja', !html.includes('Tu nombre en los rankings'))
     check('ya no hay modo con servidor', !html.includes('data-raiz') && !html.includes('Con servidor') && !html.includes('comunidad-alta-servidor'))
   }
 
   console.log('\nGrupo abierto: portada, miembros e invitar/abandonar')
   {
-    check('el detalle se monta dentro del panel del grupo', detalle.includes('data-grupo-detalle'))
+    check('el detalle del grupo elegido se pinta', detalle.includes('data-grupo-detalle'))
     check('botón de actualizar sólo con icono', /aria-label="Actualizar"[^>]*>\s*<svg/.test(detalle) && !detalle.includes('>Actualizar<'))
     check('la portada del resumen va antes que los miembros',
       detalle.indexOf('data-portada') > 0 && detalle.indexOf('data-seccion="miembros"') > detalle.indexOf('data-portada'))

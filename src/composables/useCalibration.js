@@ -1,5 +1,5 @@
 /**
- * useCalibration — puente con el motor nativo de duplicadas y toda la lógica de
+ * useCalibration — puente con el motor nativo de repetidas y toda la lógica de
  * la pestaña «Calibración de salto»: metadatos de cada parámetro y puntos de
  * restauración. El asistente guiado vive aparte, en useCalibrationWizard.
  *
@@ -32,18 +32,18 @@ export const CALIBRATION_DEFAULTS = {
 export const CALIBRATION_PARAMS = [
   {
     key: 'decisionWindowMs',
-    label: 'Ventana de decisión',
+    label: 'Decidir si es repetida',
     unit: 'ms',
     min: 1000,
     max: 15000,
     step: 500,
     summary: 'Hasta qué punto de la canción se permite saltar. Pasado ese punto ya no se salta nunca.',
-    up: 'Más margen: se cazan duplicadas que tu móvil detecta con retraso. Si te pasas, notarás saltos varios segundos después de empezar la canción.',
-    down: 'Saltos más limpios, siempre al principio. Si lo bajas demasiado, las duplicadas detectadas tarde se te escaparán enteras.'
+    up: 'Más margen: se cazan repetidas que tu móvil detecta con retraso. Si te pasas, notarás saltos varios segundos después de empezar la canción.',
+    down: 'Saltos más limpios, siempre al principio. Si lo bajas demasiado, las repetidas detectadas tarde se te escaparán enteras.'
   },
   {
     key: 'minStableMs',
-    label: 'Espera de estabilización',
+    label: 'Esperar a que se asiente',
     unit: 'ms',
     min: 0,
     max: 2000,
@@ -54,18 +54,18 @@ export const CALIBRATION_PARAMS = [
   },
   {
     key: 'premuteMaxMs',
-    label: 'Silencio máximo de seguridad',
+    label: 'Silencio máximo',
     unit: 'ms',
     min: 500,
     max: 8000,
     step: 250,
     summary: 'Tope absoluto del silenciado previo. Vencido el plazo, el sonido vuelve pase lo que pase.',
     up: 'Más margen para decidir sin que se oiga nada. Si te pasas, un fallo puntual dejará el móvil mudo más tiempo.',
-    down: 'El sonido vuelve antes ante cualquier imprevisto. Si lo bajas por debajo de lo que tarda tu móvil en decidir, oirás el principio de las duplicadas.'
+    down: 'El sonido vuelve antes ante cualquier imprevisto. Si lo bajas por debajo de lo que tarda tu móvil en decidir, oirás el principio de las repetidas.'
   },
   {
     key: 'unmuteDelayMs',
-    label: 'Retardo al devolver el sonido',
+    label: 'Devolver el sonido',
     unit: 'ms',
     min: 0,
     max: 2000,
@@ -79,26 +79,26 @@ export const CALIBRATION_PARAMS = [
 export const CALIBRATION_TOGGLES = [
   {
     key: 'premute',
-    label: 'Silenciar mientras se decide',
-    summary: 'Silencia la canción en cuanto empieza y devuelve el sonido al cerrar la decisión. Elimina la franja audible de las duplicadas, pero en algunos dispositivos el cambio de volumen se oye como un chasquido o un pitido: si te pasa, desactívalo.',
+    label: 'Callar mientras decide',
+    summary: 'Silencia la canción en cuanto empieza y devuelve el sonido al cerrar la decisión. Elimina la franja audible de las repetidas, pero en algunos dispositivos el cambio de volumen se oye como un chasquido o un pitido: si te pasa, desactívalo.',
     recommended: true
   },
   {
     key: 'restartOnKeep',
-    label: 'Reiniciar si no era duplicada',
-    summary: 'Si la canción resulta no ser duplicada, se rebobina a cero para devolverte el fragmento que se silenció.',
+    label: 'Reiniciar si era nueva',
+    summary: 'Si la canción resulta no ser repetida, se rebobina a cero para devolverte el fragmento que se silenció.',
     recommended: true
   },
   {
     key: 'telemetry',
-    label: 'Registrar decisiones',
+    label: 'Guardar las decisiones',
     summary: 'Alimenta el registro de esta pantalla. Desactívalo si prefieres no guardar nada en memoria.',
     recommended: true
   },
   {
     key: 'chainBrake',
-    label: 'Freno de cadena',
-    summary: 'Tras 10 saltos seguidos deja sonar la siguiente duplicada y no vuelve a saltar en 15 minutos (o hasta que suene una canción nueva). Evita que Spotify se quede parado al agotar una lista que ya escuchaste entera, a cambio de oír alguna repetida.',
+    label: 'Frenar tras 10 saltos seguidos',
+    summary: 'Tras 10 saltos seguidos deja sonar la siguiente repetida y no vuelve a saltar en 15 minutos (o hasta que suene una canción nueva). Evita que Spotify se quede parado al agotar una lista que ya escuchaste entera, a cambio de oír alguna repetida.',
     recommended: false
   },
   {

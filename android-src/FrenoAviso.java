@@ -45,7 +45,7 @@ final class FrenoAviso {
                     .setSmallIcon(R.drawable.ic_stat_skippify)
                     .setColor(COLOR_MARCA)
                     .setContentTitle("Esta lista ya la has escuchado")
-                    .setContentText("Skippify deja sonar las duplicadas un rato para no parar la música.")
+                    .setContentText("Skippify deja sonar las repetidas un rato para no parar la música.")
                     .setStyle(new NotificationCompat.BigTextStyle().bigText(texto))
                     .setPriority(NotificationCompat.PRIORITY_LOW)
                     .setOnlyAlertOnce(true)

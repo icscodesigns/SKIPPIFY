@@ -1,121 +1,74 @@
 <template>
-  <!-- ── Escritorio · barra lateral negra con estantes ───────────────────────
-       El patrón de Spotify: fondo a negro puro, y dentro dos «estantes»
-       redondeados en gris. La jerarquía la da la superficie, no los bordes. -->
+  <!-- ── Escritorio · barra lateral ─────────────────────────────────────────
+       Adherida ('sticky', no 'fixed', para no reservar el hueco a mano) y con la
+       pestaña activa en verde, igual que la barra del móvil. -->
   <aside
-    :class="[
-      // Adherida y a pantalla completa, como la de Spotify: el contenido pasa
-      // por debajo y la navegación nunca se va con el scroll. Se usa 'sticky' y
-      // no 'fixed' para no tener que reservar el hueco a mano.
-      'hidden shrink-0 flex-col gap-2 bg-ink-900 p-2 md:sticky md:top-0 md:flex md:h-screen',
-      'transition-[width] duration-300 ease-in-out',
-      collapsed ? 'md:w-[5.5rem]' : 'md:w-[16.5rem]'
-    ]"
+    class="hidden shrink-0 flex-col bg-ink-700 px-4 py-6 transition-[width] duration-300 ease-in-out md:sticky md:top-0 md:flex md:h-screen"
+    :class="collapsed ? 'md:w-[5.25rem]' : 'md:w-[14.5rem]'"
   >
-    <!-- Estante 1 · identidad -->
-    <div class="rounded-shelf bg-ink-700 px-3 py-3">
+    <router-link
+      to="/"
+      class="flex items-center gap-3 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+      :class="collapsed ? 'justify-center' : 'px-2'"
+      :title="collapsed ? 'Skippify' : ''"
+    >
+      <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-400 text-tinta">
+        <BrandMark class="h-6 w-6" />
+      </span>
+      <span v-if="!collapsed" class="min-w-0 truncate text-xl font-extrabold tracking-[-0.02em] text-white">Skippify</span>
+    </router-link>
+
+    <nav data-tour="sidebar-nav" class="mt-7 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden">
       <router-link
-        to="/"
-        class="flex items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-        :class="collapsed ? 'justify-center' : ''"
-        :title="collapsed ? 'Skippify' : ''"
+        v-for="item in desktopItems"
+        :key="item.to"
+        :to="item.to"
+        custom
+        v-slot="{ isActive, navigate }"
       >
-        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-400 shadow-glow">
-          <BrandMark class="h-5 w-5 text-black" />
-        </span>
-        <span v-if="!collapsed" class="min-w-0 overflow-hidden">
-          <span class="block truncate text-[15px] font-extrabold leading-none tracking-tight text-white">Skippify</span>
-          <span class="mt-1 block truncate text-[10px] leading-none text-slate-400">Premium para tu Spotify</span>
-        </span>
-      </router-link>
-    </div>
-
-    <!-- Estante 2 · navegación -->
-    <div class="flex min-h-0 flex-1 flex-col rounded-shelf bg-ink-700">
-      <div
-        class="flex items-center justify-between px-3 pt-3 pb-1"
-        :class="collapsed ? 'justify-center' : ''"
-      >
-        <p v-if="!collapsed" class="truncate px-1 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
-          Tu Skippify
-        </p>
         <button
-          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/[0.08] hover:text-white"
-          :title="collapsed ? 'Expandir menú' : 'Contraer menú'"
-          :aria-label="collapsed ? 'Expandir menú' : 'Contraer menú'"
-          @click="collapsed = !collapsed"
+          :data-tour="item.tour"
+          :title="collapsed ? item.label : item.hint"
+          :aria-label="collapsed ? item.label : undefined"
+          :aria-current="isActive ? 'page' : undefined"
+          class="relative flex min-h-[52px] w-full shrink-0 items-center gap-3.5 rounded-pozo text-left text-[15px] font-bold transition-colors duration-150"
+          :class="[
+            collapsed ? 'justify-center' : 'px-4',
+            isActive ? 'bg-brand-400 text-tinta' : 'text-slate-300 hover:bg-white/[0.07] hover:text-white'
+          ]"
+          @click="navigate()"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform duration-300"
-            :class="collapsed ? 'rotate-0' : 'rotate-180'"
-            viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
-          >
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
+          <NavIcon :name="item.icon" class="h-6 w-6 shrink-0" />
+          <span v-if="!collapsed" class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+          <span
+            v-if="item.highlight && needsPermissions"
+            class="h-2.5 w-2.5 shrink-0 rounded-full bg-rose-400"
+            :class="collapsed ? 'absolute right-2.5 top-2.5' : ''"
+          />
         </button>
-      </div>
+      </router-link>
+    </nav>
 
-      <nav data-tour="sidebar-nav" class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden p-2">
-        <router-link
-          v-for="item in desktopItems"
-          :key="item.to"
-          :to="item.to"
-          custom
-          v-slot="{ isActive, navigate }"
-        >
-          <button
-            :data-tour="item.tour"
-            :title="collapsed ? item.label : ''"
-            class="group relative flex w-full items-center gap-3 rounded-lg transition-colors duration-150"
-            :class="[
-              collapsed ? 'justify-center px-0 py-2.5' : 'px-3 py-2.5',
-              navClasses(item, isActive)
-            ]"
-            @click="navigate()"
-          >
-            <span class="shrink-0" :class="iconClasses(item, isActive)">
-              <NavIcon :name="item.icon" :active="isActive" />
-            </span>
-
-            <span v-if="!collapsed" class="min-w-0 flex-1 overflow-hidden text-left">
-              <span class="block truncate text-sm font-bold leading-tight">{{ item.label }}</span>
-              <span class="mt-0.5 block truncate text-[10px] leading-tight text-slate-500">{{ item.hint }}</span>
-            </span>
-
-            <!-- Aviso de permisos: un punto, no un bloque rojo. Informa sin
-                 gritar, y en modo contraído sigue viéndose. -->
-            <span
-              v-if="item.highlight && needsPermissions"
-              class="absolute h-2 w-2 rounded-full bg-rose-400 ring-2 ring-ink-700"
-              :class="collapsed ? 'right-3 top-2' : 'right-3 top-1/2 -translate-y-1/2'"
-            />
-
-            <!-- Rótulo flotante cuando el menú está contraído -->
-            <span
-              v-if="collapsed"
-              class="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-md bg-ink-400 px-2.5 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lift transition-opacity duration-150 group-hover:opacity-100"
-            >{{ item.label }}</span>
-          </button>
-        </router-link>
-      </nav>
-
-      <p
-        v-if="!collapsed"
-        class="truncate border-t border-white/[0.07] px-4 py-3 text-[10px] text-slate-500"
-      >{{ APP_SIGNATURE }}</p>
+    <div class="flex items-center gap-2 pt-3" :class="collapsed ? 'justify-center' : 'justify-between pl-2'">
+      <p v-if="!collapsed" class="min-w-0 truncate text-xs text-slate-500">{{ APP_SIGNATURE }}</p>
+      <button
+        class="sk-redondo"
+        :title="collapsed ? 'Expandir menú' : 'Contraer menú'"
+        :aria-label="collapsed ? 'Expandir menú' : 'Contraer menú'"
+        @click="collapsed = !collapsed"
+      >
+        <svg
+          class="h-5 w-5 transition-transform duration-300" :class="collapsed ? '' : 'rotate-180'"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+        ><path d="M9 5l7 7-7 7" /></svg>
+      </button>
     </div>
   </aside>
 
-  <!-- ── Móvil · barra de pestañas inferior ──────────────────────────────────
-       Sustituye al cajón lateral. El pulgar llega solo, la pestaña activa se ve
-       sin abrir nada y se gana el gesto de deslizar desde el borde, que en
-       Android es «atrás» y chocaba con el cajón. Configuración no va aquí: vive
-       en el botón de la cabecera, como el engranaje de Spotify. -->
-  <nav
-    class="sk-tabbar fixed inset-x-0 bottom-0 z-40 md:hidden"
-    aria-label="Navegación principal"
-  >
-    <div class="flex items-stretch justify-around gap-0.5 px-1 pt-1.5">
+  <!-- ── Móvil · barra de pestañas flotante ──────────────────────────────────
+       Configuración no va aquí: vive en el botón de la cabecera. -->
+  <nav class="sk-tabbar fixed inset-x-3 z-40 mx-auto max-w-lg rounded-[28px] bg-ink-500 p-1.5 md:hidden" aria-label="Navegación principal">
+    <div class="flex items-stretch gap-0.5">
       <router-link
         v-for="item in mobileItems"
         :key="item.to"
@@ -125,13 +78,13 @@
       >
         <button
           :data-tour="item.tour"
-          class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5 transition-colors duration-150"
-          :class="isActive ? 'text-white' : 'text-slate-400 active:text-white'"
+          class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-[22px] py-2 transition-colors duration-150"
+          :class="isActive ? 'bg-brand-400 text-tinta' : 'text-slate-300 active:text-white'"
           :aria-current="isActive ? 'page' : undefined"
           @click="navigate(); $emit('update:open', false)"
         >
-          <NavIcon :name="item.icon" :active="isActive" class="h-[22px] w-[22px]" />
-          <span class="w-full truncate text-center text-[10px] font-bold leading-none">{{ item.short }}</span>
+          <NavIcon :name="item.icon" class="h-6 w-6" />
+          <span class="w-full truncate text-center text-xs font-bold leading-tight max-[359px]:text-[11px] max-[359px]:tracking-[-0.03em]">{{ item.short }}</span>
         </button>
       </router-link>
     </div>
@@ -190,32 +143,12 @@ const needsPermissions = computed(() => {
   if (!notif.notifChecked.value) return true
   return !notif.notifEnabled.value
 })
-
-/**
- * Activo = texto blanco sobre una superficie algo más clara. Spotify no tiñe la
- * entrada activa de color: la ilumina. Así el verde queda reservado para lo que
- * de verdad es una acción.
- */
-function navClasses (item, isActive) {
-  if (isActive) return 'bg-white/[0.12] text-white'
-  return 'text-slate-400 hover:bg-white/[0.07] hover:text-white'
-}
-
-function iconClasses (item, isActive) {
-  if (item.highlight && needsPermissions.value) return 'text-rose-200'
-  return isActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
-}
 </script>
 
 <style scoped>
-/* La barra inferior se apoya en un degradado hacia negro: el contenido que pasa
-   por debajo se desvanece en vez de cortarse en una línea dura. El hueco seguro
-   del sistema (gestos de Android, isla dinámica) se suma al relleno. */
+/* Flota sobre el hueco seguro del sistema (gestos de Android). */
 .sk-tabbar {
-  padding-bottom: calc(0.35rem + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.78) 0%, #000 42%);
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 </style>

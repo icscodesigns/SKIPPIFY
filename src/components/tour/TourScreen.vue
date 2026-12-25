@@ -5,7 +5,7 @@
        texto del paso ya lo cuenta. -->
   <div class="tour-screen" aria-hidden="true" inert>
     <div class="tour-screen-head">
-      <p class="truncate text-sm font-extrabold tracking-tightest text-white">{{ title }}</p>
+      <p class="truncate text-[17px] font-black tracking-tightest text-white">{{ title }}</p>
     </div>
 
     <div class="tour-screen-body">
@@ -19,10 +19,10 @@
         v-for="t in TABS"
         :key="t.name"
         class="flex flex-1 flex-col items-center gap-0.5 py-1.5"
-        :class="t.name === active ? 'text-white' : 'text-slate-500'"
+        :class="t.name === active ? 'rounded-2xl bg-brand-400 text-tinta' : 'text-slate-300'"
       >
         <NavIcon :name="t.name" :active="t.name === active" class="h-[18px] w-[18px]" />
-        <span class="text-[9px] font-bold">{{ t.label }}</span>
+        <span class="text-[10px] max-[359px]:text-[9px] font-bold">{{ t.label }}</span>
       </span>
     </nav>
   </div>
@@ -50,8 +50,8 @@ const TABS = [
 .tour-screen {
   position: relative;
   overflow: hidden;
-  border-radius: 14px;
-  background: #121212;
+  border-radius: 24px;
+  background: #0b0b0d;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   pointer-events: none;
   user-select: none;
@@ -75,7 +75,10 @@ const TABS = [
 
 .tour-screen-tabs {
   display: flex;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  background: #181818;
+  gap: 2px;
+  margin: 0 8px 8px;
+  padding: 4px;
+  border-radius: 20px;
+  background: #1d1e22;
 }
 </style>

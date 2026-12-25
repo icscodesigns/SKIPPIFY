@@ -4,9 +4,7 @@
 
 /* ─────────────────────────────────────────────────────────────────────────────
    BASE · el lienzo
-   Spotify no pinta halos de color por el fondo: pinta negro y deja que el
-   contenido tenga el color. El único degradado va arriba del todo, muy tenue,
-   para que la cabecera no arranque con un corte seco.
+   Negro liso: el color lo ponen los discos, los anillos y las barras.
    ────────────────────────────────────────────────────────────────────────────*/
 @layer base {
   :root {
@@ -14,7 +12,7 @@
 
     /* Altura real de la barra inferior en móvil, hueco seguro incluido. Las
        vistas la usan para reservar sitio y no quedar tapadas. */
-    --sk-tabbar-h: 4.25rem;
+    --sk-tabbar-h: 5.5rem;
     --sk-safe-bottom: env(safe-area-inset-bottom, 0px);
   }
 
@@ -28,18 +26,6 @@
        scroll y la cabecera adherida (position: sticky) dejaría de funcionar.
        'clip' recorta igual el desbordamiento lateral sin ese efecto. */
     overflow-x: clip;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
-  }
-
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(1200px 520px at 50% -18%, rgba(30, 215, 96, 0.10), transparent 68%),
-      linear-gradient(180deg, #1a1a1a 0%, #121212 34%, #121212 100%);
   }
 
   /* Ninguna palabra debe poder ensanchar su contenedor: los títulos de canción
@@ -108,31 +94,29 @@
    ────────────────────────────────────────────────────────────────────────────*/
 @layer components {
   /* ── Superficies ──────────────────────────────────────────────────────────
-     Spotify eleva con GRIS SÓLIDO, no con transparencias: una tarjeta sobre
-     otra sigue siendo legible y las listas largas no se emborronan. */
+     Tarjetas de gris sólido, muy redondeadas, sin borde ni sombra. */
   .sk-card {
-    @apply relative rounded-card bg-ink-700 shadow-card;
+    @apply relative rounded-card bg-ink-700;
   }
 
-  /* Bloque principal de una pantalla: un punto más claro y algo más de sombra. */
+  /* Bloque principal de una pantalla. Hoy es igual que una tarjeta normal. */
   .sk-card-lit {
-    @apply bg-ink-600 shadow-lift;
+    @apply bg-ink-700;
   }
 
   .sk-card-hover {
     @apply transition-colors duration-200 hover:bg-ink-500;
   }
 
-  /* Cabecera de una tarjeta con secciones. Llevaba un degradado de color por
-     sección y un borde inferior; ahora la separa una franja más clara, que es
-     como Spotify divide sus bloques. */
+  /* Cabecera de una tarjeta con secciones: sin franja ni línea, la separa el
+     espacio. */
   .sk-card-head {
-    @apply flex flex-wrap items-center gap-2.5 border-b border-white/[0.07] bg-white/[0.03] px-5 py-4;
+    @apply flex flex-wrap items-center gap-3 px-5 pb-1 pt-5;
   }
 
   /* Pastilla de estado: verde si todo está en orden, ámbar si falta algo. */
   .sk-badge {
-    @apply inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold;
+    @apply inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold;
   }
 
   .sk-badge-ok {
@@ -143,56 +127,50 @@
     @apply bg-amber-400/[0.18] text-amber-200;
   }
 
-  /* ── Texto ────────────────────────────────────────────────────────────────
-     Los títulos van apretados y en peso alto, como los de Spotify; el cuerpo
-     va en el gris secundario (#b3b3b3), que sobre negro rinde 9,7:1. */
+  /* ── Texto ────────────────────────────────────────────────────────────────*/
   .sk-title {
-    @apply text-base font-bold tracking-tight text-white;
+    @apply text-xl font-extrabold leading-tight tracking-[-0.02em] text-white;
   }
 
   .sk-subtitle {
-    @apply mt-1 text-xs leading-relaxed text-slate-400;
+    @apply mt-1 text-sm leading-snug text-slate-400;
   }
 
-  /* El interletrado se bajó de 0,14 a 0,08 em: en versales, cada décima suma
-     casi un carácter de ancho a la palabra, y con 0,14 «DUPLICADAS» no cabía en
-     una tarjeta de métrica a dos columnas en un móvil de 320 px. */
+  /* Rótulo pequeño sobre un dato. En minúsculas: se lee antes. */
   .sk-eyebrow {
-    @apply text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400;
+    @apply text-[13px] font-bold text-slate-400;
+  }
+
+  /* Cifra grande de una métrica. */
+  .sk-cifra {
+    @apply text-2xl font-black leading-none tracking-[-0.03em] text-white tabular-nums;
   }
 
   /* ── Chips ────────────────────────────────────────────────────────────────*/
   .sk-chip {
-    @apply inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-1 text-[11px] font-semibold text-slate-200;
+    @apply inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/[0.09] px-3 py-1.5 text-[13px] font-bold leading-tight text-white;
   }
 
   .sk-chip-accent {
-    @apply bg-brand-400/[0.16] text-brand-200;
+    @apply bg-brand-400/[0.18] text-brand-200;
   }
 
   /* ── Botones ──────────────────────────────────────────────────────────────
-     Píldora y negrita, la firma del botón de Spotify.
-
-     La escala sólo ENCOGE (`active:scale-[0.98]`). Agrandar al pasar por
-     encima, que es lo que hace Spotify con su botón grande, no vale aquí:
-     media docena de estos botones son `w-full` dentro de una tarjeta, y un
-     3 % de un botón ancho se sale por los lados de su contenedor. Encoger al
-     pulsar da la misma respuesta táctil —la que de verdad se nota en un
-     móvil— sin poder desbordar nada. El realce del hover lo lleva el fondo. */
+     Píldora de 48 px de alto. La escala sólo ENCOGE al pulsar: agrandar un
+     botón `w-full` lo sacaría de su tarjeta. */
   .sk-btn {
-    @apply inline-flex max-w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold tracking-tight
+    @apply inline-flex min-h-[48px] max-w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[15px] font-extrabold leading-tight
            transition-all duration-150 active:scale-[0.98]
            disabled:pointer-events-none disabled:opacity-40 disabled:active:scale-100;
   }
 
-  /* El verde vivo con texto NEGRO: es la única combinación que pasa AAA sobre
-     el verde de Spotify (13,2:1). Texto blanco encima se quedaría en 2,3:1. */
+  /* Verde vivo con texto casi negro: es la combinación de más contraste. */
   .sk-btn-primary {
-    @apply bg-brand-400 text-black shadow-glow hover:bg-brand-300;
+    @apply bg-brand-400 text-tinta hover:bg-brand-300;
   }
 
   .sk-btn-ghost {
-    @apply bg-white/[0.08] text-white hover:bg-white/[0.16];
+    @apply bg-white/[0.10] text-white hover:bg-white/[0.16];
   }
 
   .sk-btn-danger {
@@ -200,7 +178,14 @@
   }
 
   .sk-btn-sm {
-    @apply px-3.5 py-1.5 text-xs;
+    @apply min-h-[44px] px-4 py-2 text-sm;
+  }
+
+  /* Botón redondo con sólo un icono (lleva siempre aria-label). */
+  .sk-redondo {
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/[0.10] text-white
+           transition-colors duration-150 hover:bg-white/[0.16]
+           disabled:pointer-events-none disabled:opacity-40;
   }
 
   /* Función que necesita la cuenta de Spotify, sin vincular: apagada pero
@@ -211,57 +196,69 @@
 
   /* ── Formularios ──────────────────────────────────────────────────────────*/
   .sk-input {
-    @apply w-full rounded-md border border-transparent bg-ink-500 px-3.5 py-2.5 text-sm text-white
+    @apply w-full min-h-[48px] rounded-2xl border border-transparent bg-white/[0.08] px-4 py-2.5 text-[15px] text-white
            placeholder:text-slate-500 transition-colors
            focus:border-white focus:outline-none focus:ring-0;
   }
 
   /* ── Control segmentado ───────────────────────────────────────────────────
-     Píldoras sueltas, como los filtros de la portada de Spotify: la activa se
-     invierte (blanco sobre negro) en lugar de teñirse. */
+     Una sola pieza: la opción elegida es una píldora blanca dentro de ella. */
   .sk-segment {
-    @apply inline-flex max-w-full flex-wrap gap-2;
+    @apply flex w-full flex-wrap gap-1 rounded-[26px] bg-white/[0.08] p-1;
   }
 
   .sk-segment-item {
-    @apply rounded-full bg-white/[0.08] px-3.5 py-1.5 text-xs font-bold text-slate-200
-           transition-colors duration-150 hover:bg-white/[0.16];
+    @apply flex min-h-[44px] min-w-0 flex-1 items-center justify-center rounded-full px-2 text-center text-sm font-extrabold leading-tight text-slate-300
+           transition-colors duration-150 hover:text-white;
   }
 
   .sk-segment-item-active {
-    @apply bg-white text-black hover:bg-white;
+    @apply bg-white text-ink-800 hover:text-ink-800;
   }
 
   /* ── Deslizador ───────────────────────────────────────────────────────────
-     El de Spotify: pista fina y gris, relleno blanco y tirador que sólo
-     aparece al acercarse. En táctil no hay «acercarse», así que se deja
-     siempre visible en pantallas sin puntero fino. */
+     Pista ancha y tirador grande: se maneja con el pulgar. */
   .sk-range {
-    @apply h-1 w-full cursor-pointer appearance-none rounded-full bg-white/[0.20] accent-white;
+    @apply h-2.5 w-full cursor-pointer appearance-none rounded-full bg-white/[0.16] accent-white;
   }
 
   .sk-range::-webkit-slider-thumb {
-    @apply h-3 w-3 appearance-none rounded-full bg-white;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+    @apply h-7 w-7 appearance-none rounded-full bg-white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   }
 
   .sk-range::-moz-range-thumb {
-    @apply h-3 w-3 rounded-full border-0 bg-white;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+    @apply h-7 w-7 rounded-full border-0 bg-white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   }
 
   .sk-range:disabled {
     @apply cursor-not-allowed opacity-40;
   }
 
-  /* ── Interruptor ──────────────────────────────────────────────────────────*/
+  /* ── Interruptor ──────────────────────────────────────────────────────────
+     56 × 32 px a la vista; `::after` lleva la zona pulsable a 44 px de alto. */
   .sk-switch {
-    @apply relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200
+    @apply relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border transition-colors duration-200
            focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400;
   }
 
+  .sk-switch::after {
+    content: '';
+    position: absolute;
+    inset: -7px 0;
+  }
+
   .sk-switch-knob {
-    @apply inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200;
+    @apply inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition-transform duration-200;
+  }
+
+  .sk-switch .sk-switch-knob {
+    transform: translateX(3px);
+  }
+
+  .sk-switch[aria-checked='true'] .sk-switch-knob {
+    transform: translateX(27px);
   }
 
   /* ── Separadores y rejillas ───────────────────────────────────────────────*/
@@ -270,7 +267,7 @@
   }
 
   .sk-stat-hint {
-    @apply mt-1.5 text-[11px] leading-snug text-slate-500;
+    @apply mt-1.5 text-xs leading-snug text-slate-500;
   }
 
   /* ── Tarjeta seleccionable ────────────────────────────────────────────────
@@ -291,13 +288,13 @@
 
   /* Superficie hundida para bloques informativos dentro de una tarjeta. */
   .sk-well {
-    @apply rounded-card bg-black/25;
+    @apply rounded-pozo bg-white/[0.06];
   }
 
   /* ── Fila de lista ────────────────────────────────────────────────────────
-     La fila de canción de Spotify: sin bordes, se enciende al pasar. */
+     Fila de canción: sin bordes, se enciende al pasar. */
   .sk-row {
-    @apply flex items-center gap-3 rounded-md px-2.5 py-2 transition-colors duration-150 hover:bg-white/[0.07];
+    @apply flex items-center gap-3 rounded-2xl px-2 py-2 transition-colors duration-150 hover:bg-white/[0.06];
   }
 
   /* ── Salvavidas de desbordamiento ─────────────────────────────────────────
@@ -352,5 +349,51 @@
 
   .sk-btn:active {
     transform: none !important;
+  }
+}
+
+/* ── Tablero ─────────────────────────────────────────────────────────────────
+   Una columna en el móvil, con el orden que diga cada tarjeta (`order-n`), y
+   dos o tres en ventanas anchas, donde cada `.sk-columna` apila las suyas. */
+.sk-tablero {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.sk-tablero > .sk-columna {
+  display: contents;
+}
+
+@media (min-width: 1024px) {
+  .sk-tablero {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .sk-tablero > .sk-columna {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .sk-tablero > .sk-columna > * {
+    order: 0;
+  }
+
+  .sk-tablero > .sk-columna:nth-child(3) {
+    grid-column: span 2;
+  }
+}
+
+@media (min-width: 1440px) {
+  .sk-tablero--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sk-tablero--3 > .sk-columna:nth-child(3) {
+    grid-column: auto;
   }
 }

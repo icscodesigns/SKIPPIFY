@@ -1,46 +1,20 @@
 <template>
-  <div class="relative overflow-hidden rounded-card bg-gradient-to-br from-brand-400/[0.20] via-brand-400/[0.07] to-transparent p-5 ring-1 ring-brand-400/30">
-    <div class="flex items-center justify-between gap-2">
-      <span class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-brand-300">
-        <GrupoIcono name="bolt" class="h-3.5 w-3.5" />Invitación exprés
-      </span>
-      <span
-        class="rounded-full px-2.5 py-1 font-mono text-[11px] font-bold tabular-nums"
-        :class="caducada ? 'bg-rose-500/[0.18] text-rose-200' : 'bg-black/25 text-slate-200'"
-      >{{ caducada ? 'Caducada' : restante }}</span>
+  <div class="flex flex-col gap-4" data-invitacion>
+    <div class="flex items-center gap-4 transition-opacity max-[359px]:flex-col max-[359px]:items-start" :class="caducada ? 'opacity-40' : ''">
+      <img v-if="qr" :src="qr" alt="QR con el código de invitación" class="h-[104px] w-[104px] shrink-0 rounded-2xl bg-white p-2.5">
+      <div class="min-w-0 flex-1">
+        <p class="select-all text-[26px] font-black leading-none tracking-[0.02em] text-white tabular-nums max-[374px]:text-[22px]" aria-label="Código de invitación">{{ codigo }}</p>
+        <p class="mt-2 text-sm font-bold leading-snug" :class="caducada ? 'text-rose-300' : 'text-brand-300'">{{ caducada ? 'Caducada' : `Vale ${restante} más` }}</p>
+        <p class="mt-0.5 text-[13px] font-semibold leading-snug text-slate-400">Para una sola persona</p>
+      </div>
     </div>
-
-    <div class="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-4 sm:justify-between">
-      <p
-        class="select-all font-mono text-[2rem] font-extrabold leading-none tracking-[0.14em] text-white transition-opacity sm:text-4xl"
-        :class="caducada ? 'opacity-30' : ''"
-        aria-label="Código de invitación"
-      >{{ codigo }}</p>
-      <img
-        v-if="qr"
-        :src="qr"
-        alt="QR con el código de invitación"
-        class="h-24 w-24 rounded-lg bg-white p-1.5 transition-opacity"
-        :class="caducada ? 'opacity-30' : ''"
-      >
-    </div>
-
-    <p class="mt-3.5 text-[11px] leading-relaxed text-slate-400">
-      Quien lo reciba lo escribe en «Unirme». Vale una sola vez y 1 hora. Mantén la app abierta
-      hasta que la otra persona entre: tu móvil es quien la deja pasar.
-    </p>
-
-    <div class="mt-3.5 flex flex-wrap gap-2">
-      <button class="sk-btn sk-btn-primary sk-btn-sm" :disabled="caducada" @click="copiar">
-        <GrupoIcono :name="copiado ? 'check' : 'copy'" class="h-3.5 w-3.5" />
-        {{ copiado ? 'Copiado' : 'Copiar código' }}
-      </button>
-      <button v-if="puedeCompartir" class="sk-btn sk-btn-ghost sk-btn-sm" :disabled="caducada" @click="compartir">
-        <GrupoIcono name="share" class="h-3.5 w-3.5" />Compartir
-      </button>
-      <button class="sk-btn sk-btn-ghost sk-btn-sm" @click="$emit('nueva')">
-        <GrupoIcono name="refresh" class="h-3.5 w-3.5" />Otro código
-      </button>
+    <p class="text-sm leading-snug text-slate-400">Mantén la app abierta hasta que entre: tu móvil es quien la deja pasar.</p>
+    <div class="grid gap-2" :class="puedeCompartir && !caducada ? 'grid-cols-2' : ''">
+      <template v-if="!caducada">
+        <button type="button" class="sk-btn sk-btn-ghost px-2" @click="copiar"><GrupoIcono :name="copiado ? 'check' : 'copy'" class="h-5 w-5" />{{ copiado ? 'Copiado' : 'Copiar' }}</button>
+        <button v-if="puedeCompartir" type="button" class="sk-btn sk-btn-primary px-2" @click="compartir"><GrupoIcono name="share" class="h-5 w-5" />Compartir</button>
+      </template>
+      <button type="button" class="sk-btn sk-btn-ghost" :class="puedeCompartir && !caducada ? 'col-span-2' : ''" @click="$emit('nueva')"><GrupoIcono name="refresh" class="h-5 w-5" />Otro código</button>
     </div>
   </div>
 </template>
@@ -73,7 +47,7 @@ const puedeCompartir = computed(() => typeof navigator !== 'undefined' && typeof
 
 const texto = computed(() => {
   const grupo = props.nombreGrupo ? ` «${props.nombreGrupo}»` : ''
-  return `Entra en mi grupo${grupo} de Skippify: abre Grupos, pulsa «Nuevo», elige «Unirme» y escribe el código ${props.codigo}. Vale 1 hora.`
+  return `Entra en mi grupo${grupo} de Skippify: abre Grupos, pulsa «+», elige «Unirme» y escribe el código ${props.codigo}. Vale 1 hora.`
 })
 
 async function pintarQr () {

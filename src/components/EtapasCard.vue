@@ -1,51 +1,56 @@
 <template>
-  <section class="sk-card sk-card-lit p-5" data-etapas>
-    <header class="mb-4 flex flex-wrap items-start justify-between gap-2">
+  <section class="sk-card flex flex-col gap-4 p-5" data-etapas>
+    <header class="flex items-center justify-between gap-2">
       <div class="min-w-0">
         <h2 class="sk-title">Tus etapas</h2>
-        <p class="sk-subtitle">El artista que más sonó cada mes</p>
+        <p class="sk-subtitle">{{ rango }}</p>
       </div>
-      <div v-if="paginas > 1" class="flex shrink-0 items-center gap-1">
-        <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm !px-3" aria-label="12 meses antes" :disabled="pagina >= paginas - 1" data-etapas-antes @click="pagina += 1">‹</button>
-        <button type="button" class="sk-btn sk-btn-ghost sk-btn-sm !px-3" aria-label="12 meses después" :disabled="!pagina" @click="pagina -= 1">›</button>
+      <div v-if="paginas > 1" class="flex shrink-0 items-center gap-2">
+        <button type="button" class="sk-redondo" aria-label="12 meses antes" :disabled="pagina >= paginas - 1" data-etapas-antes @click="pagina += 1">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <button type="button" class="sk-redondo" aria-label="12 meses después" :disabled="!pagina" @click="pagina -= 1">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
       </div>
     </header>
 
-    <p v-if="!trayectoria" class="py-6 text-center text-xs text-slate-400">Calculando…</p>
+    <p v-if="!trayectoria" class="py-6 text-center text-sm text-slate-400">Calculando…</p>
     <template v-else>
-      <!-- La franja: un tramo por mes, del color de su artista. Los de una misma
-           etapa van pegados. -->
-      <div class="flex" role="img" :aria-label="descripcion">
-        <div v-for="(m, i) in ventana" :key="m.mes" class="min-w-0 flex-1" :title="tituloMes(m)">
-          <div
-            class="h-9"
-            :class="[
-              m.duenio ? COLORES[color.get(m.duenio.clave)].fondo : 'bg-white/[0.06]',
-              unido(i, -1) ? '' : 'ml-px rounded-l-md',
-              unido(i, 1) ? '' : 'mr-px rounded-r-md'
-            ]"
+      <div class="relative mx-auto aspect-square w-full max-w-[260px]">
+        <svg viewBox="0 0 260 260" class="absolute inset-0 h-full w-full" role="img" :aria-label="descripcion">
+          <circle cx="130" cy="130" r="104" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="30" />
+          <path
+            v-for="a in arcos" :key="a.id" :d="a.d" fill="none" :stroke="a.color" stroke-width="30" class="cursor-pointer transition-opacity duration-200"
+            :opacity="actual && a.id === idEtapa(actual) ? 1 : 0.35" @click="elegida = a.id"
           />
-          <p class="mt-1.5 text-center text-[10px] font-semibold uppercase text-slate-500">{{ inicial(m.mes) }}</p>
+          <text v-for="l in letras" :key="l.mes" :x="l.x" :y="l.y" text-anchor="middle" font-size="12" font-weight="700" fill="#b0b1b8">{{ l.texto }}</text>
+        </svg>
+        <div v-if="actual" class="absolute inset-[29%] flex flex-col items-center justify-center text-center">
+          <p class="line-clamp-3 text-[15px] font-black leading-[1.1] text-white [overflow-wrap:anywhere]">{{ actual.artista }}</p>
+          <p class="mt-1 text-[13px] font-bold" :style="{ color: colorEtapa(actual.artista) }">{{ cuantosMeses(actual) }}</p>
         </div>
       </div>
-      <p class="mt-1 text-center text-[11px] text-slate-500">{{ rango }}</p>
 
-      <ul v-if="etapas.length" class="mt-4 space-y-1.5">
-        <li v-for="e in etapas" :key="e.desde">
-          <button type="button" class="sk-option flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left" data-etapa @click="$emit('artista', e.artista)">
-            <span class="h-8 w-1.5 shrink-0 rounded-full" :class="COLORES[color.get(e.clave)].fondo" />
+      <ul v-if="etapas.length" class="space-y-1">
+        <li v-for="e in etapas" :key="idEtapa(e)">
+          <button
+            type="button" class="flex w-full min-w-0 items-center gap-3 rounded-2xl p-2 text-left transition-colors hover:bg-white/[0.06]"
+            :class="actual === e ? 'bg-white/[0.06]' : ''" data-etapa @click="$emit('artista', e.artista)"
+          >
+            <Disco :color="colorEtapa(e.artista)" class="h-10 w-10" />
             <span class="min-w-0 flex-1">
-              <span class="line-clamp-2 text-sm font-semibold text-white [overflow-wrap:anywhere]">{{ e.artista }}</span>
-              <span class="block text-[11px] text-slate-400">{{ textoMeses(e) }}</span>
+              <span class="line-clamp-2 text-[15px] font-bold leading-tight text-white [overflow-wrap:anywhere]">{{ e.artista }}</span>
+              <span class="mt-0.5 block text-[13px] leading-snug text-slate-400">{{ textoMeses(e) }}</span>
             </span>
             <span class="shrink-0 text-right">
-              <span class="block text-sm font-bold tabular-nums text-brand-400">{{ formatearHoras(e.ms, { minutosSiMenos: true }) }}</span>
-              <span class="block text-[11px] tabular-nums text-slate-500">{{ porcentaje(e) }} % del total</span>
+              <span class="block text-[15px] font-extrabold tabular-nums text-white">{{ formatearHoras(e.ms, { minutosSiMenos: true }) }}</span>
+              <span class="block text-xs tabular-nums text-slate-400">{{ porcentaje(e) }} % del total</span>
             </span>
           </button>
         </li>
       </ul>
-      <p v-else class="mt-4 rounded-md border border-dashed border-white/[0.14] px-3 py-6 text-center text-xs text-slate-400">
+      <p v-else class="text-center text-sm text-slate-400">
         {{ trayectoria.meses.length ? 'En estos meses ningún artista llegó a 5 escuchas.' : 'Aún no hay escuchas para dibujar tus etapas.' }}
       </p>
     </template>
@@ -53,20 +58,17 @@
 </template>
 
 <script setup>
-/** Estadísticas · «Tus etapas»: la franja de 12 meses y la lista de etapas. */
-import { computed, ref } from 'vue'
+/** Estadísticas · «Tus etapas»: el anillo de 12 meses y la lista de etapas. */
+import { computed, ref, watch } from 'vue'
+import Disco from '@/components/visual/Disco.vue'
 import { useTrayectoria } from '@/composables/useTrayectoria'
+import { coloresDe } from '@/lib/colores'
 import { agruparEtapas, fechaDeMes, numeroMes } from '@/lib/trayectoria'
 import { formatearHoras } from '@/lib/wrapped'
 
 defineEmits(['artista'])
 
 const MESES = 12
-const COLORES = [
-  { fondo: 'bg-brand-400' }, { fondo: 'bg-violet-400' }, { fondo: 'bg-amber-400' },
-  { fondo: 'bg-sky-400' }, { fondo: 'bg-rose-400' }, { fondo: 'bg-slate-300' }
-]
-
 const { trayectoria } = useTrayectoria()
 const pagina = ref(0)
 
@@ -86,29 +88,38 @@ const enOrden = computed(() => agruparEtapas(ventana.value))
 /** La más reciente, arriba. */
 const etapas = computed(() => [...enOrden.value].reverse())
 
-/** Un color por artista; el de una etapa nunca coincide con el de la anterior. */
-const color = computed(() => {
-  const mapa = new Map()
-  const lista = enOrden.value
-  lista.forEach((e, i) => {
-    if (mapa.has(e.clave)) return
-    const vecinos = lista.flatMap((x, j) => (x.clave === e.clave ? [lista[j - 1]?.clave, lista[j + 1]?.clave] : []))
-      .map(c => mapa.get(c))
-    let n = mapa.size % COLORES.length
-    for (let v = 0; v < COLORES.length && vecinos.includes(n); v += 1) n = (n + 1) % COLORES.length
-    mapa.set(e.clave, n)
-  })
-  return mapa
-})
+const colorEtapa = computed(() => coloresDe(enOrden.value.map(e => e.artista)))
 
-function unido (i, lado) {
-  const a = ventana.value[i].duenio?.clave
-  return !!a && ventana.value[i + lado]?.duenio?.clave === a
+/** Etapa elegida en el anillo o en la lista; si no hay, la más reciente. */
+const elegida = ref('')
+const idEtapa = e => `${e.clave}|${e.desde}`
+const actual = computed(() => etapas.value.find(e => idEtapa(e) === elegida.value) || etapas.value[0] || null)
+watch(pagina, () => { elegida.value = '' })
+
+// ── Anillo: doce arcos, el primer mes arriba. Los de una etapa van pegados. ──
+const punto = (r, grados) => {
+  const a = (grados - 90) * Math.PI / 180
+  return `${(130 + r * Math.cos(a)).toFixed(2)} ${(130 + r * Math.sin(a)).toFixed(2)}`
 }
+function arco (desde, meses) {
+  const a = desde * 30 + 1.5
+  const b = (desde + meses) * 30 - 1.5
+  // Un anillo entero no se puede dibujar con un solo arco.
+  const medio = (a + b) / 2
+  return `M${punto(104, a)}A104 104 0 0 1 ${punto(104, medio)}A104 104 0 0 1 ${punto(104, b)}`
+}
+const arcos = computed(() => enOrden.value.map(e => ({
+  id: idEtapa(e), color: colorEtapa.value(e.artista), d: arco(e.desde - ventana.value[0].mes, e.hasta - e.desde + 1)
+})))
+const letras = computed(() => ventana.value.map((m, i) => {
+  const [x, y] = punto(76, i * 30 + 15).split(' ')
+  return { mes: m.mes, x, y: Number(y) + 4, texto: inicial(m.mes) }
+}))
 
 const nombreMes = (n, opciones = { month: 'short', year: 'numeric' }) => fechaDeMes(n).toLocaleDateString('es-ES', opciones)
 const inicial = n => nombreMes(n, { month: 'narrow' })
 const rango = computed(() => `${nombreMes(ventana.value[0].mes)} – ${nombreMes(ventana.value[MESES - 1].mes)}`)
+const cuantosMeses = (e) => { const n = e.hasta - e.desde + 1; return n === 1 ? '1 mes' : `${n} meses` }
 const textoMeses = e => (e.desde === e.hasta
   ? nombreMes(e.desde, { month: 'long', year: 'numeric' })
   : `${nombreMes(e.desde)} – ${nombreMes(e.hasta)} · ${e.hasta - e.desde + 1} meses`)

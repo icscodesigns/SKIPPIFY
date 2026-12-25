@@ -124,15 +124,13 @@ defineProps({
 }
 
 .mg-card-eyebrow {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #8a8a8a;
+  color: #b0b1b8;
 }
 
 .mg-card-title {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   color: #fff;
 }
@@ -156,7 +154,7 @@ defineProps({
   align-items: center;
   gap: 10px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.05);
   opacity: 0.5;
 }
@@ -177,9 +175,9 @@ defineProps({
   justify-content: center;
   border-radius: 9999px;
   background: #1ed760;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
-  color: #000;
+  color: #101113;
 }
 
 .mg-card-glyph {
@@ -280,8 +278,8 @@ defineProps({
   height: 52px;
   place-items: center;
   border-radius: 9999px;
-  background: rgba(125, 211, 252, 0.16);
-  color: #7dd3fc;
+  background: rgba(79, 184, 255, 0.16);
+  color: #4fb8ff;
   animation: mg-hold var(--ciclo) ease infinite;
 }
 
@@ -292,7 +290,7 @@ defineProps({
   width: 52px;
   height: 52px;
   border-radius: 9999px;
-  border: 2px solid rgba(125, 211, 252, 0.7);
+  border: 2px solid rgba(79, 184, 255, 0.7);
   opacity: 0;
   animation: mg-ring var(--ciclo) ease-out infinite;
 }
@@ -301,15 +299,15 @@ defineProps({
 
 .mg-hold-label {
   margin-top: 10px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  color: #8a8a8a;
+  color: #b0b1b8;
 }
 
 .mg-arrow {
   width: 40px;
   height: 12px;
-  color: #8a8a8a;
+  color: #b0b1b8;
   animation: mg-arrow var(--ciclo) ease infinite;
 }
 
@@ -318,7 +316,7 @@ defineProps({
   flex: 1 1 150px;
   max-width: 220px;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 16px;
   background: rgba(255, 255, 255, 0.07);
   animation: mg-light var(--ciclo) ease infinite;
 }
@@ -329,7 +327,7 @@ defineProps({
   align-items: center;
   gap: 5px;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: #7ff0a8;
   animation: mg-show var(--ciclo) ease infinite;
@@ -343,7 +341,7 @@ defineProps({
   gap: 6px;
   padding: 5px 12px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -362,8 +360,8 @@ defineProps({
 }
 
 .mg-chip-sound {
-  background: rgba(125, 211, 252, 0.16);
-  color: #7dd3fc;
+  background: rgba(79, 184, 255, 0.16);
+  color: #4fb8ff;
   animation: mg-pop var(--ciclo) ease infinite;
 }
 

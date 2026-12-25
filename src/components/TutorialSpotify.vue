@@ -2,16 +2,16 @@
   <HojaInferior :abierta="state.abierto" titulo="Vincula tu Spotify" @cerrar="cerrar">
     <div data-tutorial-spotify :data-paso="paso">
       <div class="flex items-center gap-3">
-        <div class="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.08]" role="progressbar" aria-valuemin="1" :aria-valuemax="PASOS_VINCULAR.length" :aria-valuenow="state.paso + 1" aria-label="Progreso">
+        <div class="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-white/[0.08]" role="progressbar" aria-valuemin="1" :aria-valuemax="PASOS_VINCULAR.length" :aria-valuenow="state.paso + 1" aria-label="Progreso">
           <div class="h-full rounded-full bg-brand-400 transition-[width] duration-300" :style="{ width: `${(state.paso + 1) / PASOS_VINCULAR.length * 100}%` }" />
         </div>
-        <span class="shrink-0 text-[11px] font-bold tabular-nums text-slate-400">Paso {{ state.paso + 1 }} de {{ PASOS_VINCULAR.length }}</span>
+        <span class="shrink-0 text-sm font-bold tabular-nums text-slate-400">Paso {{ state.paso + 1 }} de {{ PASOS_VINCULAR.length }}</span>
       </div>
 
       <EscenaVincular v-if="paso !== 'listo'" :key="paso" class="mt-4" :paso="paso" :uri="redirectUri()" />
 
-      <h3 ref="tituloPaso" class="mt-4 text-lg font-extrabold leading-tight text-white outline-none" tabindex="-1">{{ TEXTOS[paso].titulo }}</h3>
-      <p class="mt-1.5 text-sm leading-relaxed text-slate-300">{{ TEXTOS[paso].texto }}</p>
+      <h3 ref="tituloPaso" class="mt-4 text-[22px] font-black tracking-[-0.02em] leading-tight text-white outline-none" tabindex="-1">{{ TEXTOS[paso].titulo }}</h3>
+      <p class="mt-1.5 text-[15px] leading-snug text-slate-300">{{ TEXTOS[paso].texto }}</p>
 
       <!-- 1 · Requisitos -->
       <template v-if="paso === 'requisitos'">
@@ -23,7 +23,7 @@
             <template #icono><AjusteIcon name="reloj" class="h-6 w-6" /></template>
           </OpcionFila>
         </ul>
-        <button type="button" class="mt-3 text-xs font-semibold text-brand-300 underline-offset-2 hover:underline" data-ya-tengo @click="irA('pegar')">Ya tengo mi Client ID</button>
+        <button type="button" class="mt-3 text-sm font-semibold text-brand-300 underline-offset-2 hover:underline" data-ya-tengo @click="irA('pegar')">Ya tengo mi Client ID</button>
       </template>
 
       <!-- 2 y 3 · En la web de Spotify -->
@@ -37,19 +37,19 @@
       <!-- 4 · Formulario: cada dato con su botón de copiar -->
       <template v-else-if="paso === 'formulario'">
         <ol class="mt-3 space-y-2">
-          <li v-for="c in campos" :key="c.id" class="rounded-xl bg-black/30 p-3" :data-campo="c.id">
+          <li v-for="c in campos" :key="c.id" class="rounded-[20px] bg-white/[0.06] p-3" :data-campo="c.id">
             <div class="flex items-center justify-between gap-2">
-              <span class="min-w-0 text-[11px] font-bold text-slate-400">{{ c.campo }}</span>
+              <span class="min-w-0 text-sm font-bold text-slate-400">{{ c.campo }}</span>
               <button type="button" class="sk-btn sk-btn-sm shrink-0" :class="state.hechos[c.id] ? 'sk-btn-ghost' : 'sk-btn-primary'" @click="copiar(c)">
                 <MacroIcon :name="state.hechos[c.id] ? 'guardar' : 'copiar'" class="h-4 w-4" />{{ state.hechos[c.id] ? 'Copiado' : 'Copiar' }}
               </button>
             </div>
-            <code class="mt-1.5 block select-all font-mono text-xs text-brand-300 [overflow-wrap:anywhere]">{{ c.valor }}</code>
-            <p v-if="c.nota" class="mt-1.5 text-[11px] leading-relaxed text-slate-500">{{ c.nota }}</p>
+            <code class="mt-1.5 block select-all text-sm text-brand-300 [overflow-wrap:anywhere]">{{ c.valor }}</code>
+            <p v-if="c.nota" class="mt-1.5 text-sm leading-snug text-slate-400">{{ c.nota }}</p>
           </li>
         </ol>
-        <p v-if="avisoCopia" role="alert" class="mt-2 text-[11px] text-amber-200">{{ avisoCopia }}</p>
-        <p class="mt-3 text-xs leading-relaxed text-slate-300">Marca «Web API» si aparece, acepta los términos y pulsa <b class="text-white">Save</b>. Si Spotify no te deja guardar, comprueba que pulsaste <b class="text-white">Add</b> junto a la dirección.</p>
+        <p v-if="avisoCopia" role="alert" class="mt-2 text-sm text-amber-200">{{ avisoCopia }}</p>
+        <p class="mt-3 text-sm leading-snug text-slate-300">Marca «Web API» si aparece, acepta los términos y pulsa <b class="text-white">Save</b>. Si Spotify no te deja guardar, comprueba que pulsaste <b class="text-white">Add</b> junto a la dirección.</p>
         <button type="button" class="sk-btn sk-btn-ghost mt-3 w-full" @click="abrirDashboard">Volver a la web de Spotify</button>
       </template>
 
@@ -57,16 +57,16 @@
       <template v-else-if="paso === 'pegar'">
         <div class="mt-3 flex flex-wrap gap-2">
           <input
-            ref="campoId" :value="state.clientId" type="text" class="sk-input min-w-0 flex-1 basis-52 font-mono text-xs"
+            ref="campoId" :value="state.clientId" type="text" class="sk-input min-w-0 flex-1 basis-52 text-sm"
             placeholder="Client ID (32 caracteres)" aria-label="Client ID de Spotify" autocapitalize="off" autocomplete="off" spellcheck="false"
             :aria-invalid="!!problema" data-client-id @input="escribir($event.target.value)"
           >
           <button type="button" class="sk-btn sk-btn-ghost shrink-0" data-pegar @click="pegar">Pegar</button>
         </div>
-        <p v-if="problema" role="alert" class="mt-2 text-xs leading-relaxed text-amber-200" data-problema>{{ problema }}</p>
-        <p v-else-if="comprobando" class="mt-2 text-xs text-slate-400">Comprobándolo con Spotify…</p>
-        <p v-else-if="idValido && existe" class="mt-2 text-xs font-semibold text-brand-300" data-id-ok>Spotify reconoce tu aplicación.</p>
-        <p v-else-if="idValido" class="mt-2 text-xs text-slate-300" data-id-forma>El formato es correcto.</p>
+        <p v-if="problema" role="alert" class="mt-2 text-sm leading-snug text-amber-200" data-problema>{{ problema }}</p>
+        <p v-else-if="comprobando" class="mt-2 text-sm text-slate-400">Comprobándolo con Spotify…</p>
+        <p v-else-if="idValido && existe" class="mt-2 text-sm font-semibold text-brand-300" data-id-ok>Spotify reconoce tu aplicación.</p>
+        <p v-else-if="idValido" class="mt-2 text-sm text-slate-300" data-id-forma>El formato es correcto.</p>
       </template>
 
       <!-- 7 · Conectar, y qué hacer si algo falla -->
@@ -74,17 +74,17 @@
         <button type="button" class="sk-btn sk-btn-primary mt-3 w-full" :disabled="spotify.state.connecting" data-conectar @click="conectar">
           {{ spotify.state.connecting ? 'Esperando a Spotify…' : (state.intentado ? 'Volver a intentarlo' : 'Conectar con Spotify') }}
         </button>
-        <p v-if="spotify.state.error" role="alert" class="mt-3 rounded-card bg-rose-500/[0.16] px-3 py-2.5 text-xs text-rose-200" data-error>{{ spotify.state.error }}</p>
+        <p v-if="spotify.state.error" role="alert" class="mt-3 rounded-2xl bg-rose-500/[0.16] px-3 py-2.5 text-sm text-rose-200" data-error>{{ spotify.state.error }}</p>
         <div v-if="state.intentado && !spotify.state.connecting" class="mt-4" data-diagnostico>
-          <p class="text-xs font-bold text-white">¿Qué has visto en Spotify?</p>
+          <p class="text-sm font-bold text-white">¿Qué has visto en Spotify?</p>
           <div class="mt-2 space-y-2">
-            <div v-for="f in FALLOS" :key="f.id" class="overflow-hidden rounded-xl bg-black/30">
-              <button type="button" class="flex w-full items-center gap-2 px-3 py-3 text-left text-xs font-semibold text-slate-100" :aria-expanded="fallo === f.id" :data-fallo="f.id" @click="fallo = fallo === f.id ? '' : f.id">
+            <div v-for="f in FALLOS" :key="f.id" class="overflow-hidden rounded-[20px] bg-white/[0.06]">
+              <button type="button" class="flex w-full items-center gap-2 px-3 py-3 text-left text-sm font-semibold text-slate-100" :aria-expanded="fallo === f.id" :data-fallo="f.id" @click="fallo = fallo === f.id ? '' : f.id">
                 <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">{{ f.titulo }}</span>
-                <MacroIcon name="siguiente" class="h-4 w-4 shrink-0 text-slate-500 transition-transform" :class="fallo === f.id ? 'rotate-90' : ''" />
+                <MacroIcon name="siguiente" class="h-4 w-4 shrink-0 text-slate-400 transition-transform" :class="fallo === f.id ? 'rotate-90' : ''" />
               </button>
               <div v-if="fallo === f.id" class="px-3 pb-3">
-                <p class="text-xs leading-relaxed text-slate-300">{{ f.solucion }}</p>
+                <p class="text-sm leading-snug text-slate-300">{{ f.solucion }}</p>
                 <div class="mt-2 flex flex-wrap gap-2">
                   <button v-if="f.copiar" type="button" class="sk-btn sk-btn-ghost sk-btn-sm" @click="copiar(campos[2])">{{ state.hechos.uri ? 'Copiada' : 'Copiar la dirección' }}</button>
                   <button v-if="f.web" type="button" class="sk-btn sk-btn-ghost sk-btn-sm" @click="abrirDashboard">Abrir la web de Spotify</button>
@@ -99,14 +99,14 @@
       <!-- 8 · Comprobación real de la cuenta -->
       <template v-else-if="paso === 'listo'">
         <ul class="mt-3 space-y-2" data-comprobaciones>
-          <li v-for="c in comprobaciones" :key="c.id" class="flex items-start gap-3 rounded-xl bg-black/30 p-3" :data-comprobacion="c.id" :data-ok="c.ok">
-            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full" :class="c.ok ? 'bg-brand-400 text-black' : (c.ok === null ? 'bg-white/[0.1] text-slate-300' : 'bg-amber-400 text-black')">
+          <li v-for="c in comprobaciones" :key="c.id" class="flex items-start gap-3 rounded-[20px] bg-white/[0.06] p-3" :data-comprobacion="c.id" :data-ok="c.ok">
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full" :class="c.ok ? 'bg-brand-400 text-tinta' : (c.ok === null ? 'bg-white/[0.1] text-slate-300' : 'bg-amber-400 text-tinta')">
               <MacroIcon v-if="c.ok" name="guardar" class="h-4 w-4" />
               <AjusteIcon v-else :name="c.ok === null ? 'reloj' : 'alerta'" class="h-4 w-4" />
             </span>
             <span class="min-w-0 flex-1">
-              <span class="block text-xs font-bold text-white">{{ c.titulo }}</span>
-              <span class="mt-0.5 block text-[11px] leading-relaxed text-slate-400 [overflow-wrap:anywhere]">{{ c.detalle }}</span>
+              <span class="block text-sm font-bold text-white">{{ c.titulo }}</span>
+              <span class="mt-0.5 block text-sm leading-snug text-slate-400 [overflow-wrap:anywhere]">{{ c.detalle }}</span>
             </span>
           </li>
         </ul>
@@ -114,7 +114,7 @@
         <button v-if="faltaPermiso" type="button" class="sk-btn sk-btn-primary mt-2 w-full" @click="reconectar">Conectar de nuevo</button>
       </template>
 
-      <div class="mt-5 grid grid-cols-2 gap-2 border-t border-white/[0.07] pt-4">
+      <div class="mt-5 grid grid-cols-2 gap-2 pt-4">
         <button type="button" class="sk-btn sk-btn-ghost" :disabled="state.paso === 0" @click="paso === 'listo' ? cerrar() : anterior()">{{ paso === 'listo' ? 'Cerrar' : 'Atrás' }}</button>
         <button v-if="paso === 'listo'" type="button" class="sk-btn sk-btn-primary" data-terminar @click="terminar">Terminar</button>
         <button v-else-if="paso !== 'conectar'" type="button" class="sk-btn sk-btn-primary" :disabled="paso === 'pegar' && !puedePegar" data-siguiente @click="avanzar">{{ TEXTOS[paso].siguiente || 'Siguiente' }}</button>
@@ -179,7 +179,7 @@ const TEXTOS = {
 }
 
 const Ayudas = ({ lista }) => (lista?.length
-  ? h('ul', { class: 'mt-3 space-y-1.5' }, lista.map(t => h('li', { class: 'text-[11px] leading-relaxed text-slate-400' }, t)))
+  ? h('ul', { class: 'mt-3 space-y-1.5' }, lista.map(t => h('li', { class: 'text-sm leading-snug text-slate-400' }, t)))
   : null)
 
 const campos = computed(() => [

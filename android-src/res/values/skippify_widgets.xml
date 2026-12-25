@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_modo_nombre">Modo de escucha</string>
-    <string name="widget_modo_descripcion">Cambia de modo y mira las duplicadas y saltadas de hoy</string>
+    <string name="widget_modo_descripcion">Cambia de modo y mira las repetidas y saltadas de hoy</string>
     <string name="widget_semana_nombre">Tu mes</string>
     <string name="widget_semana_descripcion">Tus escuchas, tiempo y saltadas de media al día en el último mes</string>
 

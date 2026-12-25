@@ -1,190 +1,86 @@
 <template>
-  <div class="sk-stagger space-y-5">
-    <!-- ── Wrapped: imagen vertical para compartir ──────────────────────────── -->
-    <WrappedPanel />
-
-    <!-- ── Rankings ────────────────────────────────────────────────────────── -->
-    <section class="grid grid-cols-1 gap-5 xl:grid-cols-2">
-      <article
-        v-for="board in boards"
-        :key="board.id"
-        class="sk-card sk-card-lit p-5"
-      >
-        <header class="mb-4 flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 class="sk-title">{{ board.title }}</h2>
-            <p class="sk-subtitle">{{ board.subtitle }}</p>
-          </div>
-          <span class="sk-chip">Top {{ TOP_LIMIT }}</span>
-        </header>
-
-        <div class="sk-segment mb-4">
+  <div class="sk-tablero sk-tablero--3 sk-stagger">
+    <div class="sk-columna">
+      <!-- ── Lo que más suena ──────────────────────────────────────────────── -->
+      <section class="sk-card order-1 flex flex-col gap-4 p-5">
+        <h2 class="sr-only">Lo que más suena</h2>
+        <div class="sk-segment !flex-nowrap" role="group" aria-label="Periodo">
           <button
-            v-for="opt in rangeOptions"
-            :key="`${board.id}-${opt.key}`"
-            type="button"
-            class="sk-segment-item"
-            :class="board.range.value === opt.key ? 'sk-segment-item-active' : ''"
-            @click="board.range.value = opt.key"
-          >
-            {{ opt.short }}
-          </button>
+            v-for="opt in rangeOptions" :key="opt.key" type="button" class="sk-segment-item"
+            :class="rango === opt.key ? 'sk-segment-item-active' : ''" :aria-pressed="rango === opt.key" :title="opt.label" @click="rango = opt.key"
+          >{{ opt.short }}</button>
+        </div>
+        <div class="sk-segment !flex-nowrap" role="group" aria-label="Qué ordenar">
+          <button
+            v-for="b in TABLAS" :key="b.id" type="button" class="sk-segment-item"
+            :class="tabla === b.id ? 'sk-segment-item-active' : ''" :aria-pressed="tabla === b.id" :data-tabla="b.id" @click="tabla = b.id"
+          >{{ b.nombre }}</button>
         </div>
 
-        <ul class="space-y-1.5">
-          <li
-            v-for="(item, i) in board.items.value"
-            :key="item.key"
-            class="relative overflow-hidden rounded-md bg-white/[0.04]"
-          >
-            <!-- Barra proporcional al líder: da escala sin añadir un gráfico -->
-            <div
-              class="absolute inset-y-0 left-0 bg-gradient-to-r from-brand-400/[0.22] to-transparent"
-              :style="{ width: `${leadShare(board.items.value, item)}%` }"
-            />
-            <button type="button" class="relative flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-white/[0.06]" :data-abrir-ficha="board.id" @click="abrirFicha(board, item)">
-              <span
-                class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold"
-                :class="i === 0 ? 'bg-brand-400 text-black' : 'bg-white/[0.08] text-slate-300'"
-              >{{ i + 1 }}</span>
-              <!-- En «Top canciones» el artista va a continuación del título, con un guion. -->
-              <!-- Canciones: el título se recorta con «…» y el «- Artista» se queda siempre
-                   visible (con su propio máximo). Artistas: hasta dos líneas. -->
-              <span v-if="board.withArtist" class="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm" :title="item.sub ? `${item.name} - ${item.sub}` : item.name">
-                <span class="min-w-0 truncate font-semibold text-white">{{ item.name }}</span>
-                <span v-if="item.sub" class="max-w-[50%] shrink-0 truncate font-medium text-slate-400">- {{ item.sub }}</span>
+        <!-- Burbujas: el tamaño del disco es el de sus escuchas. -->
+        <div v-if="burbujas.length" class="relative mx-auto aspect-[318/276] w-full max-w-[340px]">
+          <button
+            v-for="b in burbujas" :key="b.key" type="button" class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-transform duration-150 active:scale-95"
+            :style="{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.d}%` }" :aria-label="`${b.name}: ${veces(b.count)}`" :title="b.name" @click="abrirFicha(b)"
+          ><Disco :color="b.color" :texto="b.count" class="h-auto w-full" /></button>
+        </div>
+
+        <ul v-if="lista.length" class="space-y-1">
+          <li v-for="(item, i) in lista" :key="item.key">
+            <button type="button" class="-mx-2 flex w-[calc(100%+1rem)] min-w-0 items-center gap-3 rounded-2xl px-2 py-1.5 text-left transition-colors hover:bg-white/[0.06]" :data-abrir-ficha="tabla" @click="abrirFicha(item)">
+              <Disco :color="item.color" :texto="tabla === 'tracks' ? i + 1 : ''" class="h-10 w-10" />
+              <span class="min-w-0 flex-1">
+                <span class="line-clamp-2 text-[15px] font-bold leading-tight text-white [overflow-wrap:anywhere]">{{ item.name }}</span>
+                <span v-if="item.sub" class="block truncate text-[13px] text-slate-400">{{ item.sub }}</span>
               </span>
-              <span v-else class="min-w-0 flex-1 line-clamp-2 text-sm font-semibold text-white [overflow-wrap:anywhere]">{{ item.name }}</span>
-              <span class="shrink-0 font-mono text-sm font-bold tabular-nums text-brand-400">{{ item.count }}</span>
-              <span class="-ml-1 shrink-0 text-slate-500" aria-hidden="true">›</span>
+              <span class="h-2.5 w-[28%] shrink-0 overflow-hidden rounded-full bg-white/[0.10]" aria-hidden="true">
+                <span class="block h-full rounded-full" :style="{ width: `${item.count / lista[0].count * 100}%`, background: item.color }" />
+              </span>
+              <span class="min-w-[1.5rem] shrink-0 text-right text-[15px] font-extrabold tabular-nums text-white">{{ item.count }}</span>
             </button>
           </li>
-          <li v-if="!board.items.value.length" class="rounded-md border border-dashed border-white/[0.14] px-3 py-6 text-center text-xs text-slate-400">
-            Sin datos en este período
-          </li>
         </ul>
-      </article>
-    </section>
+        <p v-else class="py-6 text-center text-sm text-slate-400">Sin datos en este período</p>
+      </section>
 
-    <!-- ── Etapas y récords ────────────────────────────────────────────────── -->
-    <section class="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
-      <EtapasCard @artista="ficha = { artista: $event }" />
-      <RecordsCard @cancion="ficha = $event" />
-    </section>
+      <DispositivosCard class="order-7" :ahora="nowTick" />
+    </div>
 
-    <!-- ── Rachas ──────────────────────────────────────────────────────────── -->
-    <section class="sk-card sk-card-lit p-5">
-      <header class="mb-4 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 class="sk-title">Rachas de escucha</h2>
-          <p class="sk-subtitle">Cuánto mantienes el hábito de escuchar música día tras día</p>
-        </div>
-        <span class="sk-chip">Año</span>
-      </header>
+    <div class="sk-columna">
+      <EtapasCard class="order-2" @artista="ficha = { artista: $event }" />
 
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div
-          v-for="streak in streakCards"
-          :key="streak.label"
-          class="rounded-card bg-white/[0.04] px-4 py-3.5"
-          :data-streak="streak.id"
-        >
-          <p class="sk-eyebrow">{{ streak.label }}</p>
-          <p class="mt-1.5 flex items-baseline gap-1.5">
-            <span class="text-3xl font-extrabold leading-none tracking-tightest text-brand-400">{{ streak.value }}</span>
-            <span v-if="streak.total !== undefined" class="text-xl font-extrabold leading-none tracking-tightest text-slate-400">/ {{ streak.total }}</span>
-            <span class="text-xs font-semibold text-slate-400">días</span>
-          </p>
-          <p class="sk-stat-hint">{{ streak.hint }}</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── Este dispositivo vs otros ──────────────────────────────────────── -->
-    <DispositivosCard :ahora="nowTick" />
-
-    <!-- ── Horas por mes ───────────────────────────────────────────────────── -->
-    <section class="sk-card sk-card-lit p-5">
-      <header class="mb-4 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 class="sk-title">Horas de escucha por mes</h2>
-          <p class="sk-subtitle">Tiempo reproducido agregado mes a mes</p>
-        </div>
-        <span class="sk-chip">Año</span>
-      </header>
-
-      <div class="relative h-72 overflow-hidden sm:h-80">
-        <Bar :data="monthlyHoursData" :options="monthlyHoursOptions" />
-      </div>
-    </section>
-
-    <!-- ── Heatmap ─────────────────────────────────────────────────────────── -->
-    <section class="sk-card sk-card-lit p-5">
-      <header class="mb-4 flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 class="sk-title">Distribución por hora</h2>
-          <p class="sk-subtitle">
-            Intensidad de escucha por hora y día de la semana, con el tiempo reproducido de los últimos 12 meses
-          </p>
-        </div>
-        <span class="sk-chip">Año</span>
-      </header>
-
-      <!-- Sin scroll horizontal: las columnas de día son fluidas y las dos fijas
-           (hora y total) se quedan en lo mínimo legible, de modo que la rejilla
-           entra entera hasta en las pantallas más estrechas. -->
-      <div class="pb-1">
-        <div class="w-full">
-          <div class="grid gap-[3px] sm:gap-1" style="grid-template-columns: 22px repeat(7, minmax(0, 1fr)) minmax(40px, 0.5fr);">
-            <div />
-            <div
-              v-for="day in heatmapDays"
-              :key="`day-head-${day}`"
-              class="flex h-5 items-center justify-center text-[10px] font-medium text-slate-400"
-            >{{ day[0] }}<span class="max-[339px]:hidden">{{ day.slice(1) }}</span></div>
-            <div class="flex h-5 items-center justify-center text-[8px] uppercase tracking-tight text-slate-500">Tot.</div>
-
-            <template v-for="(row, rowIdx) in hourlyHeatmapRows" :key="`row-${row.hour}`">
-              <!-- La etiqueta de la hora se enciende si es una de las punta -->
-              <div
-                class="flex h-5 items-center justify-end pr-0.5 text-[9px] tabular-nums transition-colors"
-                :class="row.isPeak ? 'font-bold text-brand-400' : 'text-slate-500'"
-              >{{ row.hourLabel }}</div>
-              <div
-                v-for="(cell, dayIdx) in row.cells"
-                :key="`cell-${rowIdx}-${dayIdx}`"
-                class="h-5 rounded-[4px] border border-white/[0.04]"
-                :style="{ backgroundColor: heatColor(cell.level) }"
-                :title="`${heatmapDays[dayIdx]} ${row.hourLabel}:00 — ${cell.hours} h`"
-              />
-              <!-- Columna global: el total de esa hora en toda la semana. Sin borde
-                   ni pista: sólo la barra, hasta su nivel (el contorno de la barra
-                   completa de las horas punta se ha quitado). -->
-              <div
-                class="relative h-5 overflow-hidden rounded-[4px]"
-                :title="`Total ${row.hourLabel}:00 — ${row.totalHours} h`"
-              >
-                <div
-                  class="absolute inset-y-0 left-0"
-                  :style="{ width: `${row.globalLevel * 100}%`, backgroundColor: heatColor(row.globalLevel) }"
-                />
-              </div>
-            </template>
+      <!-- ── Racha ─────────────────────────────────────────────────────────── -->
+      <section class="sk-card order-4 flex flex-col gap-4 p-5" data-streak="racha">
+        <h2 class="sk-title">Racha</h2>
+        <div class="flex items-center gap-3">
+          <StatIcon name="racha" class="h-[84px] w-[84px] shrink-0 text-amber-400 max-[359px]:h-16 max-[359px]:w-16" />
+          <div class="min-w-0">
+            <p class="text-[38px] font-black leading-none tracking-[-0.04em] text-white max-[359px]:text-3xl">{{ diasTexto(racha.current) }}</p>
+            <p class="mt-1.5 text-[15px] font-bold leading-snug text-slate-400">Tu mejor racha: {{ diasTexto(racha.best) }}</p>
           </div>
         </div>
-      </div>
+        <div class="grid gap-[5px]" style="grid-template-columns: repeat(14, minmax(0, 1fr))" role="img" :aria-label="`Últimas seis semanas: ${puntos.filter(p => p.activo).length} días con música de 42`">
+          <span
+            v-for="p in puntos" :key="p.dia" class="aspect-square rounded-full" :title="p.titulo"
+            :class="p.enRacha ? 'bg-amber-400' : p.activo ? 'bg-amber-400/50' : 'bg-white/[0.12]'"
+          />
+        </div>
+        <p class="text-sm font-bold text-slate-400" data-streak="activos">{{ diasTexto(racha.activeDays) }} con música en el último año</p>
+      </section>
 
-      <div class="mt-4 flex items-center justify-end gap-2">
-        <span class="text-[10px] text-slate-500">Menos</span>
-        <span
-          v-for="step in [0, 0.25, 0.5, 0.75, 1]"
-          :key="`legend-${step}`"
-          class="h-3 w-5 rounded-[3px] border border-white/[0.07]"
-          :style="{ backgroundColor: heatColor(step) }"
-        />
-        <span class="text-[10px] text-slate-500">Más</span>
-      </div>
-    </section>
+      <!-- ── Horas por mes ─────────────────────────────────────────────────── -->
+      <section class="sk-card order-6 flex flex-col gap-4 p-5" data-horas-mes>
+        <h2 class="sk-title">Horas por mes</h2>
+        <Barras class="h-44" :valores="meses.map(m => m.horas)" :etiquetas="meses.map(m => m.inicial)" :titulos="meses.map(m => `${m.nombre}: ${m.horas} h`)" color="#4fb8ff" :destacada="mejorMes" :cifras="meses.every(m => m.horas < 100)" />
+        <p class="text-sm font-bold leading-snug text-slate-400">{{ mejorMes < 0 ? 'Aún no hay escuchas en los últimos 12 meses.' : `Tu mes con más música: ${meses[mejorMes].nombre}, ${meses[mejorMes].horas} horas` }}</p>
+      </section>
+    </div>
+
+    <div class="sk-columna">
+      <RecordsCard class="order-3" @cancion="ficha = $event" />
+      <RelojMusical class="order-5" :ahora="nowTick" />
+      <WrappedPanel class="order-8" />
+    </div>
 
     <FichaHoja :abierta="ficha" @cerrar="ficha = null" />
   </div>
@@ -192,31 +88,18 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Bar } from 'vue-chartjs'
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Tooltip,
-  Legend
-} from 'chart.js'
 import { useEventStore } from '@/stores/events'
 import WrappedPanel from '@/components/WrappedPanel.vue'
 import EtapasCard from '@/components/EtapasCard.vue'
 import FichaHoja from '@/components/FichaHoja.vue'
 import RecordsCard from '@/components/RecordsCard.vue'
 import DispositivosCard from '@/components/DispositivosCard.vue'
-import { calcularRacha, esExcluida, msDeEvento } from '@/lib/wrapped'
-import {
-  CHART_ACCENT_SOFT,
-  CHART_ACCENT_STRONG,
-  accentAlpha,
-  chartScales,
-  chartTooltip
-} from '@/lib/chartTheme'
-
-ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
+import { calcularRacha, esExcluida, msDeEvento, numeroDiaLocal } from '@/lib/wrapped'
+import Barras from '@/components/visual/Barras.vue'
+import Disco from '@/components/visual/Disco.vue'
+import RelojMusical from '@/components/RelojMusical.vue'
+import StatIcon from '@/components/StatIcon.vue'
+import { coloresDe } from '@/lib/colores'
 
 const { events } = useEventStore()
 
@@ -224,8 +107,6 @@ const TOP_LIMIT = 5
 const MS_IN_DAY = 86400000
 const MS_IN_HOUR = 3600000
 const MONTHS_WINDOW = 12
-const PEAK_COUNT = 3 // horas punta que se resaltan en la rejilla
-const heatmapDays = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 
 const rangeOptions = [
   { key: 'week', label: 'Última semana', short: '7 d', days: 7 },
@@ -234,13 +115,14 @@ const rangeOptions = [
   { key: 'year', label: 'Último año', short: '1 año', days: 365 }
 ]
 
-const artistsRange = ref('week')
-const tracksRange = ref('week')
+const TABLAS = [{ id: 'artists', nombre: 'Artistas' }, { id: 'tracks', nombre: 'Canciones' }]
+const rango = ref('week')
+const tabla = ref('artists')
 
 /**
  * Reloj compartido de la vista. Sin él, todo lo que dependía de `Date.now()`
- * dentro de un `computed` quedaba cacheado para siempre: ni la ventana de 12
- * meses ni el mapa de calor avanzaban con la app abierta.
+ * dentro de un `computed` quedaba cacheado para siempre: la ventana de 12 meses
+ * no avanzaba con la app abierta.
  */
 const nowTick = ref(Date.now())
 let clockTimer = null
@@ -297,183 +179,78 @@ function topFromEvents (items, selector, subSelector = null) {
     .map(([key, entry]) => ({ key, name: entry.name, sub: entry.sub, count: entry.count }))
 }
 
-const topArtistsRange = computed(() => topFromEvents(eventsByRange(artistsRange.value), e => e.artist))
-const topTracksRange = computed(() => topFromEvents(eventsByRange(tracksRange.value), e => e.track, e => e.artist))
+const lista = computed(() => {
+  const top = tabla.value === 'artists'
+    ? topFromEvents(eventsByRange(rango.value), e => e.artist)
+    : topFromEvents(eventsByRange(rango.value), e => e.track, e => e.artist)
+  const color = coloresDe(top.map(t => t.sub || t.name))
+  return top.map(t => ({ ...t, color: color(t.sub || t.name) }))
+})
 
-const boards = [
-  {
-    id: 'artists',
-    title: 'Top artistas',
-    subtitle: 'Quién domina tu rotación en el período elegido',
-    range: artistsRange,
-    items: topArtistsRange
-  },
-  {
-    id: 'tracks',
-    title: 'Top canciones',
-    subtitle: 'Las que más veces han sonado',
-    range: tracksRange,
-    items: topTracksRange,
-    withArtist: true
-  }
-]
+/** Sitio de cada burbuja en el lienzo de 318 × 276, y lo más que puede medir ahí. */
+const SITIOS = [[92, 96, 150], [244, 70, 122], [206, 190, 98], [96, 226, 82], [285, 160, 66]]
+const burbujas = computed(() => (tabla.value !== 'artists' ? [] : lista.value.map((a, i) => {
+  const [x, y, max] = SITIOS[i]
+  const d = Math.max(50, Math.min(max, 150 * Math.sqrt(a.count / lista.value[0].count)))
+  return { ...a, x: x / 318 * 100, y: y / 276 * 100, d: d / 318 * 100 }
+})))
+const veces = n => `${n} ${n === 1 ? 'escucha' : 'escuchas'}`
 
 /** Ficha abierta: { artista, titulo? } o null. */
 const ficha = ref(null)
 
-function abrirFicha (board, item) {
-  ficha.value = board.withArtist ? { titulo: item.name, artista: item.sub } : { artista: item.name }
+function abrirFicha (item) {
+  ficha.value = tabla.value === 'tracks' ? { titulo: item.name, artista: item.sub } : { artista: item.name }
 }
 
-function leadShare (items, item) {
-  const max = items[0]?.count || 0
-  return max ? Math.round((item.count / max) * 100) : 0
-}
+// ── Racha ───────────────────────────────────────────────────────────────────
+const racha = computed(() => calcularRacha(events.value, nowTick.value, 365))
+const diasTexto = n => `${n} ${n === 1 ? 'día' : 'días'}`
 
-const monthsWindow = computed(() => {
-  const labels = []
-  const buckets = []
-  const now = new Date(nowTick.value)
-
-  for (let i = MONTHS_WINDOW - 1; i >= 0; i--) {
-    const start = new Date(now.getFullYear(), now.getMonth() - i, 1)
-    const end = new Date(start.getFullYear(), start.getMonth() + 1, 1)
-    labels.push(start.toLocaleDateString('es-ES', { month: 'short', year: '2-digit' }))
-    buckets.push({ start, end })
+/** Las seis últimas semanas, un punto por día; los de la racha, a pleno color. */
+const puntos = computed(() => {
+  const activos = new Set()
+  const corte = nowTick.value - 45 * MS_IN_DAY
+  for (const e of events.value) {
+    const d = new Date(e.played_at)
+    if (d.getTime() >= corte) activos.add(numeroDiaLocal(d))
   }
-
-  return { labels, buckets }
+  const ahora = new Date(nowTick.value)
+  const hoy = numeroDiaLocal(ahora)
+  // La racha sigue viva si aún no ha sonado nada hoy: entonces acaba ayer.
+  const fin = activos.has(hoy) ? hoy : hoy - 1
+  return Array.from({ length: 42 }, (_, i) => {
+    const dia = hoy - 41 + i
+    const fecha = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - 41 + i, 12)
+    const activo = activos.has(dia)
+    return {
+      dia, activo, enRacha: activo && dia <= fin && dia > fin - racha.value.current,
+      titulo: `${fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}: ${activo ? 'con música' : 'sin música'}`
+    }
+  })
 })
 
-const listeningStreak = computed(() => calcularRacha(events.value, nowTick.value, 365))
-
-// Una sola tarjeta con la fracción «racha actual / mejor racha».
-const streakCards = computed(() => [
-  {
-    id: 'racha',
-    label: 'Racha actual / mejor racha',
-    value: listeningStreak.value.current,
-    total: listeningStreak.value.best,
-    hint: 'Días seguidos con música hasta hoy, frente a tu récord del último año'
-  },
-  { id: 'activos', label: 'Días activos', value: listeningStreak.value.activeDays, hint: 'Total con escucha en el último año' }
-])
-
-const monthlyHoursData = computed(() => {
-  const { labels, buckets } = monthsWindow.value
+// ── Horas por mes ───────────────────────────────────────────────────────────
+const meses = computed(() => {
+  const ahora = new Date(nowTick.value)
+  const lista = Array.from({ length: MONTHS_WINDOW }, (_, i) => {
+    const d = new Date(ahora.getFullYear(), ahora.getMonth() - (MONTHS_WINDOW - 1 - i), 1)
+    return {
+      ms: 0, clave: d.getFullYear() * 12 + d.getMonth(),
+      inicial: d.toLocaleDateString('es-ES', { month: 'narrow' }), nombre: d.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })
+    }
+  })
+  const primera = lista[0].clave
   // Un solo recorrido de los eventos en lugar de 12 (uno por mes).
-  const totals = new Array(buckets.length).fill(0)
-  const firstStart = buckets[0]?.start
-  const lastEnd = buckets[buckets.length - 1]?.end
-  const bucketIndexByKey = new Map(
-    buckets.map(({ start }, i) => [`${start.getFullYear()}-${start.getMonth()}`, i])
-  )
-
   for (const e of events.value) {
-    const playedAt = new Date(e.played_at)
-    if (Number.isNaN(playedAt.getTime())) continue
-    if (firstStart && playedAt < firstStart) continue
-    if (lastEnd && playedAt >= lastEnd) continue
-    const idx = bucketIndexByKey.get(`${playedAt.getFullYear()}-${playedAt.getMonth()}`)
-    if (idx === undefined) continue
-    totals[idx] += msDeEvento(e)
+    const d = new Date(e.played_at)
+    const m = lista[d.getFullYear() * 12 + d.getMonth() - primera]
+    if (m) m.ms += msDeEvento(e)
   }
-
-  return {
-    labels,
-    datasets: [{
-      label: 'Horas',
-      data: totals.map(totalMs => Math.round(totalMs / MS_IN_HOUR)),
-      backgroundColor: CHART_ACCENT_SOFT,
-      hoverBackgroundColor: CHART_ACCENT_STRONG,
-      borderWidth: 0,
-      borderRadius: 6,
-      categoryPercentage: 0.9,
-      barPercentage: 0.82
-    }]
-  }
+  return lista.map(m => ({ ...m, horas: Math.round(m.ms / MS_IN_HOUR) }))
 })
-
-const monthlyHoursOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: { display: false },
-    tooltip: chartTooltip
-  },
-  scales: chartScales({ yMaxTicks: 6 })
-}
-
-/**
- * Matriz día × hora de los últimos 12 meses.
- *
- * Depende de `events` y de `nowTick`, así que se recalcula tanto cuando entra
- * una reproducción nueva como cuando avanza el reloj: antes la ventana de corte
- * se congelaba en el instante en que se abría la pestaña.
- *
- * Además del nivel por celda se calcula el total global de cada hora (sumando
- * los siete días) para poder destacar las horas de mayor escucha del conjunto.
- */
-const hourlyHeatmap = computed(() => {
-  const dayHourMatrix = Array.from({ length: 7 }, () => new Array(24).fill(0))
-  const hourTotals = new Array(24).fill(0)
-
-  const cutoff = nowTick.value - (365 * MS_IN_DAY)
-  let maxCellMs = 0
-
-  for (const e of events.value) {
-    const playedAt = new Date(e.played_at)
-    if (Number.isNaN(playedAt.getTime()) || playedAt.getTime() < cutoff) continue
-
-    const ms = msDeEvento(e)
-    if (ms <= 0) continue
-
-    const dayIndex = (playedAt.getDay() + 6) % 7
-    const hour = playedAt.getHours()
-
-    dayHourMatrix[dayIndex][hour] += ms
-    hourTotals[hour] += ms
-    if (dayHourMatrix[dayIndex][hour] > maxCellMs) maxCellMs = dayHourMatrix[dayIndex][hour]
-  }
-
-  const maxHourMs = Math.max(...hourTotals)
-
-  // Las horas punta son globales (todos los días juntos): es lo que se pide
-  // resaltar, y no coincide necesariamente con la celda individual más intensa.
-  const peakHourIndexes = new Set(
-    hourTotals
-      .map((ms, hour) => ({ ms, hour }))
-      .filter(item => item.ms > 0)
-      .sort((a, b) => b.ms - a.ms)
-      .slice(0, PEAK_COUNT)
-      .map(item => item.hour)
-  )
-
-  const rows = Array.from({ length: 24 }, (_, hour) => ({
-    hour,
-    hourLabel: hour.toString().padStart(2, '0'),
-    isPeak: peakHourIndexes.has(hour),
-    totalHours: Math.round((hourTotals[hour] / MS_IN_HOUR) * 10) / 10,
-    globalLevel: maxHourMs > 0 ? hourTotals[hour] / maxHourMs : 0,
-    cells: heatmapDays.map((_, dayIndex) => {
-      const totalMs = dayHourMatrix[dayIndex][hour]
-      return {
-        hours: Math.round((totalMs / MS_IN_HOUR) * 10) / 10,
-        level: maxCellMs > 0 ? totalMs / maxCellMs : 0
-      }
-    })
-  }))
-
-  return { rows }
+const mejorMes = computed(() => {
+  const max = Math.max(...meses.value.map(m => m.ms))
+  return max ? meses.value.findIndex(m => m.ms === max) : -1
 })
-
-const hourlyHeatmapRows = computed(() => hourlyHeatmap.value.rows)
-
-function heatColor (level) {
-  // La curva raíz evita que sólo la hora récord se vea: con escuchas muy
-  // concentradas, una escala lineal dejaba el resto de la rejilla casi negra.
-  const eased = Math.sqrt(Math.min(1, Math.max(0, level)))
-  const alpha = 0.08 + (eased * 0.84)
-  return accentAlpha(alpha)
-}
 </script>

@@ -1,68 +1,28 @@
 <template>
-  <div class="grid gap-2" data-macro-filtros>
-    <OpcionFila
-      v-if="puede.sinMeGusta" plana compacta color-tesela tono="brand" titulo="Que no esté en Tus me gusta"
-      detalle="Deja fuera las que ya tienes guardadas."
-    >
-      <template #icono><MacroIcon name="megusta" class="h-6 w-6" /></template>
-      <template #fin>
-        <button type="button" role="switch" class="sk-switch shrink-0" :aria-checked="modelValue.sinMeGusta" aria-label="Que no esté en Tus me gusta" :class="fondo(modelValue.sinMeGusta)" data-filtro="megusta" @click="poner({ sinMeGusta: !modelValue.sinMeGusta })">
-          <span class="sk-switch-knob" :class="modelValue.sinMeGusta ? 'translate-x-6' : 'translate-x-1'" />
-        </button>
-      </template>
-    </OpcionFila>
-
-    <template v-if="puede.sinOirDias">
-      <OpcionFila
-        plana compacta color-tesela tono="sky" titulo="Que lleves tiempo sin oírla"
-        :detalle="modelValue.sinOirDias ? `Deja fuera las que has oído en los últimos ${modelValue.sinOirDias} días.` : 'Deja fuera las que has oído hace poco.'"
-      >
-        <template #icono><MacroIcon name="reciente" class="h-6 w-6" /></template>
-        <template #fin>
-          <button type="button" role="switch" class="sk-switch shrink-0" :aria-checked="modelValue.sinOirDias > 0" aria-label="Que lleves tiempo sin oírla" :class="fondo(modelValue.sinOirDias)" data-filtro="oir" @click="poner({ sinOirDias: modelValue.sinOirDias ? 0 : 30 })">
-            <span class="sk-switch-knob" :class="modelValue.sinOirDias ? 'translate-x-6' : 'translate-x-1'" />
-          </button>
-        </template>
-      </OpcionFila>
-      <div v-if="modelValue.sinOirDias" class="sk-segment mb-1" role="radiogroup" aria-label="Días sin oírla">
-        <button
-          v-for="d in DIAS_SIN_OIR" :key="d" type="button" role="radio" class="sk-segment-item" :aria-checked="modelValue.sinOirDias === d"
-          :class="modelValue.sinOirDias === d ? 'sk-segment-item-active' : ''" :data-filtro-dias="d" @click="poner({ sinOirDias: d })"
-        >{{ d }} días</button>
+  <section class="sk-card flex flex-col gap-3 p-5 max-[359px]:p-3.5" data-macro-filtros>
+    <h3 class="sk-title">¿Dejo alguna fuera?</h3>
+    <div v-for="f in filtros" :key="f.id" class="flex flex-col gap-3 rounded-[22px] bg-white/[0.07] p-3">
+      <div class="flex items-center gap-3">
+        <Tesela :tono="f.tono"><Icono :name="f.icono" /></Tesela>
+        <span class="min-w-0 flex-1 text-[15px] font-bold leading-tight text-white">{{ f.texto }}</span>
+        <Interruptor :model-value="f.puesto" :etiqueta="f.texto" :data-filtro="f.id" @update:model-value="f.poner" />
       </div>
-    </template>
-
-    <template v-if="puede.maxPorArtista">
-      <OpcionFila
-        plana compacta color-tesela tono="violet" titulo="Máximo por artista" :detalle="detalleMax"
-      >
-        <template #icono><StatIcon name="artista" class="h-6 w-6" /></template>
-        <template #fin>
-          <button type="button" role="switch" class="sk-switch shrink-0" :aria-checked="modelValue.maxPorArtista > 0" aria-label="Máximo por artista" :class="fondo(modelValue.maxPorArtista)" data-filtro="artista" @click="poner({ maxPorArtista: modelValue.maxPorArtista ? 0 : 2 })">
-            <span class="sk-switch-knob" :class="modelValue.maxPorArtista ? 'translate-x-6' : 'translate-x-1'" />
-          </button>
-        </template>
-      </OpcionFila>
-      <div v-if="modelValue.maxPorArtista" class="sk-segment mb-1" role="radiogroup" aria-label="Canciones por artista">
+      <div v-if="f.puesto && f.valores" class="sk-segment" role="radiogroup" :aria-label="f.rotulo">
         <button
-          v-for="n in MAX_ARTISTA" :key="n" type="button" role="radio" class="sk-segment-item" :aria-checked="modelValue.maxPorArtista === n"
-          :class="modelValue.maxPorArtista === n ? 'sk-segment-item-active' : ''" :data-filtro-max="n" @click="poner({ maxPorArtista: n })"
-        >{{ n }}</button>
+          v-for="n in f.valores" :key="n" type="button" role="radio" class="sk-segment-item" :aria-checked="modelValue[f.campo] === n" :class="modelValue[f.campo] === n ? 'sk-segment-item-active' : ''"
+          v-bind="{ [f.dato]: n }" @click="poner({ [f.campo]: n })"
+        >{{ n }}{{ f.unidad }}</button>
       </div>
-    </template>
-
-    <p v-if="!puede.sinMeGusta && !puede.sinOirDias && !puede.maxPorArtista" class="rounded-xl bg-black/30 px-3.5 py-3 text-xs leading-relaxed text-slate-400">
-      Con este origen y esta acción no hay filtros que poner.
-    </p>
-  </div>
+    </div>
+  </section>
 </template>
 
 <script setup>
-/** Paso «Filtros» del asistente de macros. Sólo enseña los que tienen sentido en esa macro. */
+/** Filtros de una macro. Sólo enseña los que tienen sentido con sus piezas. */
 import { computed } from 'vue'
-import OpcionFila from '@/components/OpcionFila.vue'
-import MacroIcon from '@/components/MacroIcon.vue'
-import StatIcon from '@/components/StatIcon.vue'
+import Icono from '@/components/visual/Icono.vue'
+import Interruptor from '@/components/visual/Interruptor.vue'
+import Tesela from '@/components/visual/Tesela.vue'
 import { DIAS_SIN_OIR, MAX_ARTISTA, filtrosPosibles } from '@/lib/macrosFiltros'
 
 const props = defineProps({
@@ -70,14 +30,23 @@ const props = defineProps({
   macro: { type: Object, required: true }
 })
 const emit = defineEmits(['update:modelValue'])
-
-const puede = computed(() => filtrosPosibles(props.macro))
-const aPlaylist = computed(() => ['playlist', 'new_playlist'].includes(props.macro.target?.type))
-const detalleMax = computed(() => {
-  const n = props.modelValue.maxPorArtista
-  const donde = aPlaylist.value ? 'en la playlist' : 'cada vez'
-  return n ? `Como mucho ${n} ${n === 1 ? 'canción suya' : 'canciones suyas'} ${donde}.` : 'Evita que un artista lo llene todo.'
-})
-const fondo = si => (si ? 'border-transparent bg-brand-400' : 'border-transparent bg-white/[0.18]')
 const poner = cambio => emit('update:modelValue', { ...props.modelValue, ...cambio })
+
+const filtros = computed(() => {
+  const { sinMeGusta, sinOirDias, maxPorArtista } = props.modelValue
+  const puede = filtrosPosibles(props.macro)
+  return [
+    puede.sinMeGusta && {
+      id: 'megusta', icono: 'macro:megusta', tono: 'rose', texto: 'Las que ya me gustan', puesto: sinMeGusta, poner: si => poner({ sinMeGusta: si })
+    },
+    puede.sinOirDias && {
+      id: 'oir', icono: 'macro:reciente', tono: 'sky', texto: `Las oídas hace menos de ${sinOirDias || 30} días`, puesto: sinOirDias > 0, poner: si => poner({ sinOirDias: si ? 30 : 0 }),
+      campo: 'sinOirDias', valores: DIAS_SIN_OIR, unidad: ' días', rotulo: 'Días sin oírla', dato: 'data-filtro-dias'
+    },
+    puede.maxPorArtista && {
+      id: 'artista', icono: 'stat:artista', tono: 'violet', texto: `Más de ${maxPorArtista || 2} del mismo artista`, puesto: maxPorArtista > 0, poner: si => poner({ maxPorArtista: si ? 2 : 0 }),
+      campo: 'maxPorArtista', valores: MAX_ARTISTA, unidad: '', rotulo: 'Canciones por artista', dato: 'data-filtro-max'
+    }
+  ].filter(Boolean)
+})
 </script>

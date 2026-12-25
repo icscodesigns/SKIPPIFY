@@ -41,32 +41,19 @@ async function main () {
   const pintar = () => renderToString(createSSRApp({ render: () => h(SleepTimerSettings) }))
 
   const parado = await pintar()
-  check('parado ofrece los presets', parado.includes('1 h 30 min') && parado.includes('Iniciar temporizador'))
-  check('explica el orden del cierre', parado.includes('Pausar al acabar la canción') && parado.includes('Sonido de aviso'))
+  check('parado ofrece los presets', parado.includes('aria-label="1 h 30 min"') && parado.includes('data-empezar'))
+  check('dice que para al acabar la canción y ofrece el sonido', parado.includes('Para al acabar la canción') && parado.includes('Avisar con un sonido'))
   check('ya no ofrece nada de Bluetooth', !/bluetooth/i.test(parado))
-  check('los presets son opciones elegibles, no un segmentado aparte', parado.includes('sk-option') && !parado.includes('sk-segment'))
-  check('la hora prevista es una tarjeta de opción', parado.includes('Se parará hacia las'))
-
-  // Plegado, el panel de Funciones es sólo su cabecera: sin vista rápida que
-  // repita los controles del panel desplegado.
-  const { default: FeaturePanel } = await import('../src/components/FeaturePanel.vue')
-  const plegado = await renderToString(createSSRApp({
-    render: () => h(FeaturePanel, { title: 'Temporizador', subtitle: 'Pausa la música' }, {
-      estado: () => h('span', 'Desactivado'),
-      resumen: () => h('p', 'VISTA-RAPIDA'),
-      default: () => h(SleepTimerSettings)
-    })
-  }))
-  check('plegado enseña la cabecera con su estado', plegado.includes('Temporizador') && plegado.includes('Desactivado') && plegado.includes('aria-expanded="false"'))
-  check('y no pinta ninguna vista rápida aparte', !plegado.includes('VISTA-RAPIDA'))
-  check('el contenido completo queda inerte hasta desplegarlo', /inert[^>]*>[\s\S]*Iniciar temporizador/.test(plegado))
+  check('los atajos son cinco y sólo uno está elegido', (parado.match(/aria-pressed="/g) || []).length === 5 && (parado.match(/aria-pressed="true"/g) || []).length === 1)
+  check('el dial tiene deslizador y también se puede escribir en hh:mm', parado.includes('type="range"') && parado.includes('placeholder="hh"') && parado.includes('placeholder="mm"'))
+  check('dice a qué hora parará', parado.includes('Se parará hacia las'))
 
   const { state } = useSleepTimer()
   state.phase = 'counting'
   state.now = Date.now()
   state.endAt = state.now + 30 * 60_000
   const enMarcha = await pintar()
-  check('en marcha enseña la cuenta atrás', enMarcha.includes('Quedan 30:00'))
+  check('en marcha enseña la cuenta atrás', /Quedan<\/p>\s*<p[^>]*>30:00</.test(enMarcha))
   check('el lector anuncia la fase, no cada segundo', /aria-live="polite"[^>]*>Temporizador en marcha</.test(enMarcha) && !/aria-live="polite"[^>]*>[^<]*Quedan/.test(enMarcha))
   check('en marcha se puede cancelar y alargar', enMarcha.includes('Cancelar') && enMarcha.includes('+15 min'))
 
