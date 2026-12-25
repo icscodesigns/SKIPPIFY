@@ -15,12 +15,11 @@
     stroke-linejoin="round"
     aria-hidden="true"
   >
-    <!-- Salto de duplicadas: una flecha que salta por encima de la nota ya oída. -->
+    <!-- Saltar repetidas: avance doble. -->
     <template v-if="name === 'salto'">
-      <path d="M4.4 17.2C5.2 10.6 8.4 6.6 12 6.5C15.4 6.4 18 9.3 19.3 14.2" />
-      <path d="M16.2 12.4C17.2 13 18.2 13.7 19.3 14.4C19.8 13.3 20.2 12.2 20.7 11" />
-      <circle cx="10.6" cy="17.6" r="1.8" fill="currentColor" stroke="none" />
-      <path d="M12.2 17.5C12.2 15.7 12.2 13.9 12.3 12.1C13.3 12.4 14.2 13 14.6 13.9" stroke-width="1.8" />
+      <path d="M3.5 6.5v11l7.5-5.5z" />
+      <path d="M12 6.5v11l7.5-5.5z" />
+      <path d="M21.5 6.5v11" />
     </template>
 
     <!-- Silenciamiento de anuncios: altavoz con un aspa. -->

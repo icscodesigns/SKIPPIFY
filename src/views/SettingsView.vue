@@ -140,7 +140,8 @@
         <div class="flex flex-wrap items-center gap-3.5">
           <Aro class="w-16" :valor="100" :color="hayNueva ? '#f7c948' : '#1ed760'" :grosor="10">
             <UpdateIcon v-if="hayNueva" class="h-9 w-9 text-amber-300" />
-            <MacroIcon v-else :name="alDia ? 'guardar' : 'actualizar'" class="h-9 w-9 text-brand-400" />
+            <MacroIcon v-else-if="alDia" name="guardar" class="h-9 w-9 text-brand-400" />
+            <AjusteIcon v-else name="version" class="h-9 w-9 text-brand-400" />
           </Aro>
           <div class="min-w-0 flex-1 basis-[5.5rem]">
             <h2 class="text-xl font-black leading-tight tracking-[-0.02em] text-white">{{ hayNueva ? 'Hay una nueva' : (alDia ? 'Al día' : 'Tu versión') }}</h2>

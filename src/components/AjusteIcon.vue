@@ -28,28 +28,26 @@
       <path d="M19.6 13.7C18.5 13.5 17.4 13.6 16.5 13.9C16.3 15.7 16.3 17.5 16.5 19.2C17.5 19.4 18.5 19.4 19.4 19.2C19.6 17.4 19.7 15.5 19.6 13.7Z" />
     </template>
 
-    <!-- Personalizado: tres reguladores. -->
+    <!-- Configuración: tuerca. -->
     <template v-else-if="name === 'ajustes'">
-      <path d="M4 7H13" /><path d="M17 7H20" />
-      <path d="M4 12H6" /><path d="M10 12H20" />
-      <path d="M4 17H14" /><path d="M18 17H20" />
-      <circle cx="15" cy="7" r="2" />
-      <circle cx="8" cy="12" r="2" />
-      <circle cx="16" cy="17" r="2" />
+      <path d="M12 2.9l7.9 4.55v9.1L12 21.1l-7.9-4.55v-9.1z" />
+      <circle cx="12" cy="12" r="3.2" />
     </template>
 
-    <!-- Calibración: cuadrante con aguja. -->
+    <!-- Calibrar: regla. -->
     <template v-else-if="name === 'calibrar'">
-      <path d="M4.2 17.2C3.6 11.6 7.3 6.8 12 6.6C16.7 6.4 20.4 11.4 19.8 17.2" />
-      <path d="M12 16.6 15.6 11.2" />
-      <circle cx="12" cy="16.6" r="1.5" fill="currentColor" stroke="none" />
-      <path d="M6.4 11.6 7.6 12.4" stroke-width="1.8" /><path d="M12 8.6V10" stroke-width="1.8" /><path d="M17.6 11.6 16.4 12.4" stroke-width="1.8" />
+      <path d="M3.5 15.5l12-12 5 5-12 12z" />
+      <path d="M7.2 11.8l2 2" />
+      <path d="M10.2 8.8l2.6 2.6" />
+      <path d="M13.2 5.8l2 2" />
     </template>
 
-    <!-- Palabras clave: etiqueta. -->
+    <!-- Palabra clave: almohadilla. -->
     <template v-else-if="name === 'etiqueta'">
-      <path d="M4.5 12.2V5.4C4.5 4.9 4.9 4.5 5.4 4.5H12.2C12.5 4.5 12.7 4.6 12.9 4.8L19.2 11.1C19.6 11.5 19.6 12.1 19.2 12.5L12.5 19.2C12.1 19.6 11.5 19.6 11.1 19.2L4.8 12.9C4.6 12.7 4.5 12.5 4.5 12.2Z" />
-      <circle cx="8.6" cy="8.6" r="1.4" fill="currentColor" stroke="none" />
+      <path d="M9.7 4 7.7 20" />
+      <path d="M16.5 4l-2 16" />
+      <path d="M4.5 9h16" />
+      <path d="M3.5 15h16" />
     </template>
 
     <!-- Pausa. -->
@@ -65,19 +63,19 @@
       <path d="M12 3.4V6" stroke-width="1.8" />
     </template>
 
-    <!-- Permiso de mostrar notificaciones: globo con puntos. -->
+    <!-- Mostrar avisos: mensaje escrito. -->
     <template v-else-if="name === 'globo'">
-      <path d="M5 5.4C9.7 5.2 14.3 5.2 19 5.4C19.2 8.6 19.2 11.8 19 15C16.6 15.2 14.5 15.2 12 15.1L8 19V15C6.9 14.9 5.9 14.9 5 15C4.8 11.8 4.8 8.6 5 5.4Z" />
-      <circle cx="9" cy="10.2" r="1" fill="currentColor" stroke="none" />
-      <circle cx="12" cy="10.2" r="1" fill="currentColor" stroke="none" />
-      <circle cx="15" cy="10.2" r="1" fill="currentColor" stroke="none" />
+      <path d="M4 4.5h16V16H10l-4 3.5V16H4z" />
+      <path d="M8 8.5h8" />
+      <path d="M8 12h5" />
     </template>
 
-    <!-- Batería con un rayo. -->
+    <!-- Batería: pila de pie. -->
     <template v-else-if="name === 'bateria'">
-      <path d="M4.4 8.2C8.8 8 13.2 8 17.6 8.2C17.8 10.7 17.8 13.3 17.6 15.8C13.2 16 8.8 16 4.4 15.8C4.2 13.3 4.2 10.7 4.4 8.2Z" />
-      <path d="M19.8 10.6V13.4" />
-      <path d="M11.6 9.6 9.6 12.2H12.4L10.6 14.6" stroke-width="1.8" />
+      <rect x="7" y="5.5" width="10" height="15.5" rx="2.5" />
+      <path d="M10.3 2.8h3.4" />
+      <path d="M10.5 17h3" />
+      <path d="M10.5 13.3h3" />
     </template>
 
     <!-- Permisos: escudo con una marca. -->
@@ -96,16 +94,16 @@
       <path d="M8.8 8.6 12 11.8 15.2 8.6" />
     </template>
 
-    <!-- Registro: hoja con líneas. -->
+    <!-- Registro: tique. -->
     <template v-else-if="name === 'registro'">
-      <path d="M7 4.8C10.3 4.6 13.7 4.6 17 4.8C17.2 9.9 17.2 15 17 20.2C13.7 20.4 10.3 20.4 7 20.2C6.8 15 6.8 9.9 7 4.8Z" />
-      <path d="M9.6 9.4H14.4" /><path d="M9.6 13H14.4" /><path d="M9.6 16.6H12.4" />
+      <path d="M5.5 3.5v17l2.2-1.7 2.1 1.7 2.2-1.7 2.2 1.7 2.1-1.7 2.2 1.7v-17z" />
+      <path d="M9 8h6" />
+      <path d="M9 12h6" />
     </template>
 
-    <!-- Umbrales: barras con una raya de corte. -->
+    <!-- Umbral: escalera. -->
     <template v-else-if="name === 'umbral'">
-      <path d="M6.4 19.4V14" stroke-width="2.8" /><path d="M12 19.4V8.8" stroke-width="2.8" /><path d="M17.6 19.4V15.8" stroke-width="2.8" />
-      <path d="M3.6 11.6H20.4" stroke-width="1.8" stroke-dasharray="2.4 2.8" />
+      <path d="M3.5 19.5H8v-5h4.5v-5H17v-5h3.5" />
     </template>
 
     <!-- Ayuda: interrogación. -->
@@ -115,25 +113,26 @@
       <circle cx="12.1" cy="16.4" r="1" fill="currentColor" stroke="none" />
     </template>
 
-    <!-- Tour: bandera sobre un mástil. -->
+    <!-- Recorrido: pisadas. -->
     <template v-else-if="name === 'tour'">
-      <path d="M6.4 20.4V3.8" />
-      <path d="M6.6 5C10 4.2 13.4 6.4 17.8 5.4C17.4 7.6 17.4 9.6 17.8 11.8C13.4 12.8 10 10.6 6.6 11.4" />
+      <path d="M7.2 3.5c2 0 2.9 2 2.6 4.5l-.5 3H5.7l-.5-3c-.3-2.5.3-4.5 2-4.5z" />
+      <path d="M6 14h3v.5a1.5 1.5 0 0 1-3 0z" />
+      <path d="M16.8 7.5c-2 0-2.9 2-2.6 4.5l.5 3h3.6l.5-3c.3-2.5-.3-4.5-2-4.5z" />
+      <path d="M15 18h3v.5a1.5 1.5 0 0 1-3 0z" />
     </template>
 
-    <!-- Versión instalada: etiqueta con un número. -->
+    <!-- Versión: letra uve. -->
     <template v-else-if="name === 'version'">
-      <path d="M4.4 5.4C9.5 5.2 14.5 5.2 19.6 5.4C19.8 10.5 19.8 13.5 19.6 18.6C14.5 18.8 9.5 18.8 4.4 18.6C4.2 13.5 4.2 10.5 4.4 5.4Z" />
-      <path d="M8.6 14.8V9.4L10.4 8.8" stroke-width="1.9" />
-      <path d="M13 14.8H15.8" stroke-width="1.9" />
+      <circle cx="12" cy="12" r="8.8" />
+      <path d="M8.3 9.3 12 15.7l3.7-6.4" />
     </template>
 
-    <!-- Desde Spotify: antena. -->
+    <!-- Antena: señal inalámbrica. -->
     <template v-else-if="name === 'antena'">
-      <path d="M4.4 12C4.4 7.8 7.8 4.4 12 4.4C16.2 4.4 19.6 7.8 19.6 12" />
-      <path d="M7.4 12C7.4 9.4 9.4 7.4 12 7.4C14.6 7.4 16.6 9.4 16.6 12" />
-      <circle cx="12" cy="12.4" r="1.6" fill="currentColor" stroke="none" />
-      <path d="M12 14.4V20" />
+      <path d="M3 9.7a12.7 12.7 0 0 1 18 0" />
+      <path d="M6.2 13.2a8.2 8.2 0 0 1 11.6 0" />
+      <path d="M9.3 16.5a3.8 3.8 0 0 1 5.4 0" />
+      <circle cx="12" cy="19.7" r="1.3" fill="currentColor" stroke="none" />
     </template>
 
     <!-- Cuenta: persona. -->
@@ -142,14 +141,11 @@
       <path d="M5.2 19.6C5.4 15.8 8.2 14 12 14C15.8 14 18.6 15.8 18.8 19.6" />
     </template>
 
-    <!-- Sin vincular: enchufe y toma separados. -->
+    <!-- Vincular Spotify: imán. -->
     <template v-else-if="name === 'desconexion'">
-      <path d="M2.8 12H6.6" />
-      <path d="M6.6 8.8H10.2V15.2H6.6Z" />
-      <path d="M10.2 10.4H12.4" /><path d="M10.2 13.6H12.4" />
-      <path d="M21.2 12H18.8" />
-      <path d="M15.8 8.8H18.8V15.2H15.8Z" />
-      <path d="M14.1 5.2V6.8" stroke-width="1.8" /><path d="M12.3 6.1 11.4 7.4" stroke-width="1.8" /><path d="M15.9 6.1 16.8 7.4" stroke-width="1.8" />
+      <path d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0z" />
+      <path d="M5 8h4" />
+      <path d="M15 8h4" />
     </template>
 
     <!-- Vista previa: ojo. -->
@@ -178,10 +174,11 @@
       <path d="M10 3.6H14" /><path d="M18.4 6.2 19.6 5" stroke-width="1.8" />
     </template>
 
-    <!-- Umbral «duplicada»: dos hojas superpuestas. -->
+    <!-- Repetida: dos discos. -->
     <template v-else-if="name === 'duplicada'">
-      <path d="M8.8 8.4C8.8 7.5 9.5 6.8 10.4 6.8H18C18.9 6.8 19.6 7.5 19.6 8.4V15.6C19.6 16.5 18.9 17.2 18 17.2H10.4C9.5 17.2 8.8 16.5 8.8 15.6Z" />
-      <path d="M15.2 17.2V18.6C15.2 19.5 14.5 20.2 13.6 20.2H6C5.1 20.2 4.4 19.5 4.4 18.6V11C4.4 10.1 5.1 9.4 6 9.4H8.8" />
+      <circle cx="8.8" cy="12" r="6" />
+      <circle cx="8.8" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <path d="M14.5 6.2a6 6 0 1 1 0 11.6" />
     </template>
 
     <!-- Diagnóstico: línea de pulso. -->

@@ -22,32 +22,34 @@
       <path d="M15.2 6.2C14.6 4.9 13.6 4 12.4 3.5" stroke-width="1.8" />
     </template>
 
-    <!-- Actual: auriculares con una nota musical entre las dos almohadillas. -->
+    <!-- Lo que suena: ecualizador. -->
     <template v-else-if="name === 'actual'">
-      <path d="M4.5 14.6C4.1 8.9 7.4 4.6 12 4.5C16.6 4.4 19.9 8.7 19.5 14.6" />
-      <path d="M4.4 13.7C5.5 13.5 6.6 13.6 7.5 13.9C7.7 15.7 7.7 17.5 7.5 19.2C6.5 19.4 5.5 19.4 4.6 19.2C4.4 17.4 4.3 15.5 4.4 13.7Z" />
-      <path d="M19.6 13.7C18.5 13.5 17.4 13.6 16.5 13.9C16.3 15.7 16.3 17.5 16.5 19.2C17.5 19.4 18.5 19.4 19.4 19.2C19.6 17.4 19.7 15.5 19.6 13.7Z" />
-      <circle cx="11" cy="16.4" r="1.7" fill="currentColor" stroke="none" />
-      <path d="M12.6 16.2C12.6 14.4 12.6 12.6 12.6 10.8C13.9 11 14.4 11.6 14.6 12.8" stroke-width="1.8" />
+      <path d="M4.5 10v4.5" />
+      <path d="M9.5 5.5v13" />
+      <path d="M14.5 9v6" />
+      <path d="M19.5 4v16" />
     </template>
 
-    <!-- Novedades: lista de playlist con una chispa de cuatro puntas arriba a la derecha. -->
+    <!-- Novedades: estallido. -->
     <template v-else-if="name === 'novedades'">
-      <path d="M3.8 8C6 7.8 8.2 7.8 10.4 8" />
-      <path d="M3.8 13C6.8 12.8 9.8 12.8 12.8 13" />
-      <path d="M3.8 18C6.1 17.8 8.4 17.8 10.7 18" />
-      <path d="M17 2.8C17.4 5.3 18.3 6.3 20.8 6.8C18.3 7.3 17.4 8.3 17 10.8C16.6 8.3 15.7 7.3 13.2 6.8C15.7 6.3 16.6 5.3 17 2.8Z" fill="currentColor" stroke-width="1.4" />
-      <circle cx="18.2" cy="17.2" r="1.7" fill="currentColor" stroke="none" />
-      <path d="M19.8 17C19.8 15.6 19.8 14.2 19.8 12.9C20.7 13 21.1 13.4 21.3 14.2" stroke-width="1.8" />
+      <path d="M12 2.7v4.3" />
+      <path d="M12 17v4.3" />
+      <path d="M2.7 12H7" />
+      <path d="M17 12h4.3" />
+      <path d="M5.5 5.5l2.9 2.9" />
+      <path d="M15.6 15.6l2.9 2.9" />
+      <path d="M5.5 18.5l2.9-2.9" />
+      <path d="M15.6 8.4l2.9-2.9" />
     </template>
 
-    <!-- Playlist: tres líneas de lista y una nota musical a la derecha. -->
+    <!-- Playlist: lista de puntos. -->
     <template v-else-if="name === 'playlist'">
-      <path d="M3.8 6.6C7.4 6.4 11 6.4 14.6 6.6" />
-      <path d="M3.8 11.6C7.4 11.4 11 11.4 14.6 11.6" />
-      <path d="M3.8 16.6C6.2 16.4 8.6 16.4 11 16.6" />
-      <circle cx="16.6" cy="17.6" r="2.3" fill="currentColor" stroke="none" />
-      <path d="M18.9 17.4C18.9 14.6 18.9 11.8 18.9 9C19.9 9.3 20.6 9.9 20.9 11" />
+      <circle cx="5" cy="6" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="5" cy="18" r="1.5" fill="currentColor" stroke="none" />
+      <path d="M10 6h10" />
+      <path d="M10 12h7" />
+      <path d="M10 18h9" />
     </template>
 
     <!-- Reciente: reloj con una flecha circular de historial rodeándolo a la izquierda. -->
@@ -57,29 +59,26 @@
       <path d="M12.2 8C12.2 9.8 12.2 11.2 12.3 12.2C13.4 12.9 14.6 13.6 15.8 14.2" />
     </template>
 
-    <!-- Tras N escuchas: dos flechas circulares (repetir) con una nota en el centro. -->
+    <!-- Tras N escuchas: marcas de conteo. -->
     <template v-else-if="name === 'escuchas'">
-      <path d="M19.4 11C19 7.6 16 5 12.4 5C10.3 5 8.4 5.9 7.1 7.4" />
-      <path d="M7.2 3.6C7.2 5 7.1 6.2 7.1 7.4C8.5 7.5 9.8 7.6 11 7.8" />
-      <path d="M4.6 13C5 16.4 8 19 11.6 19C13.7 19 15.6 18.1 16.9 16.6" />
-      <path d="M16.8 20.4C16.8 19 16.9 17.8 16.9 16.6C15.5 16.5 14.2 16.4 13 16.2" />
-      <circle cx="10.6" cy="14.2" r="1.5" fill="currentColor" stroke="none" />
-      <path d="M12.1 14C12.1 12.5 12.1 11.2 12.1 10C13.2 10.1 13.7 10.6 13.9 11.6" stroke-width="1.8" />
+      <path d="M5 5v14" />
+      <path d="M9.3 5v14" />
+      <path d="M13.6 5v14" />
+      <path d="M17.9 5v14" />
+      <path d="M3 15.5 20.5 8.5" />
     </template>
 
-    <!-- Me gusta: corazón. -->
+    <!-- Me gusta: corazón que suma. -->
     <template v-else-if="name === 'megusta'">
-      <path d="M12 20C7.6 16.7 3.7 13.4 3.3 9.3C3 6.2 5.1 4.2 7.7 4.2C9.5 4.2 11 5.2 12 6.9C13 5.2 14.5 4.2 16.3 4.2C18.9 4.2 21 6.2 20.7 9.3C20.3 13.4 16.4 16.7 12 20Z" />
+      <path d="M11.5 19.5C7.3 16.2 3.7 13 3.4 9.4 3.1 6.4 5.2 4.5 7.6 4.5c1.9 0 3.5 1.1 4.4 2.9.9-1.8 2.5-2.9 4.4-2.9 2.3 0 4.3 1.8 4.2 4.6" />
+      <path d="M17.5 13v6.5" />
+      <path d="M14.25 16.25h6.5" />
     </template>
 
-    <!-- Top: copa con dos asas, pie y una estrella rellena en el centro. -->
+    <!-- Mi top: corona. -->
     <template v-else-if="name === 'top'">
-      <path d="M7 3.8C9.6 3.6 14.4 3.6 17 3.8C17.1 6.4 16.9 8.4 16 10.2C15.1 12 13.7 12.9 12 13C10.3 12.9 8.9 12 8 10.2C7.1 8.4 6.9 6.4 7 3.8Z" />
-      <path d="M7 5.4C5.4 5.4 4.2 5.5 3.8 6.3C3.6 8 4.8 9.7 7.6 10.2" />
-      <path d="M17 5.4C18.6 5.4 19.8 5.5 20.2 6.3C20.4 8 19.2 9.7 16.4 10.2" />
-      <path d="M12 13C12 15 12 16.2 12 17.4" />
-      <path d="M8 20.2C10.7 20 13.3 20 16 20.2" />
-      <path d="M12 5.6L12.8 7.4L14.6 7.5L13.2 8.7L13.7 10.4L12 9.5L10.3 10.4L10.8 8.7L9.4 7.5L11.2 7.4Z" fill="currentColor" stroke-width="1" />
+      <path d="M4.7 17 3 7.5l5 4L12 5l4 6.5 5-4L19.3 17z" />
+      <path d="M5 20.5h14" />
     </template>
 
     <!-- Copiar: dos hojas superpuestas, la de delante completa y la de atrás asomando. -->
@@ -88,11 +87,14 @@
       <path d="M14.6 7C14.6 5.8 14.6 4.9 14.5 4.3C14.4 3.6 13.9 3.2 13.1 3.2L5.6 3.2C4.7 3.2 4.1 3.8 4.1 4.7L4.2 14.2C4.2 15 4.7 15.6 5.5 15.6L9.4 15.6" />
     </template>
 
-    <!-- Mover: caja abierta por arriba con una flecha que sale hacia la derecha. -->
+    <!-- Mover: cuatro direcciones. -->
     <template v-else-if="name === 'mover'">
-      <path d="M11.4 5.2L5.5 5.2C4.4 5.2 3.7 5.9 3.7 7L3.8 17.6C3.8 18.7 4.5 19.3 5.6 19.3L16.4 19.3C17.5 19.3 18.2 18.6 18.2 17.5L18.2 16" />
-      <path d="M9.2 12.1C12.2 12 15.6 12 19.4 12.1" />
-      <path d="M16 8.3C17.4 9.5 18.6 10.7 20.2 12.1C18.6 13.5 17.4 14.7 16 15.9" />
+      <path d="M12 3v18" />
+      <path d="M3 12h18" />
+      <path d="M9.5 5.5 12 3l2.5 2.5" />
+      <path d="M9.5 18.5 12 21l2.5-2.5" />
+      <path d="M5.5 9.5 3 12l2.5 2.5" />
+      <path d="M18.5 9.5 21 12l-2.5 2.5" />
     </template>
 
     <!-- Eliminar: papelera con tapa, asa y dos ranuras. -->
@@ -114,22 +116,19 @@
       <circle cx="7.6" cy="5.4" r="1" fill="currentColor" stroke="none" />
     </template>
 
-    <!-- Cola: dos líneas de lista, un triángulo de play relleno y una flecha hacia abajo. -->
+    <!-- Cola: fila de cartas. -->
     <template v-else-if="name === 'cola'">
-      <path d="M3.8 5.8C7.4 5.6 11 5.6 14.6 5.8" />
-      <path d="M3.8 10.8C6.2 10.6 8.6 10.6 11 10.8" />
-      <path d="M4.2 14.6C4.2 16.6 4.2 18.6 4.3 20.4C6.1 19.5 8 18.5 9.8 17.5C8 16.5 6.1 15.5 4.2 14.6Z" fill="currentColor" stroke-width="1.4" />
-      <path d="M18 8.6C18 11.8 18 15 18 18.2" />
-      <path d="M14.6 14.8C15.8 16 16.9 17.1 18 18.4C19.1 17.1 20.2 16 21.4 14.8" />
+      <rect x="3" y="6.5" width="9.5" height="11" rx="2.5" />
+      <path d="M16.3 7.5v9" />
+      <path d="M20.3 9v6" />
     </template>
 
-    <!-- Nueva: lista de playlist con un signo más a la derecha. -->
+    <!-- Playlist nueva: lista con destello. -->
     <template v-else-if="name === 'nueva'">
-      <path d="M3.8 6.6C7.4 6.4 11 6.4 14.6 6.6" />
-      <path d="M3.8 11.8C7.4 11.6 11 11.6 14.6 11.8" />
-      <path d="M3.8 17C6.6 16.8 9.4 16.8 12.2 17" />
-      <path d="M17.6 13.4C17.6 15.6 17.6 17.8 17.6 20.2" />
-      <path d="M13.8 16.8C16.4 16.7 19 16.7 21.4 16.8" />
+      <path d="M4 6h9" />
+      <path d="M4 12h6" />
+      <path d="M4 18h9" />
+      <path d="M17.3 6.5l1.4 4.1 4.1 1.4-4.1 1.4-1.4 4.1-1.4-4.1-4.1-1.4 4.1-1.4z" fill="currentColor" stroke-width="1" />
     </template>
 
     <!-- Más: añadir. -->

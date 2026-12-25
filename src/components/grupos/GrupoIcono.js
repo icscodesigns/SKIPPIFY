@@ -90,9 +90,9 @@ const TRAZOS = {
     ['path', { d: 'M19 8v6M16 11h6' }]
   ],
   userX: [
-    ['circle', { cx: 9, cy: 8, r: 3.5 }],
-    ['path', { d: 'M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6' }],
-    ['path', { d: 'm16.5 8.5 5 5M21.5 8.5l-5 5' }]
+    ['path', { d: 'M9.3 5.2a3.5 3.5 0 0 1 5.2 4.7' }],
+    ['path', { d: 'M5.5 19.5c.5-4 3-6 6.5-6 .8 0 1.6.1 2.3.3' }],
+    ['path', { d: 'M4 4l16 16' }]
   ],
   logout: [
     ['path', { d: 'M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3' }],
@@ -100,8 +100,10 @@ const TRAZOS = {
   ],
   // Cifras de la ficha de cada miembro.
   finish: [
-    ['circle', { cx: 12, cy: 12, r: 9 }],
-    ['path', { d: 'm8 12.5 2.8 2.8L16.5 9.5' }]
+    ['path', { d: 'M5 21V4h14v9.5H5' }],
+    ['path', { d: 'M5 8.7h14' }],
+    ['path', { d: 'M9.7 4v9.5' }],
+    ['path', { d: 'M14.3 4v9.5' }]
   ],
   calendar: [
     ['rect', { x: 3.5, y: 5, width: 17, height: 15.5, rx: 2.5 }],
@@ -141,12 +143,14 @@ const TRAZOS = {
     ['path', { d: 'M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6' }],
     ['path', { d: 'M5.2 5.2a9.6 9.6 0 0 0 0 13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6' }]
   ],
-  // Dos auriculares que comparten cable: escuchar a la vez.
+  // Dos personas y una nota: escuchar a la vez.
   juntos: [
-    ['path', { d: 'M4 15v-3a5 5 0 0 1 8-4 5 5 0 0 1 8 4v3' }],
-    ['rect', { x: 2.5, y: 14, width: 4, height: 6, rx: 1.8 }],
-    ['rect', { x: 17.5, y: 14, width: 4, height: 6, rx: 1.8 }],
-    ['path', { d: 'M12 8v8' }]
+    ['circle', { cx: 6.5, cy: 8, r: 2.8 }],
+    ['circle', { cx: 17.5, cy: 8, r: 2.8 }],
+    ['path', { d: 'M2.5 17c.4-3 1.9-4.5 4-4.5' }],
+    ['path', { d: 'M21.5 17c-.4-3-1.9-4.5-4-4.5' }],
+    ['circle', { cx: 10.9, cy: 19, r: 1.7, fill: 'currentColor', stroke: 'none' }],
+    ['path', { d: 'M12.6 19v-6l2.2.8' }]
   ],
   library: [
     ['path', { d: 'M4 4v16M8.5 4v16' }],
