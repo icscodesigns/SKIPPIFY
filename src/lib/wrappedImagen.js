@@ -15,7 +15,7 @@
  * pruebas. Todo texto variable encoge o se recorta con «…» midiéndolo.
  */
 import { BRAND_S_PATH, BRAND_S_WIDTH } from '@/lib/brandMark'
-import { coloresDe, velar } from '@/lib/colores'
+import { colorAparte, coloresDe, velar } from '@/lib/colores'
 
 export const WRAPPED_ANCHO = 1080
 export const WRAPPED_ALTO = 1920
@@ -243,7 +243,7 @@ function crearLienzo (ctx, registro) {
   return { ctx, texto, medir, ajustar, partir, barra, tarjeta, marca, disco, avatar, anota }
 }
 
-/** El mes, grande, con el año del color protagonista. */
+/** El mes, grande, con el año en el verde de la app. */
 function dibujarTitulo (L, b, mes, anio, color) {
   const medida = px => L.medir(mes, 900, px, -px * 0.035) + (anio ? px * 0.26 + L.medir(anio, 900, px, -px * 0.035) : 0)
   let px = 84
@@ -432,13 +432,13 @@ export function dibujarVista (canvas, v, registro = null) {
   ctx.fillStyle = g
   ctx.fillRect(0, 0, WRAPPED_ANCHO, WRAPPED_ALTO)
 
-  dibujarTitulo(L, D.titulo, v.mes, v.anio, v.color)
+  dibujarTitulo(L, D.titulo, v.mes, v.anio, C.verde)
   dibujarProtagonista(L, D.protagonista, v)
   dibujarTrio(L, D.artistas, v.trio)
   dibujarCancion(L, D.cancion, v.cancion)
   dibujarCifra(L, 'cifra1', D.cifra1, v.cifras[0])
   dibujarCifra(L, 'cifra2', D.cifra2, v.cifras[1])
-  dibujarMeses(L, D.meses, v.meses, v.color)
+  dibujarMeses(L, D.meses, v.meses, C.verde)
   dibujarReloj(L, D.reloj, v.reloj)
   dibujarMarca(L, D.marca)
   return canvas
@@ -450,7 +450,7 @@ export const enEscuchas = n => (n === 1 ? '1 escucha' : `${n} escuchas`)
 export function dibujarWrapped (canvas, datos, registro = null) {
   const artistas = datos.artistas || []
   const can = (datos.canciones || [])[0]
-  const color = coloresDe([...artistas.map(a => a.nombre), can?.artista || ''])
+  const color = coloresDe(artistas.map(a => a.nombre))
   return dibujarVista(canvas, {
     mes: datos.mes,
     anio: String(datos.anio.anio),
@@ -461,7 +461,7 @@ export function dibujarWrapped (canvas, datos, registro = null) {
     partes: artistas.map(a => ({ parte: a.count / datos.totalEscuchas, color: color(a.nombre) })),
     trio: artistas.map(a => ({ color: color(a.nombre), valor: a.nombre, dato: enEscuchas(a.count) })),
     cancion: can
-      ? { rotulo: `Tu canción · ${enEscuchas(can.count)}`, titulo: can.titulo, color: color(can.artista) }
+      ? { rotulo: `Tu canción · ${enEscuchas(can.count)}`, titulo: can.titulo, color: colorAparte([C.verde, ...artistas.map(a => color(a.nombre))]) }
       : { rotulo: 'Tu canción', titulo: 'Sin escuchas' },
     cifras: [
       { valor: String(datos.cancionesDistintas), rotulo: datos.cancionesDistintas === 1 ? 'canción' : 'canciones' },
