@@ -5,28 +5,23 @@
  * Definiciones (las mismas en la pantalla y en la imagen para compartir):
  *  - El Wrapped es SÓLO mensual y del MES NATURAL ANTERIOR: del día 1 al último
  *    día del mes que acaba de terminar (`mesAnterior`). No enseña datos nuevos
- *    hasta que termina el mes en curso. La variedad se calcula desde fuera con
- *    las duplicadas de ese mismo tramo.
+ *    hasta que termina el mes en curso.
  *  - Se descartan anuncios y emisiones de Spotify (`esExcluida`) del tiempo,
  *    los tops y los recuentos de artistas y canciones.
  *  - Tiempo escuchado: suma de `ms_played`, o de `duration_ms` si aquél falta.
- *  - Sesión: la de la app (`calcularSesiones`, la usa también Inicio): un
- *    hueco de más de 30 min entre dos escuchas empieza otra; dura desde la
- *    primera escucha hasta la última. Se mide con todas las escuchas de la
- *    ventana, como en Inicio.
- *  - Descubrimiento del mes: `estadoDescubrimientos` (lib/descubrimientos.js)
- *    con el historial hasta el fin de ese mes y ese mes como ventana; null si
- *    está bloqueado o no hay ninguno.
+ *  - Media al día: ese tiempo entre los días del mes, también los días sin música.
+ *  - Reloj musical y hora punta: tiempo por hora del día (hora local), como en
+ *    Estadísticas pero sólo con las escuchas del mes.
+ *  - Sesión (`calcularSesiones`, la usa Inicio): un hueco de más de 30 min entre
+ *    dos escuchas empieza otra; dura desde la primera escucha hasta la última.
  *  - Este dispositivo = fuente `notification` / `notification_background` (o sin
  *    fuente). Otros dispositivos = `spotify_api`.
  */
 
-import { estadoDescubrimientos } from '@/lib/descubrimientos'
-
 const MS_DIA = 86400000
 const MS_HORA = 3600000
 
-/** Días de la ventana del Wrapped (y de la variedad mensual de Inicio). */
+/** Días de la ventana mensual de Inicio (variedad, descubrimientos). */
 export const DIAS_WRAPPED = 30
 
 /** Hueco que separa dos sesiones de escucha, en minutos. */
@@ -216,7 +211,7 @@ export function formatearHoras (ms, { minutosSiMenos = false } = {}) {
 /**
  * Agrupa escuchas en sesiones: un hueco de más de 30 minutos empieza una nueva,
  * y cada sesión dura de su primera escucha a la última. Es LA definición de
- * sesión de la app (Inicio la usa con el último año; el Wrapped, con el mes).
+ * sesión de la app (Inicio la usa con el último año).
  */
 export function calcularSesiones (lista) {
   const tiempos = (lista || [])
@@ -272,118 +267,52 @@ export function rangoFechas (ahoraMs, dias = DIAS_WRAPPED) {
   return `${f(ahoraMs - (dias - 1) * MS_DIA)} – ${f(ahoraMs)}`
 }
 
-/**
- * El mes natural anterior a `ahoraMs` (hora local): `inicio` es el día 1 a las
- * 00:00, `fin` el día 1 del mes siguiente (excluido) y `ultimo` su último ms.
- */
+/** El mes natural anterior a `ahoraMs` (hora local): del día 1 a las 00:00 al día 1 siguiente (excluido). */
 export function mesAnterior (ahoraMs = Date.now()) {
   const a = new Date(Number.isFinite(ahoraMs) ? ahoraMs : Date.now())
-  const inicio = new Date(a.getFullYear(), a.getMonth() - 1, 1).getTime()
-  const fin = new Date(a.getFullYear(), a.getMonth(), 1).getTime()
-  const nombre = new Date(inicio).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })
-  const f = ms => new Date(ms).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
   return {
-    inicio,
-    fin,
-    ultimo: fin - 1,
-    nombre: nombre.charAt(0).toUpperCase() + nombre.slice(1),
-    fechas: `${f(inicio)} – ${f(fin - 1)}`
+    inicio: new Date(a.getFullYear(), a.getMonth() - 1, 1).getTime(),
+    fin: new Date(a.getFullYear(), a.getMonth(), 1).getTime()
   }
 }
 
-/**
- * Datos del Wrapped mensual (el mes natural anterior). `variedad` (0-100 o null) llega
- * calculada desde fuera —con la misma fórmula y ventana que Inicio— porque
- * depende de las duplicadas, que no viven en el historial.
- *
- * Devuelve exactamente lo que enseña la imagen: tiempo de escucha, top 3
- * canciones, top 3 artistas, nº de artistas y de canciones distintas, % de
- * variedad y duración media de la sesión; y, si lo hay, el descubrimiento de
- * artista del mes (con todo el historial, porque compara con lo anterior).
- */
-export function calcularWrapped (eventos, ahoraMs = Date.now(), { variedad = null } = {}) {
+/** Datos del Wrapped mensual (el mes natural anterior): lo que enseña la imagen. */
+export function calcularWrapped (eventos, ahoraMs = Date.now()) {
   const mes = mesAnterior(ahoraMs)
-  const hastaFin = (eventos || []).filter(e => {
-    const t = msDeEscucha(e)
-    return Number.isFinite(t) && t < mes.fin
-  })
-  const ventana = hastaFin.filter(e => msDeEscucha(e) >= mes.inicio)
-  const lista = ventana.filter(e => !esExcluida(e))
-
-  let totalMs = 0
-  for (const e of lista) totalMs += msDeEvento(e)
-
-  const canciones = top(
-    lista,
-    claveCancion,
-    e => ({ titulo: String(e.track).trim(), artista: String(e.artist ?? '').trim() }),
-    3
-  )
-  const artistas = top(
-    lista,
-    e => normalizarTexto(e.artist),
-    e => ({ nombre: String(e.artist).trim() }),
-    3
-  )
-
-  const artistasDistintos = new Set(lista.map(e => normalizarTexto(e?.artist)).filter(Boolean)).size
-  const cancionesDistintas = new Set(lista.map(claveCancion).filter(Boolean)).size
-
-  const ses = calcularSesiones(ventana)
-  const v = Number.isFinite(variedad) ? Math.max(0, Math.min(100, Math.round(variedad))) : null
-  const desc = estadoDescubrimientos(hastaFin, mes.ultimo, { desdeMs: mes.inicio })
-
-  // Mejor día del mes: el de más tiempo de escucha (en hora local).
-  const porDia = new Map()
-  for (const e of lista) {
-    const d = numeroDiaLocal(new Date(msDeEscucha(e)))
-    porDia.set(d, (porDia.get(d) || 0) + msDeEvento(e))
-  }
-  let mejorDia = null
-  for (const [dia, ms] of porDia) {
-    if (ms > 0 && (!mejorDia || ms > mejorDia.ms || (ms === mejorDia.ms && dia < mejorDia.dia))) mejorDia = { dia, ms }
-  }
-  if (mejorDia) {
-    const f = new Date(mejorDia.dia * MS_DIA)
-    const fecha = new Date(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate())
-    mejorDia = {
-      fecha: fecha.getTime(),
-      ms: mejorDia.ms,
-      texto: fecha.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(',', ''),
-      tiempo: formatearHoras(mejorDia.ms, { minutosSiMenos: true })
-    }
-  }
-
-  // Horas de cada mes del año del Wrapped; los meses posteriores, null.
-  const anioDe = new Date(mes.inicio).getFullYear()
+  const anio = new Date(mes.inicio).getFullYear()
   const mesWrapped = new Date(mes.inicio).getMonth()
+  const lista = []
+  const horasDelDia = new Array(24).fill(0)
+  // Tiempo de cada mes del año del Wrapped; los posteriores, null.
   const msPorMes = Array.from({ length: 12 }, (_, i) => (i <= mesWrapped ? 0 : null))
-  for (const e of hastaFin) {
-    if (esExcluida(e)) continue
-    const f = new Date(msDeEscucha(e))
-    if (f.getFullYear() !== anioDe || f.getMonth() > mesWrapped) continue
-    msPorMes[f.getMonth()] += msDeEvento(e)
+  let totalMs = 0
+  for (const e of eventos || []) {
+    const t = msDeEscucha(e)
+    if (!Number.isFinite(t) || t >= mes.fin) continue
+    const f = new Date(t)
+    if (f.getFullYear() !== anio || esExcluida(e)) continue
+    const ms = msDeEvento(e)
+    msPorMes[f.getMonth()] += ms
+    if (t < mes.inicio) continue
+    lista.push(e)
+    totalMs += ms
+    horasDelDia[f.getHours()] += ms
   }
+  const nombreMes = new Date(mes.inicio).toLocaleDateString('es-ES', { month: 'long' })
+  const dias = new Date(anio, mesWrapped + 1, 0).getDate()
 
   return {
-    titulo: 'Tu mes en música',
-    rango: mes.nombre,
-    fechas: mes.fechas,
+    mes: nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1),
     vacio: lista.length === 0,
     totalEscuchas: lista.length,
     totalMs,
-    tiempo: formatearDuracion(totalMs),
     horas: formatearHoras(totalMs),
-    mejorDia,
-    anio: { anio: anioDe, mes: mesWrapped, horas: msPorMes.map(ms => (ms === null ? null : ms / MS_HORA)) },
-    canciones,
-    artistas,
-    artistasDistintos,
-    cancionesDistintas,
-    variedad: v,
-    sesiones: ses.count,
-    sesionMediaMin: ses.count ? ses.averageMinutes : null,
-    sesionMedia: ses.count ? formatearDuracion(ses.averageMinutes * 60000) : null,
-    descubrimiento: desc.desbloqueado ? desc.descubrimiento : null
+    mediaDia: formatearDuracion(totalMs / dias),
+    horasDelDia,
+    anio: { anio, mes: mesWrapped, horas: msPorMes.map(ms => (ms === null ? null : ms / MS_HORA)) },
+    canciones: top(lista, claveCancion, e => ({ titulo: String(e.track).trim(), artista: String(e.artist ?? '').trim() }), 1),
+    artistas: top(lista, e => normalizarTexto(e.artist), e => ({ nombre: String(e.artist).trim() }), 3),
+    artistasDistintos: new Set(lista.map(e => normalizarTexto(e?.artist)).filter(Boolean)).size,
+    cancionesDistintas: new Set(lista.map(claveCancion).filter(Boolean)).size
   }
 }

@@ -252,64 +252,52 @@ async function main () {
     // Fuera del mes (anterior a ese)
     { ...escucha(31, 'Antigua', 'Yago'), played_at: h(40, 3) }
   ]
-  const wm = W.calcularWrapped(hist, ahoraW, { variedad: 82.4 })
+  const wm = W.calcularWrapped(hist, ahoraW)
   const mes = W.mesAnterior(ahoraW)
   check('el mes es el natural anterior (día 1 a día 1)', new Date(mes.inicio).getDate() === 1 && new Date(mes.fin).getDate() === 1 && new Date(mes.fin).getMonth() === new Date(ahoraW).getMonth(), true)
-  check('el rango lo nombra con mes y año', /^[^ ]+ (de )?[0-9]{4}$/.test(wm.rango), true)
+  check('nombra el mes con mayúscula y da su año', /^\p{Lu}\p{Ll}+$/u.test(wm.mes) && wm.anio.anio === new Date(mes.inicio).getFullYear(), true)
   check('el día 1 del mes en curso a las 00:00 aún no cuenta', W.calcularWrapped([{ ...escucha(0, 'Nueva', 'Ana'), played_at: new Date(mes.fin).toISOString() }], ahoraW).vacio, true)
   check('el último ms del mes anterior sí cuenta', W.calcularWrapped([{ ...escucha(0, 'Última', 'Ana'), played_at: new Date(mes.fin - 1).toISOString() }], ahoraW).vacio, false)
   check('el día 1 a las 00:00 del mes anterior sí cuenta', W.calcularWrapped([{ ...escucha(0, 'Primera', 'Ana'), played_at: new Date(mes.inicio).toISOString() }], ahoraW).vacio, false)
-  check('a mitad del mes en curso sigue saliendo el mes anterior', W.calcularWrapped(hist, mes.fin + 15 * DIA).tiempo, wm.tiempo)
-  check('título mensual', wm.titulo, 'Tu mes en música')
-  check('trae las fechas del rango', /^\d{1,2} \S+ – \d{1,2} \S+$/.test(wm.fechas), true)
-  check('tiempo: 9 escuchas × 3 min (sin anuncio ni la de hace 31 días)', wm.tiempo, '27 min')
+  check('a mitad del mes en curso sigue saliendo el mes anterior', W.calcularWrapped(hist, mes.fin + 15 * DIA).totalMs, wm.totalMs)
+  check('tiempo: 9 escuchas × 3 min (sin anuncio ni la de hace 31 días)', W.formatearDuracion(wm.totalMs), '27 min')
   check('top 1 canción (agrupa mayúsculas y tildes)', wm.canciones[0].titulo, 'Uno')
   check('top 1 canción con 3 escuchas', wm.canciones[0].count, 3)
-  check('top 2 canción', wm.canciones[1].titulo, 'Dos')
-  check('máximo 3 canciones', wm.canciones.length, 3)
+  check('sólo la primera canción, que es la que se enseña', wm.canciones.length, 1)
   check('top 1 artista: Beto (4, con la escucha sin título)', wm.artistas[0].nombre, 'Beto')
   check('top 2 artista: Ana', wm.artistas[1].nombre, 'Ana')
   check('máximo 3 artistas', wm.artistas.length, 3)
   check('artistas distintos: Ana, Beto, Cleo y Zoe (sin Spotify ni Yago)', wm.artistasDistintos, 4)
   check('canciones distintas: Uno, Dos, Tres, Cuatro y Cinco', wm.cancionesDistintas, 5)
-  check('variedad redondeada', wm.variedad, 82)
-  check('variedad fuera de rango se acota', W.calcularWrapped(hist, ahoraW, { variedad: 140 }).variedad, 100)
-  check('sin variedad queda null (la imagen pinta «—»)', W.calcularWrapped(hist, ahoraW).variedad, null)
-  check('4 sesiones en el mes', wm.sesiones, 4)
-  check('duración media de la sesión: (20 + 10 + 5 + 30) / 4 → 16 min', wm.sesionMediaMin, 16)
-  check('y con formato', wm.sesionMedia, '16 min')
+  check('escuchas del mes, sin anuncios', wm.totalEscuchas, 9)
+  const diasMes = Math.round((mes.fin - mes.inicio) / DIA)
+  check('media al día: entre todos los días del mes', wm.mediaDia, W.formatearDuracion(27 * 60000 / diasMes))
+  check('reloj: 24 horas que suman el tiempo del mes', wm.horasDelDia.length === 24 && wm.horasDelDia.reduce((a, b) => a + b, 0) === wm.totalMs, true)
+  check('hora punta: las 21 (5 escuchas de 9)', wm.horasDelDia.indexOf(Math.max(...wm.horasDelDia)), 21)
   const ses = W.calcularSesiones([
     { played_at: h(5, 10, 0) }, { played_at: h(5, 10, 31) }, { played_at: h(5, 11, 0) }
   ])
   check('un hueco de más de 30 min parte la sesión', ses.count, 2)
   check('misma definición que Inicio (media de 0 y 29 min → 15)', ses.averageMinutes, 15)
-  check('sesión de más de una hora con formato', W.calcularWrapped([
-    { ...escucha(1, 'A', 'B'), played_at: h(1, 10, 0) }, { ...escucha(1, 'C', 'D'), played_at: h(1, 10, 25) },
-    { ...escucha(1, 'E', 'F'), played_at: h(1, 10, 50) }, { ...escucha(1, 'G', 'H'), played_at: h(1, 11, 15) }
-  ], ahoraW).sesionMedia, '1 h 15 min')
   const wv = W.calcularWrapped([], ahoraW)
-  check('vacío: sin NaN y con marca', JSON.stringify([wv.vacio, wv.tiempo, wv.artistasDistintos, wv.cancionesDistintas, wv.variedad, wv.sesiones, wv.sesionMedia]), '[true,"0 min",0,0,null,0,null]')
+  check('vacío: sin NaN y con marca', JSON.stringify([wv.vacio, wv.horas, wv.mediaDia, wv.artistasDistintos, wv.cancionesDistintas, wv.totalEscuchas]), '[true,"0","0 min",0,0,0]')
   check('vacío: listas vacías', wv.canciones.length + wv.artistas.length, 0)
-  check('sólo los datos pedidos (ni hora favorita ni racha)', ['horaFavorita', 'mejorRacha', 'escuchas', 'periodo'].some(k => k in wm), false)
   const casi0 = (a, b) => Math.abs(a - b) < 1e-9
   check('formato de duración con horas', W.formatearDuracion(3 * 3600000 + 5 * 60000), '3 h 5 min')
   check('formato de duración exacta', W.formatearDuracion(2 * 3600000), '2 h')
   check('horas del mes: por debajo de media hora, «<1»', wm.horas, '<1')
   check('horas redondeadas y sin minutos', W.formatearHoras(61.6 * 3600000), '62')
   check('horas: sin escucha, «0»', W.formatearHoras(0), '0')
-  check('mejor día: el de más tiempo (3 escuchas, 9 min)', wm.mejorDia?.tiempo, '9 min')
-  check('mejor día: por encima de una hora, sólo horas', W.formatearHoras(6.2 * 3600000, { minutosSiMenos: true }), '6 h')
-  check('mejor día: fecha legible y sin puntos', /^\p{L}+ \d{1,2} \p{L}+$/u.test(wm.mejorDia?.texto || ''), true)
+  check('por encima de una hora, sólo horas', W.formatearHoras(6.2 * 3600000, { minutosSiMenos: true }), '6 h')
   check('gráfica del año: doce meses', wm.anio?.horas?.length, 12)
   check('gráfica del año: el mes del Wrapped lleva sus horas', casi0(wm.anio.horas[wm.anio.mes], wm.totalMs / 3600000), true)
   check('gráfica del año: los meses posteriores van sin dato', wm.anio.horas.slice(wm.anio.mes + 1).every(v => v === null), true)
 
   // ── Wrapped: dibujo (contexto simulado) y recorte con measureText ─────────
   console.log('\nWrapped: imagen (para Instagram Stories)')
-  const {
-    recortarTexto, dibujarWrapped, WRAPPED_ANCHO, WRAPPED_ALTO, DISPOSICION, BLOQUES, REJILLA, ALTO_CAP,
-    M: MARGEN, ZONA_SEGURA
-  } = await import('../src/lib/wrappedImagen.js')
+  const { recortarTexto, dibujarWrapped, WRAPPED_ANCHO, WRAPPED_ALTO, DISPOSICION, REJILLA, ALTO_CAP, ZONA_SEGURA } = await import('../src/lib/wrappedImagen.js')
+  const { dibujarWrappedGrupo } = await import('../src/lib/wrappedGrupo.js')
+  const MARGEN = REJILLA.margen
   const ctxMedida = { measureText: t => ({ width: String(t).length * 10 }) }
   check('texto corto no se recorta', recortarTexto(ctxMedida, 'Hola', 100), 'Hola')
   const largo = recortarTexto(ctxMedida, 'Un título larguísimo que no cabe en la tarjeta', 150)
@@ -320,21 +308,20 @@ async function main () {
   // ── Geometría: todo en la zona que no tapa Instagram ─────────────────────
   const casi = (a, b) => Math.abs(a - b) < 0.01
   const segura = { x0: MARGEN, y0: ZONA_SEGURA.arriba, x1: WRAPPED_ANCHO - MARGEN, y1: WRAPPED_ALTO - ZONA_SEGURA.abajo }
-  const bloques = BLOQUES.map(([nombre, p]) => ({ nombre, ...p }))
+  const D = DISPOSICION
+  const bloques = Object.entries(D).map(([nombre, p]) => ({ nombre, ...p }))
   const caja = p => ({ x0: p.x, y0: p.y, x1: p.x + p.w, y1: p.y + p.h })
   const contiene = (a, d, tol = 0.5) => d.x0 >= a.x0 - tol && d.x1 <= a.x1 + tol && d.y0 >= a.y0 - tol && d.y1 <= a.y1 + tol
   const solapan = (a, b, tol = 0.5) => a.x0 < b.x1 - tol && b.x0 < a.x1 - tol && a.y0 < b.y1 - tol && b.y0 < a.y1 - tol
   check('zona segura de Stories: 250 px arriba y 340 abajo', `${ZONA_SEGURA.arriba}/${ZONA_SEGURA.abajo}`, '250/340')
   check('todos los bloques dentro de la zona segura', bloques.every(b => contiene(segura, caja(b))), true)
-  check('mismo hueco entre bloques consecutivos', bloques.every((b, i) => i === 0 || casi(b.y - (bloques[i - 1].y + bloques[i - 1].h), REJILLA.hueco)), true)
+  const pie = p => p.y + p.h
+  check('mismo hueco entre bloques', [[D.titulo, D.protagonista], [D.protagonista, D.artistas], [D.artistas, D.cancion], [D.meses, D.marca]].every(([a, b]) => casi(b.y - pie(a), REJILLA.bloque)), true)
+  check('mismo hueco entre paneles, en horizontal y en vertical', casi(D.meses.y - pie(D.cancion), REJILLA.hueco) &&
+    [[D.cancion, D.cifra1], [D.cifra1, D.cifra2], [D.meses, D.reloj]].every(([a, b]) => casi(b.x - a.x - a.w, REJILLA.hueco)), true)
+  check('las dos filas de paneles van de margen a margen', [D.cancion, D.meses].every(p => casi(p.x, MARGEN)) && [D.cifra2, D.reloj].every(p => casi(p.x + p.w, WRAPPED_ANCHO - MARGEN)), true)
+  check('el panel del reloj es cuadrado', casi(D.reloj.w, D.reloj.h), true)
   check('ningún bloque solapa a otro', bloques.every((a, i) => bloques.every((b, j) => i === j || !solapan(caja(a), caja(b)))), true)
-  check('los bloques van de margen a margen', bloques.every(b => casi(b.x, MARGEN) && casi(WRAPPED_ANCHO - (b.x + b.w), MARGEN)), true)
-  const [m0, m1] = DISPOSICION.mitades
-  check('las dos medias tarjetas miden igual y llenan el ancho con el mismo hueco',
-    casi(m0.w, m1.w) && casi(m0.x, MARGEN) && casi(m1.x - (m0.x + m0.w), REJILLA.hueco) && casi(m1.x + m1.w, WRAPPED_ANCHO - MARGEN), true)
-  const [c0, c1, c2, c3] = DISPOSICION.celdas
-  check('las cuatro cifras miden igual y llenan su panel',
-    [c1, c2, c3].every(c => casi(c.w, c0.w) && casi(c.h, c0.h)) && casi(c0.w * 4, DISPOSICION.cifras.w) && casi(c0.h, DISPOSICION.cifras.h), true)
 
   // Contexto falso que mide según el tamaño de la fuente (0,6 × px por letra)
   // y apunta cada texto con su caja (línea base y alto de mayúscula).
@@ -365,7 +352,7 @@ async function main () {
   /** Interior de cada panel (con su relleno) o la caja del bloque si no es panel. */
   const interiorDe = nombre => {
     const b = bloques.find(x => x.nombre === nombre)
-    if (['artistas', 'pareja', 'anio'].includes(nombre)) return { x0: b.x + REJILLA.rellenoX, y0: b.y, x1: b.x + b.w - REJILLA.rellenoX, y1: b.y + b.h }
+    if (['cancion', 'cifra1', 'cifra2', 'meses', 'reloj'].includes(nombre)) return { x0: b.x + REJILLA.relleno, y0: b.y + 20, x1: b.x + b.w - REJILLA.relleno, y1: b.y + b.h - 20 }
     return caja(b)
   }
   function comprobarGeometria (caso, l) {
@@ -376,22 +363,20 @@ async function main () {
     check(`${caso}: ningún texto se solapa con otro`, textos.every((a, i) => textos.every((b, j) => j <= i || !solapan(a, b))), true)
   }
 
-  const descNormal = { artista: 'Lumi', cancionesNuevas: 5, cancionesDistintas: 5, escuchas: 23, diasActivos: 6, canciones: [] }
   const normal = lienzoDePrueba()
-  const datosImagen = { ...wm, descubrimiento: descNormal }
-  dibujarWrapped(normal.lienzo, datosImagen, normal.registro)
+  dibujarWrapped(normal.lienzo, wm, normal.registro)
+  const pinta = (l, t) => l.dibujados.some(d => d.t === t)
   check('lienzo de 1080 × 1920', `${normal.lienzo.width}x${normal.lienzo.height}`, `${WRAPPED_ANCHO}x${WRAPPED_ALTO}`)
   comprobarGeometria('datos normales', normal)
-  for (const t of [wm.horas, 'horas', 'de música este mes', 'Tu mejor día:', 'TU CANCIÓN', 'TUS ARTISTAS', 'DESCUBRIMIENTO', 'NUEVO', 'Uno', 'Beto', 'Lumi', '5 canciones', 'artistas', 'canciones', 'variedad', 'sesión media', '82', '%', 'Skippify']) {
-    check(`se dibuja «${t}»`, normal.dibujados.some(d => d.t === t), true)
+  for (const t of [wm.mes, String(wm.anio.anio), wm.horas, 'horas', `${wm.mediaDia} al día`, 'Beto', 'Ana', '4 escuchas', 'Tu canción · 3 escuchas', 'Uno', '5', 'canciones', '4', 'artistas', '21:00', 'hora punta', 'Skippify']) {
+    check(`se dibuja «${t}»`, pinta(normal, t), true)
   }
-  check('las horas sin minutos', /min/.test(wm.horas), false)
-  check('el mejor día con su fecha', normal.dibujados.some(d => d.t === `${wm.mejorDia.texto} · ${wm.mejorDia.tiempo}`), true)
-  check('las doce iniciales de los meses', ['E', 'F', 'M', 'A', 'J', 'S', 'O', 'N', 'D'].every(m => normal.dibujados.some(d => d.t === m)) &&
-    normal.dibujados.filter(d => d.t.length === 1 && /[A-Z]/.test(d.t)).length >= 12, true)
+  check('las doce iniciales de los meses', normal.dibujados.filter(d => /^[A-Z]$/.test(d.t)).map(d => d.t).join(''), 'EFMAMJJASOND')
   check('sin emoji en la imagen', normal.dibujados.some(d => /\p{Extended_Pictographic}/u.test(d.t)), false)
   const mayor = normal.dibujados.reduce((a, d) => (d.y1 - d.y0 > a.y1 - a.y0 ? d : a))
   check('la cifra más grande son las horas', mayor.t, wm.horas)
+  const centroDe = l => { const c = l.registro.filter(r => r.zona === 'protagonista'); return (Math.min(...c.map(r => r.x0)) + Math.max(...c.map(r => r.x1))) / 2 }
+  check('disco y horas, centrados como un bloque', casi(centroDe(normal), WRAPPED_ANCHO / 2), true)
   const barras = normal.registro.filter(r => r.barra)
   check('doce barras en la gráfica del año', barras.length, 12)
   check('las barras de los meses que no han llegado son una raya', barras.filter(b => b.valor === null).every(b => casi(b.y1 - b.y0, 6)), true)
@@ -400,31 +385,35 @@ async function main () {
   const largoTit = 'Título extraordinariamente largo '.repeat(8)
   const largoArt = 'Artista con un nombre también larguísimo '.repeat(6)
   const enorme = lienzoDePrueba()
-  const datosLargos = W.calcularWrapped([1, 2, 3].map(i => (
-    { ...escucha(1, largoTit + i, largoArt + i), played_at: h(1, 10, i) }
-  )), ahoraW, { variedad: 100 })
-  datosLargos.horas = '12345'
-  datosLargos.sesionMediaMin = 1439
-  datosLargos.artistasDistintos = 123456
-  datosLargos.cancionesDistintas = 1234567
-  datosLargos.rango = 'Septiembre de 2026 con un texto muy largo de prueba'
-  datosLargos.descubrimiento = { ...descNormal, artista: 'Orquesta Sinfónica Experimental de Nombres Larguísimos '.repeat(3), cancionesNuevas: 123456 }
+  const datosLargos = W.calcularWrapped([1, 2, 3].map(i => ({ ...escucha(1, largoTit + i, largoArt + i), played_at: h(1, 10, i) })), ahoraW)
+  Object.assign(datosLargos, { horas: '12345', artistasDistintos: 123456, cancionesDistintas: 1234567, mes: 'Septiembre' })
   dibujarWrapped(enorme.lienzo, datosLargos, enorme.registro)
   comprobarGeometria('textos y cifras larguísimos', enorme)
-  check('el título largo se recortó con puntos suspensivos', enorme.dibujados.some(d => d.t.startsWith('Título extra') && d.t.endsWith('…')), true)
-  check('el artista largo también', enorme.dibujados.some(d => d.t.startsWith('Artista con') && d.t.endsWith('…')), true)
-  check('el descubrimiento largo también', enorme.dibujados.some(d => d.t.startsWith('Orquesta') && d.t.endsWith('…')), true)
-  check('las cifras largas se dibujan enteras (encogen, no se cortan)',
-    ['12345', '123456', '1234567', '24'].every(t => enorme.dibujados.some(d => d.t === t)), true)
+  check('el título largo va en dos líneas y se recorta', pinta(enorme, 'Título') && enorme.dibujados.some(d => d.t.startsWith('extraord') && d.t.endsWith('…')), true)
+  check('el artista largo se recorta', enorme.dibujados.some(d => d.t.startsWith('Artista con') && d.t.endsWith('…')), true)
+  check('las horas largas se dibujan enteras (encogen, no se cortan)', pinta(enorme, '12345'), true)
 
   const vacio = lienzoDePrueba()
-  const datosVacios = W.calcularWrapped([], ahoraW)
-  dibujarWrapped(vacio.lienzo, datosVacios, vacio.registro)
+  dibujarWrapped(vacio.lienzo, wv, vacio.registro)
   comprobarGeometria('sin datos', vacio)
-  check('sin datos: 0 horas', datosVacios.horas, '0')
-  check('sin datos: mensajes en las filas', ['Aún sin escuchas', 'Ninguno este mes'].every(t => vacio.dibujados.some(d => d.t === t)), true)
-  check('sin datos: mejor día «sin escuchas»', vacio.dibujados.some(d => d.t === 'sin escuchas'), true)
-  check('sin datos: variedad y sesión con «—»', vacio.dibujados.filter(d => d.t === '—').length, 2)
+  check('sin datos: mensajes y hora punta con «—»', ['Aún sin escuchas', 'Sin escuchas', '0', '—'].every(t => pinta(vacio, t)), true)
+
+  const grupo = lienzoDePrueba()
+  const datosGrupo = {
+    mes: 'noviembre', anio: 2026, dias: 30, miembros: 4, minutos: 8100, cancionesDistintas: 640, artistasDistintos: 190,
+    reparto: [['Ana', 3100], ['Leo', 2200], ['Marta', 1700], ['Tomás', 1100]].map(([nombre, minutos]) => ({ nombre, minutos })),
+    himno: { track: 'Copenhague', artist: 'Vetusta Morla', n: 62 }, artista: { nombre: 'Rosalía', n: 140 },
+    duo: { a: 'Ana', b: 'Leo', p: 51 }, distinto: { nombre: 'Tomás', p: 12 }, lider: { nombre: 'Ana', minutos: 3100 },
+    meses: { valores: [0, 0, 0, 60, 88, 95, 70, 82, 110, 121, 135, null], actual: 10 }, horasDelDia: Array.from({ length: 24 }, (_, i) => i)
+  }
+  dibujarWrappedGrupo(grupo.lienzo, 'Un grupo con un nombre larguísimo que no cabe', datosGrupo, grupo.registro)
+  comprobarGeometria('grupo', grupo)
+  for (const t of ['Noviembre', '135', 'horas entre 4', '4 h 30 min al día', 'Ana y Leo', 'Más parecidos', 'Va por libre', 'Quien más oye', 'El himno · 62 escuchas', 'Copenhague', '640', '190', '23:00']) {
+    check(`grupo: se dibuja «${t}»`, pinta(grupo, t), true)
+  }
+  const pareja = lienzoDePrueba()
+  dibujarWrappedGrupo(pareja.lienzo, 'Dos', { ...datosGrupo, miembros: 2, duo: null, distinto: null, himno: null, artista: null }, pareja.registro)
+  comprobarGeometria('grupo de dos sin nada en común', pareja)
 
   // ── Compartir / guardar ───────────────────────────────────────────────────
   console.log('\nCompartir imagen')

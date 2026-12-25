@@ -6,7 +6,7 @@
       <!-- La imagen en pequeño, sólo de adorno. -->
       <span class="flex h-[152px] w-[92px] shrink-0 -rotate-[5deg] flex-col gap-2 rounded-2xl bg-ink-800 p-3 text-[13px] font-extrabold leading-none text-white" aria-hidden="true">
         <span class="capitalize">{{ nombreMes }}</span>
-        <Aro :valor="68" color="#8b9cff" :grosor="14" class="w-full" />
+        <Aro :valor="68" color="#1ed760" :grosor="14" class="w-full" />
         <span class="h-[7px] rounded-full bg-[#8b9cff]" />
         <span class="h-[7px] w-[70%] rounded-full bg-[#4fb8ff]" />
         <span class="h-[7px] w-[45%] rounded-full bg-[#b5e655]" />
@@ -63,22 +63,17 @@
  * «compartir / guardar» de `lib/compartirImagen.js`.
  *
  * Sólo mensual: el mes natural anterior (del día 1 al último día), sin datos
- * nuevos hasta que acaba el mes en curso. La variedad usa la misma fórmula que
- * Inicio (`calcularVariedad`) con las escuchas y las duplicadas de ESE mes;
- * sin datos del motor queda en null y la imagen pinta «—».
+ * nuevos hasta que acaba el mes en curso.
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import Aro from '@/components/visual/Aro.vue'
 import StatIcon from '@/components/StatIcon.vue'
 import { useEventStore } from '@/stores/events'
-import { useDuplicateStats } from '@/composables/useDuplicateStats'
-import { calcularVariedad } from '@/lib/inicioStats'
-import { calcularWrapped, mesAnterior, msDeEscucha } from '@/lib/wrapped'
+import { calcularWrapped, mesAnterior } from '@/lib/wrapped'
 import { generarWrappedPng, cacheWrapped } from '@/lib/wrappedImagen'
 import { compartirPng, guardarPng } from '@/lib/compartirImagen'
 
 const { events } = useEventStore()
-const dup = useDuplicateStats()
 
 const abierto = ref(false)
 const nombreMes = new Date(mesAnterior(Date.now()).inicio).toLocaleDateString('es-ES', { month: 'long' })
@@ -89,30 +84,10 @@ const aviso = ref('')
 const ocupado = ref(false)
 let ticket = 0
 
-/** Variedad del mes anterior: la misma fórmula que el cartel de Inicio (DuplicateKpiCards). */
-function variedadDelMes (mes) {
-  if (!dup.hasData.value) return null
-  let escuchas = 0
-  for (const e of events.value) {
-    const t = msDeEscucha(e)
-    if (t >= mes.inicio && t < mes.fin) escuchas++
-  }
-  const { duplicates, skipped } = dup.rango(mes.inicio, mes.fin)
-  return calcularVariedad(escuchas, duplicates, skipped)
-}
-
 /** Deja pintar la pantalla antes de un cálculo pesado (dos fotogramas). */
 function cederPintado () {
   if (typeof requestAnimationFrame !== 'function') return Promise.resolve()
   return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-}
-
-/** Lee las duplicadas del motor sin esperar más de 1,5 s si el puente tarda. */
-function refrescarDuplicadas () {
-  return Promise.race([
-    Promise.resolve().then(() => dup.refresh()).catch(() => {}),
-    new Promise(resolve => setTimeout(resolve, 1500))
-  ])
 }
 
 /**
@@ -122,8 +97,7 @@ function refrescarDuplicadas () {
  * escucha nueva y dos veces al abrir, y en un móvil modesto tardaba mucho.
  */
 async function prepararPng () {
-  const mes = mesAnterior(Date.now())
-  const datos = calcularWrapped(events.value, Date.now(), { variedad: variedadDelMes(mes) })
+  const datos = calcularWrapped(events.value)
   const clave = JSON.stringify(datos)
   if (cacheWrapped.png && cacheWrapped.png.clave === clave) return cacheWrapped.png.blob
   const png = await generarWrappedPng(datos)
@@ -143,8 +117,6 @@ async function generar () {
   try {
     if (!blob.value && cacheWrapped.png) mostrar(cacheWrapped.png.blob)
     await cederPintado()
-    await refrescarDuplicadas()
-    if (mio !== ticket) return
     const png = await prepararPng()
     if (mio !== ticket) return
     if (png !== blob.value) mostrar(png)

@@ -1,14 +1,14 @@
 /**
  * Descubrimientos de artista: cálculo puro (sin Vue ni almacenamiento, para
  * poder probarlo con historiales sintéticos). Lo usan la tarjeta de Inicio
- * (`useDescubrimientos`) y el Wrapped mensual (`calcularWrapped`).
+ * (`useDescubrimientos`).
  *
  * Reglas (aprobadas por Iván):
  *  - Desbloqueo: el historial de la app tiene al menos 300 CANCIONES ÚNICAS
  *    (título + artista normalizados con `normalizarTexto`), sin anuncios ni
  *    emisiones de Spotify (`esExcluida`). Antes no se detecta nada.
- *  - Ventana: los últimos 30 días (`DIAS_WRAPPED`), la misma del Wrapped y de
- *    la variedad mensual de Inicio, para que las cifras coincidan.
+ *  - Ventana: los últimos 30 días (`DIAS_WRAPPED`), la misma de la
+ *    variedad mensual de Inicio.
  *  - Un artista es descubrimiento cuando, a la vez:
  *      · antes de la ventana apenas lo habías oído: ≤ 2 escuchas y ≤ 1 canción;
  *      · en la ventana: ≥ 4 canciones distintas y ≥ 6 escuchas;
@@ -18,8 +18,7 @@
  *  - Si hay varios, gana el de más canciones distintas; luego más escuchas;
  *    luego más días activos (y, para que el orden sea estable, el más reciente
  *    y por último el nombre).
- *  - Las escuchas con fecha ilegible o en el futuro (más de 1 h, el mismo
- *    margen que el Wrapped) se ignoran por completo.
+ *  - Las escuchas con fecha ilegible o en el futuro (más de 1 h) se ignoran por completo.
  */
 import { DIAS_WRAPPED, esExcluida, msDeEscucha, normalizarTexto, numeroDiaLocal } from '@/lib/wrapped'
 
@@ -83,9 +82,8 @@ function compararCandidatos (a, b) {
  * primeraEscucha (ms), ultimaEscucha (ms), canciones: [top 3 { titulo, escuchas }],
  * previo: { escuchas, canciones } }`; `candidatos` son todos los que cumplen,
  * ya ordenados (el primero es el principal). Bloqueado, no hay candidatos.
- * `desdeMs` (opcional) fija el inicio de la ventana; sin él son los últimos 30 días.
  */
-export function estadoDescubrimientos (eventos, ahoraMs = Date.now(), { desdeMs = null } = {}) {
+export function estadoDescubrimientos (eventos, ahoraMs = Date.now()) {
   const ahora = Number.isFinite(ahoraMs) ? ahoraMs : Date.now()
   const lista = Array.isArray(eventos) ? eventos : []
   const cancionesUnicas = contarCancionesUnicas(lista, ahora)
@@ -101,7 +99,7 @@ export function estadoDescubrimientos (eventos, ahoraMs = Date.now(), { desdeMs 
   }
   if (!desbloqueado) return base
 
-  const corte = Number.isFinite(desdeMs) ? desdeMs : ahora - DIAS_WRAPPED * MS_DIA
+  const corte = ahora - DIAS_WRAPPED * MS_DIA
   const limite = ahora + MS_HORA
   /** clave de artista → { previo, ventana } */
   const artistas = new Map()

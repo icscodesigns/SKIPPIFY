@@ -1,30 +1,20 @@
 /**
- * Imagen del Wrapped mensual: 1080 × 1920 px (formato historias, vertical),
- * dibujada con Canvas 2D y sin dependencias. Sigue SIEMPRE la apariencia de la
- * app (norma 7): lienzo #0B0B0D, tarjetas #191A1E redondeadas, verde de marca
- * #1ED760 y su gama, la misma pila tipográfica, la marca de la cabecera (disco
- * verde con la «S» oscura), iconos propios de `statIconos.js` y nada de emoji.
+ * Imagen del Wrapped (1080 × 1920 px, formato historias), dibujada con Canvas 2D
+ * y sin dependencias. La comparten el Wrapped mensual y el de un grupo
+ * (`wrappedGrupo.js`): cada uno prepara una «vista» y aquí se pinta. Sigue la
+ * apariencia de la app: lienzo #0B0B0D, tarjetas #191A1E, un color por artista,
+ * vinilos, anillos y barras antes que frases, y nada de emoji.
  *
- * Mismo lenguaje que la interfaz: un color por artista, vinilos, anillos y
- * barras antes que frases. De arriba abajo:
- *   mes y marca · anillo con las horas del mes repartido entre tus tres
- *   artistas · tus artistas con su barra · tu canción y el descubrimiento ·
- *   el año por meses con tu mejor día · artistas, canciones, variedad y sesión.
+ * De arriba abajo: el mes como título · disco verde y horas, con un anillo que
+ * reparte el mes · tres artistas (o personas) · la canción y dos cifras · el año
+ * por meses y el reloj musical · la marca.
  *
  * INSTAGRAM STORIES tapa arriba el perfil y abajo la barra de respuesta: todo
- * el contenido va dentro de `ZONA_SEGURA` (250 px arriba y 340 px abajo libres)
- * y a `REJILLA.margen` de los lados.
- *
- * ESPACIADO: los bloques se apilan con el mismo `REJILLA.hueco`; dentro de cada
- * panel el contenido queda a `relleno` de sus bordes. La geometría está en
- * `DISPOSICION`, y `dibujarWrapped` puede anotar la caja de cada elemento
- * (tercer parámetro) para comprobarlo en las pruebas.
- *
- * Todo texto variable se recorta con «…» MIDIENDO con `ctx.measureText`, y las
- * cifras encogen hasta caber: nada se sale de su panel.
+ * va dentro de `ZONA_SEGURA` y a `REJILLA.margen` de los lados. La geometría
+ * está en `DISPOSICION`; `registro` anota la caja de cada elemento para las
+ * pruebas. Todo texto variable encoge o se recorta con «…» midiéndolo.
  */
 import { BRAND_S_PATH, BRAND_S_WIDTH } from '@/lib/brandMark'
-import { STAT_ICONOS } from '@/lib/statIconos'
 import { coloresDe, velar } from '@/lib/colores'
 
 export const WRAPPED_ANCHO = 1080
@@ -39,79 +29,62 @@ const C = {
   lienzo: '#0b0b0d',
   tarjeta: '#191a1e',
   verde: '#1ed760',
-  verde200: '#96eab8',
   blanco: '#ffffff',
   gris300: '#d3d4d9',
   gris400: '#b0b1b8',
   gris500: '#9a9ba3',
   gris600: '#85868e',
-  tesela: 'rgba(30, 215, 96, 0.18)',
-  pastilla: 'rgba(30, 215, 96, 0.14)',
-  chip: 'rgba(255, 255, 255, 0.06)',
   barra: 'rgba(255, 255, 255, 0.16)',
-  futuro: 'rgba(255, 255, 255, 0.12)',
-  filete: 'rgba(255, 255, 255, 0.08)'
+  pista: 'rgba(255, 255, 255, 0.06)',
+  // Las del reloj musical de Estadísticas.
+  punta: '#f7c948',
+  diurna: '#4fb8ff',
+  nocturna: '#a78bfa'
 }
 
 /**
- * Rejilla de espaciado. Única fuente de márgenes y huecos.
+ * Única fuente de márgenes y huecos.
  *  - margen:  de los lados de la imagen al contenido.
- *  - hueco:   entre dos bloques consecutivos (vertical).
- *  - relleno: del borde de un panel a su contenido (horizontal / vertical).
+ *  - bloque:  entre dos bloques (título, protagonista, artistas, paneles, marca).
+ *  - hueco:   entre dos paneles.
+ *  - relleno: del borde de un panel a su contenido.
  */
-export const REJILLA = Object.freeze({
-  margen: 72,
-  hueco: 20,
-  rellenoX: 30,
-  rellenoY: 20,
-  radio: 48
-})
-const { margen: M, hueco: HUECO, rellenoX: PX, rellenoY: PY, radio: RADIO } = REJILLA
-
-/** Margen lateral y ancho útil (se exportan también para las pruebas). */
-export { M }
-export const CW = WRAPPED_ANCHO - M * 2
+export const REJILLA = Object.freeze({ margen: 72, bloque: 62, hueco: 32, relleno: 28, radio: 44 })
+const { margen: M, bloque: BLOQUE, hueco: HUECO, relleno: P } = REJILLA
+const CW = WRAPPED_ANCHO - M * 2
+const CENTRO = WRAPPED_ANCHO / 2
 
 /** Alto de mayúsculas y cifras respecto al cuerpo de la fuente. */
 export const ALTO_CAP = 0.7
 const cap = px => px * ALTO_CAP
 
-/** Tamaños (px de la imagen final). */
-const T = {
-  ceja: 66, // alto de la fila de mes y marca
-  pastilla: 26,
-  marca: 54,
-  marcaTexto: 30,
-  aro: 330, // diámetro del anillo protagonista
-  aroGrosor: 32,
-  horas: 130,
-  artistas: 248,
-  pareja: 216,
-  anio: 178,
-  cifras: 156
-}
-
-/** Geometría, calculada sólo con `REJILLA`, `ZONA_SEGURA` y `T`. Cada bloque es `{ x, y, w, h }`. */
+/** Geometría: cada pieza es `{ x, y, w, h }`. */
 function crearDisposicion () {
-  let y = ZONA_SEGURA.arriba + 32
-  const bloque = h => { const b = { x: M, y, w: CW, h }; y += h + HUECO; return b }
-  const ceja = bloque(T.ceja)
-  const aro = bloque(T.aro)
-  const artistas = bloque(T.artistas)
-  const pareja = bloque(T.pareja)
-  const anio = bloque(T.anio)
-  const cifras = bloque(T.cifras)
-  const wp = (CW - HUECO) / 2
-  const mitades = [0, 1].map(i => ({ x: M + i * (wp + HUECO), y: pareja.y, w: wp, h: pareja.h }))
-  const wc = CW / 4
-  const celdas = [0, 1, 2, 3].map(i => ({ x: M + i * wc, y: cifras.y, w: wc, h: cifras.h }))
-  return { ceja, aro, artistas, pareja, mitades, anio, cifras, celdas }
+  let y = ZONA_SEGURA.arriba + 6
+  const fila = (h, hueco) => { const b = { x: M, y, w: CW, h }; y += h + hueco; return b }
+  const titulo = fila(62, BLOQUE)
+  const protagonista = fila(300, BLOQUE)
+  const artistas = fila(176, BLOQUE)
+  const f1 = fila(132, HUECO)
+  const f2 = fila(310, BLOQUE)
+  const marca = fila(54, 0)
+  const w = (CW - HUECO) / 2
+  const x2 = M + w + HUECO
+  const w4 = (w - HUECO) / 2
+  return {
+    titulo,
+    protagonista,
+    artistas,
+    cancion: { ...f1, w },
+    cifra1: { ...f1, x: x2, w: w4 },
+    cifra2: { ...f1, x: x2 + w4 + HUECO, w: w4 },
+    // El reloj es cuadrado; el año se lleva el resto.
+    meses: { ...f2, w: CW - HUECO - f2.h },
+    reloj: { ...f2, x: M + CW - f2.h, w: f2.h },
+    marca
+  }
 }
-
 export const DISPOSICION = crearDisposicion()
-
-/** Bloques con nombre, en orden de arriba abajo (para las pruebas). */
-export const BLOQUES = ['ceja', 'aro', 'artistas', 'pareja', 'anio', 'cifras'].map(n => [n, DISPOSICION[n]])
 
 function fuente (ctx, peso, px) {
   ctx.font = `${peso} ${px}px ${FUENTE}`
@@ -150,28 +123,12 @@ export function recortarTexto (ctx, texto, max) {
   return lo > 0 ? `${t.slice(0, lo).trimEnd()}…` : '…'
 }
 
-/** Tamaño de fuente más grande (hasta `maxPx`) con el que `texto` cabe en `max`. */
-function ajustarPx (ctx, peso, texto, maxPx, minPx, max, ls = 0) {
-  let px = maxPx
-  while (px > minPx) {
-    fuente(ctx, peso, px)
-    espaciado(ctx, typeof ls === 'function' ? ls(px) : ls)
-    const cabe = ctx.measureText(texto).width <= max
-    espaciado(ctx, 0)
-    if (cabe) return px
-    px -= 2
-  }
-  return minPx
-}
 
 const MESES = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 
-/**
- * Pinta la imagen. `registro` (opcional) recibe la caja de cada elemento de
- * contenido: `{ zona, x0, y0, x1, y1 }`.
- */
-export function crearLienzo (ctx, registro) {
-  const anota = (zona, x0, y0, x1, y1) => { if (registro) registro.push({ zona, x0, y0, x1, y1 }) }
+/** Herramientas de dibujo; `registro` (opcional) recibe `{ zona, x0, y0, x1, y1 }` de cada elemento. */
+function crearLienzo (ctx, registro) {
+  const anota = (zona, x0, y0, x1, y1, extra) => { if (registro) registro.push({ zona, x0, y0, x1, y1, ...extra }) }
 
   /** Texto (recortado a `max` si se da). Devuelve lo dibujado y su ancho. */
   function texto (zona, str, x, y, { peso = 700, px = 30, color = C.blanco, align = 'left', max = 0, ls = 0 } = {}) {
@@ -197,32 +154,32 @@ export function crearLienzo (ctx, registro) {
     return w
   }
 
-  function icono (nombre, x, y, size, color, grosor = 1.75) {
-    const trazos = STAT_ICONOS[nombre] || []
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.scale(size / 24, size / 24)
-    ctx.strokeStyle = color
-    ctx.lineWidth = grosor
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
-    for (const d of trazos) ctx.stroke(new Path2D(d))
-    ctx.restore()
+  /** Tamaño más grande (hasta `px`) con el que `str` cabe en `max`; `ls` es una fracción del tamaño. */
+  function ajustar (str, peso, px, minimo, max, ls = 0) {
+    while (px > minimo && medir(str, peso, px, px * ls) > max) px -= 2
+    return px
   }
 
-  /** Tesela de la app: cuadrado verde translúcido con el icono en verde claro. */
-  function tesela (zona, nombre, x, y, size) {
-    ctx.fillStyle = C.tesela
-    rect(ctx, x, y, size, size, size * 0.32)
+  /** `str` en una o dos líneas de `max` px; la segunda se recorta. */
+  function partir (str, peso, px, max) {
+    fuente(ctx, peso, px)
+    const palabras = String(str ?? '').split(/\s+/).filter(Boolean)
+    let n = 0
+    while (n < palabras.length && ctx.measureText(palabras.slice(0, n + 1).join(' ')).width <= max) n++
+    if (!n || n === palabras.length) return [recortarTexto(ctx, palabras.join(' '), max)]
+    return [palabras.slice(0, n).join(' '), recortarTexto(ctx, palabras.slice(n).join(' '), max)]
+  }
+
+  function barra (zona, x, y, w, h, color, r = Math.min(w, h) / 2, extra) {
+    ctx.fillStyle = color
+    rect(ctx, x, y, w, h, r)
     ctx.fill()
-    const ic = size * 0.52
-    icono(nombre, x + (size - ic) / 2, y + (size - ic) / 2, ic, C.verde200)
-    anota(zona, x, y, x + size, y + size)
+    anota(zona, x, y, x + w, y + h, extra)
   }
 
   function tarjeta (p) {
     ctx.fillStyle = C.tarjeta
-    rect(ctx, p.x, p.y, p.w, p.h, RADIO)
+    rect(ctx, p.x, p.y, p.w, p.h, REJILLA.radio)
     ctx.fill()
   }
 
@@ -243,17 +200,6 @@ export function crearLienzo (ctx, registro) {
     ctx.stroke(new Path2D(BRAND_S_PATH))
     ctx.restore()
     anota(zona, x, y, x + size, y + size)
-  }
-
-  /** Pastilla redondeada con texto en mayúsculas espaciadas. Devuelve su ancho. */
-  function pastilla (zona, str, x, y, h, { px = T.pastilla, fondo = C.pastilla, color = C.verde200, ls = 3.6, relleno = 30, peso = 800 } = {}) {
-    const w = medir(str, peso, px, ls) + relleno * 2
-    ctx.fillStyle = fondo
-    rect(ctx, x, y, w, h, h / 2)
-    ctx.fill()
-    anota(zona, x, y, x + w, y + h)
-    texto(zona, str, x + w / 2, y + h / 2 + cap(px) / 2, { peso, px, color, ls, align: 'center' })
-    return w
   }
 
   function circulo (x, y, r, color) {
@@ -294,216 +240,236 @@ export function crearLienzo (ctx, registro) {
     anota(zona, x, y, x + size, y + size)
   }
 
-  return { ctx, texto, medir, icono, tesela, tarjeta, marca, pastilla, disco, avatar, anota }
+  return { ctx, texto, medir, ajustar, partir, barra, tarjeta, marca, disco, avatar, anota }
 }
 
-/** Fondo común: el lienzo de la app con un halo del color protagonista. */
-export function fondoWrapped (ctx, color, y) {
-  ctx.fillStyle = C.lienzo
-  ctx.fillRect(0, 0, WRAPPED_ANCHO, WRAPPED_ALTO)
-  const g = ctx.createRadialGradient(WRAPPED_ANCHO / 2, y, 0, WRAPPED_ANCHO / 2, y, 720)
-  g.addColorStop(0, velar(color, 0.24))
-  g.addColorStop(1, velar(color, 0))
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, WRAPPED_ANCHO, WRAPPED_ALTO)
+/** El mes, grande, con el año del color protagonista. */
+function dibujarTitulo (L, b, mes, anio, color) {
+  const medida = px => L.medir(mes, 900, px, -px * 0.035) + (anio ? px * 0.26 + L.medir(anio, 900, px, -px * 0.035) : 0)
+  let px = 84
+  while (px > 40 && medida(px) > b.w) px -= 2
+  const x = CENTRO - Math.min(b.w, medida(px)) / 2
+  const base = b.y + (b.h + cap(px)) / 2
+  const anchoAnio = anio ? px * 0.26 + L.medir(anio, 900, px, -px * 0.035) : 0
+  const r = L.texto('titulo', mes, x, base, { peso: 900, px, ls: -px * 0.035, max: b.w - anchoAnio })
+  if (anio) L.texto('titulo', anio, x + r.ancho + px * 0.26, base, { peso: 900, px, ls: -px * 0.035, color })
 }
 
-/** Mes (pastilla) a la izquierda y marca a la derecha. */
-export function dibujarCeja (L, rotulo) {
-  const c = DISPOSICION.ceja
-  const wTexto = L.medir('Skippify', 800, T.marcaTexto, -0.6)
-  const xMarca = c.x + c.w - wTexto - 18 - T.marca
-  L.marca('ceja', xMarca, c.y + (c.h - T.marca) / 2, T.marca)
-  L.texto('ceja', 'Skippify', c.x + c.w, c.y + c.h / 2 + cap(T.marcaTexto) / 2, { peso: 800, px: T.marcaTexto, ls: -0.6, align: 'right' })
-  const mes = String(rotulo || '').toUpperCase()
-  const maxMes = xMarca - 40 - c.x
-  // La pastilla del mes nunca invade la marca: encoge el texto si hace falta.
-  let px = T.pastilla
-  while (px > 18 && L.medir(mes, 800, px, 3.6) + 60 > maxMes) px -= 1
-  L.pastilla('ceja', recortarTextoCon(L, mes, px, maxMes - 60), c.x, c.y, c.h, { px })
-}
-
-const escuchas = n => (n === 1 ? '1 escucha' : `${n} escuchas`)
-
-/** El anillo: las horas del mes, y cuánto de ellas es de cada artista del podio. */
-function dibujarAro (L, datos, color) {
+/** El disco verde con su anillo y, al lado, las horas: un solo bloque centrado. */
+function dibujarProtagonista (L, b, { nombre, horas, sub, dia, partes }) {
   const { ctx } = L
-  const b = DISPOSICION.aro
-  const cx = b.x + b.w / 2
-  const cy = b.y + b.h / 2
-  const r = T.aro / 2 - T.aroGrosor / 2
-  const tramo = (desde, hasta, c) => {
-    ctx.strokeStyle = c
-    ctx.lineWidth = T.aroGrosor
+  const d = b.h
+  const hueco = 88
+  const max = b.w - d - hueco
+  const lineas = [
+    nombre && { t: nombre, peso: 900, px: 42, min: 30, ls: -0.024 },
+    { t: horas, peso: 900, px: nombre ? 174 : 214, min: 60, ls: -0.05 },
+    { t: sub, peso: 900, px: nombre ? 50 : 76, min: 34, ls: -0.014 },
+    { t: dia, peso: 700, px: 31, min: 24, ls: 0, color: C.gris300 }
+  ].filter(Boolean)
+  for (const l of lineas) {
+    l.px = L.ajustar(l.t, l.peso, l.px, l.min, max, l.ls)
+    l.ancho = Math.min(max, L.medir(l.t, l.peso, l.px, l.px * l.ls))
+  }
+  const x = CENTRO - (d + hueco + Math.max(...lineas.map(l => l.ancho))) / 2
+  const cx = x + d / 2
+  const cy = b.y + d / 2
+  const tramo = (desde, hasta, color) => {
+    ctx.strokeStyle = color
+    ctx.lineWidth = 18
     ctx.lineCap = 'butt'
     ctx.beginPath()
-    ctx.arc(cx, cy, r, desde * Math.PI * 2 - Math.PI / 2, hasta * Math.PI * 2 - Math.PI / 2)
+    ctx.arc(cx, cy, d / 2 - 9, desde * Math.PI * 2 - Math.PI / 2, hasta * Math.PI * 2 - Math.PI / 2)
     ctx.stroke()
   }
   tramo(0, 1, C.barra)
-  const top = datos.artistas || []
-  const total = Math.max(Number(datos.totalEscuchas) || 0, top.reduce((s, a) => s + (Number(a.count) || 0), 0))
   let desde = 0
-  for (const a of top) {
-    const parte = total ? (Number(a.count) || 0) / total : 0
-    if (parte > 0.012) tramo(desde + 0.004, desde + parte - 0.004, color(a.nombre))
+  for (const { parte, color } of partes) {
+    if (parte > 0.012) tramo(desde + 0.004, desde + parte - 0.004, color)
     desde += parte
   }
-  L.anota('aro', cx - T.aro / 2, b.y, cx + T.aro / 2, b.y + b.h)
+  L.anota('protagonista', x, b.y, x + d, b.y + d)
+  L.disco('protagonista', C.verde, x + 30, b.y + 30, d - 60)
 
-  const valor = String(datos.horas ?? '0')
-  const px = ajustarPx(ctx, 900, valor, T.horas, 56, 204, p => -p * 0.05)
-  L.texto('aro', valor, cx, cy + 16, { peso: 900, px, ls: -px * 0.05, align: 'center', max: 214 })
-  L.texto('aro', valor === '1' ? 'hora' : 'horas', cx, cy + 62, { peso: 900, px: 44, ls: -1, align: 'center' })
-  L.texto('aro', 'de música este mes', cx, cy + 94, { peso: 700, px: 19, color: C.gris300, align: 'center', max: 210 })
+  const aire = 24
+  let y = cy - (lineas.reduce((s, l) => s + cap(l.px), 0) + aire * (lineas.length - 1)) / 2
+  for (const l of lineas) {
+    y += cap(l.px)
+    L.texto('protagonista', l.t, x + d + hueco, y, { peso: l.peso, px: l.px, ls: l.px * l.ls, color: l.color, max })
+    y += aire
+  }
 }
 
-/** Tus tres artistas: vinilo, nombre, barra y escuchas. */
-function dibujarArtistas (L, datos, color) {
-  const p = DISPOSICION.artistas
-  L.tarjeta(p)
-  const x = p.x + PX
-  const der = p.x + p.w - PX
-  L.texto('artistas', 'TUS ARTISTAS', x, p.y + PY + cap(22), { peso: 800, px: 22, color: C.gris500, ls: 3 })
-  const top = (datos.artistas || []).slice(0, 3)
-  if (!top.length) {
-    L.texto('artistas', 'Aún sin escuchas', p.x + p.w / 2, p.y + p.h / 2 + 30, { peso: 800, px: 36, color: C.gris400, align: 'center' })
+/** Hasta tres artistas (vinilos) o personas (avatares), centrados. */
+function dibujarTrio (L, b, trio) {
+  if (!trio.length) {
+    L.texto('artistas', 'Aún sin escuchas', CENTRO, b.y + b.h / 2, { peso: 800, px: 36, color: C.gris400, align: 'center' })
     return
   }
-  const max = Math.max(1, ...top.map(a => Number(a.count) || 0))
-  top.forEach((a, i) => {
-    const y = p.y + 56 + i * 61
-    const c = color(a.nombre)
-    L.disco('artistas', c, x, y, 52)
-    const tx = x + 72
-    const dato = escuchas(Number(a.count) || 0)
-    const ancho = der - tx - 230
-    L.texto('artistas', a.nombre, tx, y + 25, { peso: 800, px: 30, max: ancho + 40 })
-    L.texto('artistas', dato, der, y + 34, { peso: 700, px: 24, color: C.gris400, align: 'right' })
-    const w = Math.max(10, (ancho + 40) * (Number(a.count) || 0) / max)
-    L.ctx.fillStyle = c
-    rect(L.ctx, tx, y + 38, w, 10, 5)
-    L.ctx.fill()
-    L.anota('artistas', tx, y + 38, tx + w, y + 48)
+  const paso = 250
+  const d = 88
+  trio.forEach((t, i) => {
+    const cx = CENTRO + (i - (trio.length - 1) / 2) * paso
+    if (t.personas) t.personas.forEach((p, j) => L.avatar('artistas', p.nombre, p.color, cx - d / 2 + (t.personas.length > 1 ? (j ? 28 : -28) : 0), b.y, d))
+    else L.disco('artistas', t.color, cx - d / 2, b.y, d)
+    const px = L.ajustar(t.valor, 800, 32, 26, paso - 26)
+    L.texto('artistas', t.valor, cx, b.y + 136, { peso: 800, px, align: 'center', max: paso - 26 })
+    L.texto('artistas', t.dato, cx, b.y + 174, { peso: 700, px: 24, color: C.gris400, align: 'center', max: paso - 26 })
   })
 }
 
-/** Media tarjeta con un vinilo: tu canción o tu descubrimiento. */
-function dibujarMitad (L, m, { rotulo, valor, dato = '', color, nuevo = false }) {
-  L.tarjeta(m)
-  const x = m.x + PX
-  const max = m.w - PX * 2
-  L.disco('pareja', color || C.gris600, x, m.y + PY, 80)
-  if (nuevo) L.pastilla('pareja', 'NUEVO', m.x + m.w - PX - 108, m.y + PY, 38, { px: 20, fondo: C.verde, color: '#000000', ls: 2.4, relleno: (108 - L.medir('NUEVO', 900, 20, 2.4)) / 2, peso: 900 })
-  L.texto('pareja', rotulo, x, m.y + 132, { peso: 800, px: 20, color: C.gris500, ls: 3, max })
-  L.texto('pareja', valor, x, m.y + 170, { peso: 800, px: 32, color: color ? C.blanco : C.gris400, max })
-  if (dato) L.texto('pareja', dato, x, m.y + 200, { peso: 700, px: 23, color: C.gris400, max })
-}
-
-/** El año por meses; encima, tu mejor día. */
-function dibujarAnio (L, datos, color, registro) {
-  const p = DISPOSICION.anio
+/** La canción: vinilo, rótulo y título (en dos líneas si es largo). */
+function dibujarCancion (L, p, { rotulo, titulo, color }) {
   L.tarjeta(p)
-  const x = p.x + PX
-  const der = p.x + p.w - PX
-  const md = datos.mejorDia
-  const base = p.y + PY + cap(26) + 2
-  const e = L.texto('anio', 'Tu mejor día:', x, base, { peso: 700, px: 26, color: C.gris300 })
-  L.texto('anio', md ? `${md.texto} · ${md.tiempo}` : 'sin escuchas', x + e.ancho + 12, base, { peso: 800, px: 26, max: der - (x + e.ancho + 12) })
-
-  const horas = Array.isArray(datos.anio?.horas) ? datos.anio.horas : Array(12).fill(null)
-  const actual = Number.isInteger(datos.anio?.mes) ? datos.anio.mes : -1
-  const hueco = 16
-  const wb = (der - x - hueco * 11) / 12
-  const suelo = p.y + p.h - PY - 26
-  const alto = suelo - base - 18
-  const maximo = Math.max(0, ...horas.filter(v => Number.isFinite(v)))
-  for (let i = 0; i < 12; i++) {
-    const bx = x + i * (wb + hueco)
-    const v = horas[i]
-    const futuro = !Number.isFinite(v)
-    const hb = futuro ? 6 : Math.max(8, maximo > 0 ? Math.round(alto * v / maximo) : 8)
-    L.ctx.fillStyle = i === actual ? color : (futuro ? C.futuro : C.barra)
-    rect(L.ctx, bx, suelo - hb, wb, hb, 9)
-    L.ctx.fill()
-    if (registro) registro.push({ zona: 'anio', x0: bx, y0: suelo - hb, x1: bx + wb, y1: suelo, barra: true, valor: v })
-    L.texto('anio', MESES[i], bx + wb / 2, p.y + p.h - PY + 2, { peso: 800, px: 20, color: i === actual ? C.blanco : C.gris600, align: 'center' })
+  const d = 76
+  const max = p.w - P * 2 - d - 22
+  const pxRot = L.ajustar(rotulo, 700, 24, 18, max)
+  const cabe = L.medir(titulo, 800, 36) <= max
+  const px = cabe ? 36 : 27
+  const lineas = cabe ? [titulo] : L.partir(titulo, 800, px, max)
+  const ancho = Math.min(max, Math.max(L.medir(rotulo, 700, pxRot), ...lineas.map(l => L.medir(l, 800, px))))
+  const x = p.x + (p.w - d - 22 - ancho) / 2
+  L.disco('cancion', color || C.gris600, x, p.y + (p.h - d) / 2, d)
+  const aire = lineas.length > 1 ? 13 : 20
+  let y = p.y + (p.h - cap(pxRot) - lineas.length * (cap(px) + aire)) / 2 + cap(pxRot)
+  L.texto('cancion', rotulo, x + d + 22, y, { peso: 700, px: pxRot, color: C.gris400, max })
+  for (const l of lineas) {
+    y += aire + cap(px)
+    L.texto('cancion', l, x + d + 22, y, { peso: 800, px, color: color ? C.blanco : C.gris400, max })
   }
 }
 
-/** Una cifra: tesela, número y rótulo. */
-function dibujarCelda (L, c, { icono, valor, unidad = '', rotulo }) {
-  const cx = c.x + c.w / 2
-  const max = c.w - 24
-  L.tesela('cifras', icono, cx - 24, c.y + 18, 48)
-  const pu = px => Math.round(px * 0.5)
-  let px = 46
-  const ancho = p => L.medir(valor, 900, p, -p * 0.02) + (unidad ? 4 + L.medir(unidad, 800, pu(p)) : 0)
-  while (px > 22 && ancho(px) > max) px -= 2
-  const base = c.y + 112
-  const total = Math.min(max, ancho(px))
-  const r = L.texto('cifras', valor, cx - total / 2, base, { peso: 900, px, ls: -px * 0.02, max })
-  if (unidad) L.texto('cifras', unidad, cx - total / 2 + r.ancho + 4, base, { peso: 800, px: pu(px), color: C.gris300 })
-  L.texto('cifras', rotulo, cx, base + 28, { peso: 700, px: 20, color: C.gris500, align: 'center', max })
+function dibujarCifra (L, zona, p, { valor, rotulo }) {
+  L.tarjeta(p)
+  const cx = p.x + p.w / 2
+  const max = p.w - P * 2
+  const px = L.ajustar(valor, 900, 52, 20, max, -0.03)
+  const pr = 25
+  const base = p.y + (p.h - cap(px) - 18 - cap(pr)) / 2 + cap(px)
+  L.texto(zona, valor, cx, base, { peso: 900, px, ls: -px * 0.03, align: 'center', max })
+  L.texto(zona, rotulo, cx, base + 18 + cap(pr), { peso: 700, px: pr, color: C.gris400, align: 'center', max })
+}
+
+/** Las horas de cada mes del año; los que faltan por llegar, una raya. */
+function dibujarMeses (L, p, { valores, actual }, color) {
+  L.tarjeta(p)
+  const w = 32
+  const paso = (p.w - P * 2 - w) / 11
+  const suelo = p.y + p.h - P - 34
+  const alto = suelo - p.y - P
+  const maximo = Math.max(0, ...valores.filter(Number.isFinite))
+  valores.forEach((v, i) => {
+    const x = p.x + P + i * paso
+    const h = v > 0 && maximo > 0 ? Math.max(8, Math.round(alto * v / maximo)) : 6
+    L.barra('meses', x, suelo - h, w, h, i === actual ? color : C.barra, Math.min(11, h / 2), { barra: true, valor: v })
+    L.texto('meses', MESES[i], x + w / 2, p.y + p.h - P, { peso: 800, px: 22, color: i === actual ? C.blanco : C.gris500, align: 'center' })
+  })
+}
+
+/** El reloj musical de Estadísticas: 24 horas, con la hora punta en el centro. */
+function dibujarReloj (L, p, horas) {
+  const { ctx } = L
+  L.tarjeta(p)
+  const cx = p.x + p.w / 2
+  const cy = p.y + p.h / 2
+  const R = p.h / 2 - P
+  const grosor = R * 0.075
+  const r0 = R * 0.58
+  const maximo = Math.max(0, ...horas)
+  const orden = horas.map((v, h) => ({ v, h })).filter(x => x.v > 0).sort((a, b) => b.v - a.v)
+  const puntas = orden.slice(0, 3).map(x => x.h)
+  ctx.lineWidth = grosor
+  ctx.lineCap = 'round'
+  const raya = (h, largo, color) => {
+    const a = h * Math.PI / 12 - Math.PI / 2
+    ctx.strokeStyle = color
+    ctx.beginPath()
+    ctx.moveTo(cx + r0 * Math.cos(a), cy + r0 * Math.sin(a))
+    // El 0,01 dibuja el punto redondo cuando no hay largo.
+    ctx.lineTo(cx + (r0 + largo + 0.01) * Math.cos(a), cy + (r0 + largo + 0.01) * Math.sin(a))
+    ctx.stroke()
+  }
+  const tope = R - r0 - grosor / 2
+  horas.forEach((v, h) => {
+    raya(h, tope, C.pista)
+    if (v > 0) raya(h, tope * v / maximo, puntas.includes(h) ? C.punta : h > 6 && h < 20 ? C.diurna : C.nocturna)
+  })
+  L.anota('reloj', cx - R, cy - R, cx + R, cy + R)
+  L.texto('reloj', '0', cx, cy - R * 0.36, { peso: 800, px: 18, color: C.gris400, align: 'center' })
+  L.texto('reloj', '12', cx, cy + R * 0.36 + cap(18), { peso: 800, px: 18, color: C.gris400, align: 'center' })
+  L.texto('reloj', orden.length ? `${orden[0].h}:00` : '—', cx, cy + 6, { peso: 900, px: 34, ls: -1, align: 'center' })
+  L.texto('reloj', 'hora punta', cx, cy + 27, { peso: 700, px: 19, color: C.gris400, align: 'center' })
+}
+
+/** La marca de la app, centrada. */
+function dibujarMarca (L, b) {
+  const px = 32
+  const ancho = b.h + 18 + L.medir('Skippify', 800, px, -0.6)
+  const x = CENTRO - ancho / 2
+  L.marca('marca', x, b.y, b.h)
+  L.texto('marca', 'Skippify', x + b.h + 18, b.y + (b.h + cap(px)) / 2, { peso: 800, px, ls: -0.6 })
 }
 
 /**
- * Dibuja el Wrapped en `canvas` (se ajusta a 1080 × 1920). `datos` es el
- * resultado de `calcularWrapped`. `registro` (opcional, para pruebas) recibe
- * la caja de cada elemento dibujado.
+ * Pinta una vista en `canvas` (se ajusta a 1080 × 1920):
+ * `{ mes, anio, color, nombre?, horas, sub, dia, partes: [{ parte, color }],
+ *    trio: [{ color | personas, valor, dato }], cancion: { rotulo, titulo, color },
+ *    cifras: [{ valor, rotulo }] × 2, meses: { valores, actual }, reloj: [24] }`.
  */
-export function dibujarWrapped (canvas, datos, registro = null) {
+export function dibujarVista (canvas, v, registro = null) {
   canvas.width = WRAPPED_ANCHO
   canvas.height = WRAPPED_ALTO
   const ctx = canvas.getContext('2d')
   const L = crearLienzo(ctx, registro)
   const D = DISPOSICION
-  const can = (datos.canciones || [])[0]
-  const desc = datos.descubrimiento
-  const color = coloresDe([
-    ...(datos.artistas || []).map(a => a.nombre), can?.artista || '', desc?.artista || ''
-  ])
-  const protagonista = datos.artistas?.[0] ? color(datos.artistas[0].nombre) : C.verde
+  const yHalo = D.protagonista.y + D.protagonista.h / 2
 
-  fondoWrapped(ctx, protagonista, D.aro.y + D.aro.h / 2)
-  dibujarCeja(L, datos.rango)
-  dibujarAro(L, datos, color)
-  dibujarArtistas(L, datos, color)
+  ctx.fillStyle = C.lienzo
+  ctx.fillRect(0, 0, WRAPPED_ANCHO, WRAPPED_ALTO)
+  const g = ctx.createRadialGradient(CENTRO, yHalo, 0, CENTRO, yHalo, 720)
+  g.addColorStop(0, velar(v.color, 0.24))
+  g.addColorStop(1, velar(v.color, 0))
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, WRAPPED_ANCHO, WRAPPED_ALTO)
 
-  dibujarMitad(L, D.mitades[0], can
-    ? { rotulo: 'TU CANCIÓN', valor: can.titulo, dato: escuchas(Number(can.count) || 0), color: color(can.artista) }
-    : { rotulo: 'TU CANCIÓN', valor: 'Aún sin escuchas' })
-  const nuevas = Number(desc?.cancionesNuevas) || 0
-  dibujarMitad(L, D.mitades[1], desc
-    ? { rotulo: 'DESCUBRIMIENTO', valor: String(desc.artista || '').trim() || 'Artista nuevo', dato: nuevas === 1 ? '1 canción' : `${nuevas} canciones`, color: color(desc.artista), nuevo: true }
-    : { rotulo: 'DESCUBRIMIENTO', valor: 'Ninguno este mes' })
-
-  dibujarAnio(L, datos, protagonista, registro)
-
-  L.tarjeta(D.cifras)
-  const [c0, c1, c2, c3] = D.celdas
-  dibujarCelda(L, c0, { icono: 'grupo', valor: String(datos.artistasDistintos ?? 0), rotulo: 'artistas' })
-  dibujarCelda(L, c1, { icono: 'disco', valor: String(datos.cancionesDistintas ?? 0), rotulo: 'canciones' })
-  const sinVariedad = datos.variedad === null || datos.variedad === undefined
-  dibujarCelda(L, c2, sinVariedad
-    ? { icono: 'variedad', valor: '—', rotulo: 'variedad' }
-    : { icono: 'variedad', valor: String(datos.variedad), unidad: '%', rotulo: 'variedad' })
-  const min = Number.isFinite(datos.sesionMediaMin) ? Math.round(datos.sesionMediaMin) : null
-  const sesion = min === null
-    ? { valor: '—', unidad: '' }
-    : (min >= 60 ? { valor: String(Math.round(min / 6) / 10).replace('.', ','), unidad: 'h' } : { valor: String(min), unidad: 'min' })
-  dibujarCelda(L, c3, { icono: 'sesion', ...sesion, rotulo: 'sesión media' })
-
+  dibujarTitulo(L, D.titulo, v.mes, v.anio, v.color)
+  dibujarProtagonista(L, D.protagonista, v)
+  dibujarTrio(L, D.artistas, v.trio)
+  dibujarCancion(L, D.cancion, v.cancion)
+  dibujarCifra(L, 'cifra1', D.cifra1, v.cifras[0])
+  dibujarCifra(L, 'cifra2', D.cifra2, v.cifras[1])
+  dibujarMeses(L, D.meses, v.meses, v.color)
+  dibujarReloj(L, D.reloj, v.reloj)
+  dibujarMarca(L, D.marca)
   return canvas
 }
 
-/** Recorta con la fuente de la pastilla (800 y espaciado 3,6). */
-function recortarTextoCon (L, str, px, max) {
-  fuente(L.ctx, 800, px)
-  espaciado(L.ctx, 3.6)
-  const r = recortarTexto(L.ctx, str, max)
-  espaciado(L.ctx, 0)
-  return r
+export const enEscuchas = n => (n === 1 ? '1 escucha' : `${n} escuchas`)
+
+/** Dibuja el Wrapped mensual; `datos` es el resultado de `calcularWrapped`. */
+export function dibujarWrapped (canvas, datos, registro = null) {
+  const artistas = datos.artistas || []
+  const can = (datos.canciones || [])[0]
+  const color = coloresDe([...artistas.map(a => a.nombre), can?.artista || ''])
+  return dibujarVista(canvas, {
+    mes: datos.mes,
+    anio: String(datos.anio.anio),
+    color: artistas[0] ? color(artistas[0].nombre) : C.verde,
+    horas: datos.horas,
+    sub: datos.horas === '1' ? 'hora' : 'horas',
+    dia: `${datos.mediaDia} al día`,
+    partes: artistas.map(a => ({ parte: a.count / datos.totalEscuchas, color: color(a.nombre) })),
+    trio: artistas.map(a => ({ color: color(a.nombre), valor: a.nombre, dato: enEscuchas(a.count) })),
+    cancion: can
+      ? { rotulo: `Tu canción · ${enEscuchas(can.count)}`, titulo: can.titulo, color: color(can.artista) }
+      : { rotulo: 'Tu canción', titulo: 'Sin escuchas' },
+    cifras: [
+      { valor: String(datos.cancionesDistintas), rotulo: datos.cancionesDistintas === 1 ? 'canción' : 'canciones' },
+      { valor: String(datos.artistasDistintos), rotulo: datos.artistasDistintos === 1 ? 'artista' : 'artistas' }
+    ],
+    meses: { valores: datos.anio.horas, actual: datos.anio.mes },
+    reloj: datos.horasDelDia
+  }, registro)
 }
 
 /**

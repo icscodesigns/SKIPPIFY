@@ -225,6 +225,7 @@ async function main () {
   const W = new Map([['a', [...rep(4, nov, 'H', 'X'), ...rep(1, nov + DIA, 'q', 'Q')]], ['b', rep(3, nov, 'H', 'X')], ['c', [...rep(1, nov, 'H', 'X'), ...rep(9, nov + DIA, 'j', 'Jazz')]]])
   const w = G.wrappedDelGrupo(M, W, ref)
   check('wrapped del mes cerrado: himno, dúo, el que va por libre y líder', w.clave === '2026-11' && w.mes === 'noviembre' && w.himno.track === 'H' && w.duo.a === 'Ana' && w.duo.b === 'Bea' && w.distinto.nombre === 'Carlos' && w.lider.nombre === 'Carlos' && w.escuchas === 18, w)
+  check('wrapped de grupo: reparto, distintas, meses y horas del día', igual(w.reparto.map(x => x.nombre)[0], 'Carlos') && w.reparto.length === 3 && Math.abs(w.reparto.reduce((s, x) => s + x.minutos, 0) - w.minutos) < 0.01 && w.cancionesDistintas === 3 && w.artistasDistintos === 3 && w.dias === 30 && w.meses.valores.length === 12 && w.meses.actual === 10 && Math.abs(w.meses.valores[10] - w.minutos) < 0.01 && w.meses.valores[11] === null && w.horasDelDia.length === 24 && w.horasDelDia.some(x => x > 0), w)
   check('con uno solo no hay wrapped de grupo', G.wrappedDelGrupo(M, new Map([['a', W.get('a')]]), ref) === null)
   const { cifrasWrappedGrupo } = await import('../src/lib/wrappedGrupo.js')
   const { STAT_ICONOS } = await import('../src/lib/statIconos.js')

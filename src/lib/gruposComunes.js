@@ -311,10 +311,11 @@ export function wrappedDelGrupo (miembros, escuchas, ahora = Date.now()) {
   const lim = { desde, hasta: Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), 1) }
   const fichas = miembros.map(m => ({ ...m, ...marcador(enVentana(escuchas.get(m.uid), lim)) })).filter(f => f.escuchas > 0)
   if (fichas.length < 2) return null
-  const { canciones, artistas } = {
-    canciones: compartidas(fichas, porMiembro(fichas, escuchas, lim, cancionesDe)),
+  const { propias, artistas } = {
+    propias: porMiembro(fichas, escuchas, lim, cancionesDe),
     artistas: porMiembro(fichas, escuchas, lim, artistasDe)
   }
+  const canciones = compartidas(fichas, propias)
   const parejas = []
   for (let i = 0; i < fichas.length; i += 1) {
     for (let j = i + 1; j < fichas.length; j += 1) {
@@ -336,12 +337,28 @@ export function wrappedDelGrupo (miembros, escuchas, ahora = Date.now()) {
       suma.set(a.clave, x)
     }
   }
+  // El año por meses (los que no han llegado, null) y las horas del día, en la hora de este móvil.
+  const anio = new Date(desde).getUTCFullYear()
+  const mesActual = new Date(desde).getUTCMonth()
+  const valores = Array.from({ length: 12 }, (_, m) => m > mesActual
+    ? null
+    : fichas.reduce((s, f) => s + (m === mesActual ? f : marcador(enVentana(escuchas.get(f.uid), { desde: Date.UTC(anio, m, 1), hasta: Date.UTC(anio, m + 1, 1) }))).minutos, 0))
+  const horasDelDia = new Array(24).fill(0)
+  for (const f of fichas) {
+    for (const t of enVentana(escuchas.get(f.uid), lim)) if (cuenta(t)) horasDelDia[new Date(t[1]).getHours()] += Math.max(t[5], t[6])
+  }
   const nombreMes = new Date(desde).toLocaleDateString('es-ES', { month: 'long', timeZone: 'UTC' })
   return {
     clave: new Date(desde).toISOString().slice(0, 7),
     mes: nombreMes,
-    anio: new Date(desde).getUTCFullYear(),
+    anio,
+    dias: Math.round((lim.hasta - desde) / DIA_MS),
     miembros: fichas.length,
+    reparto: fichas.map(f => ({ nombre: f.nombre, minutos: f.minutos })).sort((a, b) => b.minutos - a.minutos),
+    cancionesDistintas: new Set([...propias.values()].flatMap(m => [...m.keys()])).size,
+    artistasDistintos: suma.size,
+    meses: { valores, actual: mesActual },
+    horasDelDia,
     minutos: fichas.reduce((s, f) => s + f.minutos, 0),
     escuchas: fichas.reduce((s, f) => s + f.escuchas, 0),
     himno: canciones[0] || null,

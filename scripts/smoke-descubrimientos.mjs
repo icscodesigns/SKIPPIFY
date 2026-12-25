@@ -11,7 +11,6 @@ import {
   desdeCuando, textoCancionesNuevas, UMBRAL_CANCIONES_UNICAS, PREVIO_MAX_ESCUCHAS,
   PREVIO_MAX_CANCIONES, MIN_CANCIONES, MIN_ESCUCHAS, MIN_DIAS
 } from '../src/lib/descubrimientos.js'
-import { calcularWrapped } from '../src/lib/wrapped.js'
 
 const DIA = 86400000
 const AHORA = new Date(2026, 10, 11, 18, 0, 0).getTime()
@@ -155,15 +154,6 @@ console.log('\nFuera de la ventana de 30 días')
   check('las de hace 31-33 días cuentan como previas (3 > 2)', estadoDescubrimientos([...base, ...mitad], AHORA).descubrimiento, null)
   check('textos: 1 canción nueva / 5 nuevas', `${textoCancionesNuevas(1)} · ${textoCancionesNuevas(5)}`, '1 canción nueva · 5 canciones nuevas')
   check('desde hoy y desde ayer', `${desdeCuando(AHORA - 60000, AHORA)} · ${desdeCuando(AHORA - DIA, AHORA)}`, 'desde hoy · desde ayer')
-}
-
-console.log('\nWrapped')
-{
-  const w = calcularWrapped([...base, ...nueva], AHORA)
-  check('el Wrapped trae el descubrimiento', w.descubrimiento?.artista, 'Lumi')
-  check('con las mismas cifras que Inicio', w.descubrimiento?.escuchas, estadoDescubrimientos([...base, ...nueva], AHORA).descubrimiento.escuchas)
-  check('bloqueado: el Wrapped no trae descubrimiento', calcularWrapped([...relleno(10), ...nueva], AHORA).descubrimiento, null)
-  check('sin descubrimiento: null', calcularWrapped(base, AHORA).descubrimiento, null)
 }
 
 console.log(fallos ? `\nFallos: ${fallos}` : '\nDescubrimientos: todo correcto.')
