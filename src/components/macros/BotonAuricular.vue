@@ -34,7 +34,7 @@
 
     <template v-if="vinculada">
       <div class="flex min-h-[44px] items-center gap-3" data-aviso-sonoro>
-        <AjusteIcon name="campana" class="h-7 w-7 shrink-0 text-sky-400" />
+        <AjusteIcon name="aviso" class="h-7 w-7 shrink-0 text-sky-400" />
         <span class="min-w-0 flex-1 text-[15px] font-bold leading-tight text-white">Sonido al ejecutarse</span>
         <Interruptor :model-value="boton.sonido" etiqueta="Sonido al ejecutar la macro del botón" :disabled="ocupado" @update:model-value="alternarSonido" />
       </div>

@@ -26,7 +26,7 @@
             aria-label="Cerrar el tour. Podrás retomarlo desde la cabecera"
             @click="minimize"
           >
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
@@ -141,7 +141,7 @@ const STEPS = [
     points: [
       { icono: 'feature:salto', titulo: 'Saltar repetidas', detalle: 'Salta las canciones que ya has oído hace poco.' },
       { icono: 'ajuste:brujula', titulo: 'Modo de escucha', detalle: 'Elige un modo: Descubrir, Casual o A mi medida.' },
-      { icono: 'feature:silencio', titulo: 'Sin anuncios', detalle: 'Silencia los anuncios si no tienes Premium.' },
+      { icono: 'feature:anuncios', titulo: 'Sin anuncios', detalle: 'Silencia los anuncios si no tienes Premium.' },
       { icono: 'feature:luna', titulo: 'Temporizador', detalle: 'Programa un temporizador para dormirte con música.' }
     ]
   },

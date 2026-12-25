@@ -20,10 +20,9 @@ const ICON_PATHS = {
     ['circle', { cx: 7, cy: 16.75, r: 1.7, fill: 'currentColor', stroke: 'none' }]
   ],
   trophy: [
-    ['circle', { cx: 9, cy: 8, r: 3.5 }],
-    ['path', { d: 'M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6' }],
-    ['circle', { cx: 17.5, cy: 9, r: 2.5 }],
-    ['path', { d: 'M17 14.2c2.6.3 4.5 2.3 4.5 5.3' }]
+    ['circle', { cx: 12, cy: 8.6, r: 4.9 }],
+    ['circle', { cx: 8.3, cy: 15.2, r: 4.9 }],
+    ['circle', { cx: 15.7, cy: 15.2, r: 4.9 }]
   ],
   bolt: [
     ['rect', { x: 2.5, y: 4, width: 6.5, height: 6.5, rx: 2 }],
@@ -45,7 +44,7 @@ const NavIcon = (props) => {
       viewBox: '0 0 24 24',
       fill: 'none',
       stroke: 'currentColor',
-      'stroke-width': 2.2,
+      'stroke-width': 1.75,
       'stroke-linecap': 'round',
       'stroke-linejoin': 'round',
       'aria-hidden': 'true'

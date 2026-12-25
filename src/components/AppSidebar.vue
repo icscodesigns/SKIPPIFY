@@ -59,7 +59,7 @@
       >
         <svg
           class="h-5 w-5 transition-transform duration-300" :class="collapsed ? '' : 'rotate-180'"
-          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
         ><path d="M9 5l7 7-7 7" /></svg>
       </button>
     </div>

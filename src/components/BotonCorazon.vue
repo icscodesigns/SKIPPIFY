@@ -17,7 +17,7 @@
   >
     <svg
       viewBox="0 0 24 24" :class="destacado ? 'h-6 w-6' : 'h-5 w-5'" :fill="si ? 'currentColor' : 'none'"
-      stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+      stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
     >
       <!-- Guardada, el corazón entero y relleno; si no, el que suma. -->
       <path v-if="si" d="M12 20C7.6 16.7 3.7 13.4 3.3 9.3C3 6.2 5.1 4.2 7.7 4.2C9.5 4.2 11 5.2 12 6.9C13 5.2 14.5 4.2 16.3 4.2C18.9 4.2 21 6.2 20.7 9.3C20.3 13.4 16.4 16.7 12 20Z" />

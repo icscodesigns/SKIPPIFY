@@ -5,7 +5,7 @@
       <!-- La cabecera ocupa todo el ancho de la hoja y se funde con ella. -->
       <div class="-mx-5 flex flex-col items-center gap-3.5 px-5 pb-6 text-center" :style="{ background: `linear-gradient(180deg, ${oscurecer(color, 0.6)}, ${oscurecer(color, 0.12)})` }">
         <button v-if="anterior" type="button" class="sk-redondo self-start !bg-black/30" aria-label="Volver" data-ficha-volver @click="volver">
-          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
         </button>
         <Disco :artista="ficha.artista" class="h-auto w-[45%] max-w-[190px]" />
         <p class="max-w-full text-[32px] font-black leading-none tracking-[-0.04em] text-white [overflow-wrap:anywhere] max-[359px]:text-[26px]" data-ficha-nombre>{{ ficha.titulo || ficha.artista }}</p>

@@ -10,7 +10,7 @@
       <span class="min-w-0 flex-1">{{ aviso.texto }}</span>
       <button v-if="aviso.enlace" type="button" class="shrink-0 rounded-full bg-black px-3 py-1.5 font-bold text-white" @click="abrirEnlace(aviso.enlace.url)">{{ aviso.enlace.texto }}</button>
       <button type="button" class="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center" aria-label="Cerrar aviso" @click="cerrar">
-        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
+        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg>
       </button>
     </div>
   </Transition>

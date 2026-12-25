@@ -7,7 +7,7 @@
       </div>
       <div class="flex shrink-0 items-center gap-2">
         <button type="button" class="sk-redondo" :class="buscando ? '!bg-white !text-ink-800' : ''" aria-label="Buscar" title="Buscar" :aria-expanded="buscando" data-historial-buscar @click="alternarBusqueda">
-          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+          <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
         </button>
         <button type="button" class="sk-redondo !text-rose-300" aria-label="Eliminar historial" title="Eliminar historial" @click="openModal">
           <MacroIcon name="vaciar" class="h-[22px] w-[22px]" />
@@ -27,7 +27,7 @@
       <button type="button" class="sk-input flex items-center gap-3 text-left font-bold" :aria-expanded="monthMenuOpen" @click="toggleMonthMenu">
         <StatIcon name="calendario" class="h-[22px] w-[22px] shrink-0 text-brand-400" />
         <span class="min-w-0 flex-1 truncate">{{ selectedMonthLabel }}</span>
-        <svg class="h-5 w-5 shrink-0 text-slate-400 transition-transform duration-150" :class="monthMenuOpen ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        <svg class="h-5 w-5 shrink-0 text-slate-400 transition-transform duration-150" :class="monthMenuOpen ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       <Transition name="month-menu">
         <div v-if="monthMenuOpen" class="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-pozo bg-ink-400 p-1.5 shadow-lift">
@@ -85,7 +85,7 @@
         <!-- Header -->
         <div class="mb-6 flex items-center gap-3">
           <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-500/[0.18]">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
             </svg>
           </div>

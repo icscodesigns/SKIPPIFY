@@ -15,7 +15,7 @@
       <div class="sk-card sk-card-lit p-5">
         <div class="mb-3 flex items-center gap-3">
           <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-400/[0.16] text-amber-300">
-            <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6.2 15.6C6.6 14.6 6.8 13.5 6.8 12.4V10.6C6.8 7.7 9.1 5.3 12 5.3C14.9 5.3 17.2 7.7 17.2 10.6V12.4C17.2 13.5 17.4 14.6 17.8 15.6L18.3 16.8H5.7Z" />
               <path d="M10.1 19.4C10.6 20.2 11.3 20.6 12 20.6C12.7 20.6 13.4 20.2 13.9 19.4" />
               <path d="M12 3.4V5.3" />
@@ -59,7 +59,7 @@
       <!-- ── Dispositivo detectado ─────────────────────────────────────────── -->
       <div v-if="guia.dispositivo" class="sk-card flex items-start gap-3 px-4 py-3">
         <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.08] text-slate-300">
-          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M8.2 3.4H15.8C16.8 3.4 17.6 4.2 17.6 5.2V18.8C17.6 19.8 16.8 20.6 15.8 20.6H8.2C7.2 20.6 6.4 19.8 6.4 18.8V5.2C6.4 4.2 7.2 3.4 8.2 3.4Z" />
             <path d="M10.8 17.6H13.2" />
           </svg>
@@ -83,7 +83,7 @@
             class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold"
             :class="estadoPaso(paso, i) === 'hecho' ? 'bg-brand-400 text-tinta' : estadoPaso(paso, i) === 'actual' ? 'bg-white text-tinta' : 'bg-white/[0.08] text-slate-300'"
           >
-            <svg v-if="estadoPaso(paso, i) === 'hecho'" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg v-if="estadoPaso(paso, i) === 'hecho'" viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M5.6 12.6C7 13.9 8.4 15.3 9.7 16.8C12.4 13 15.3 9.6 18.6 6.8" />
             </svg>
             <template v-else>{{ i + 1 }}</template>
@@ -132,7 +132,7 @@
           @click="verManual = !verManual"
         >
           <span class="min-w-0 flex-1 text-[15px] font-bold text-white">¿No encuentras el ajuste?</span>
-          <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-slate-400 transition-transform" :class="verManual ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-slate-400 transition-transform" :class="verManual ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6.4 9.4C8.3 11.2 10.1 13 12 14.9C13.9 13 15.7 11.2 17.6 9.4" />
           </svg>
         </button>

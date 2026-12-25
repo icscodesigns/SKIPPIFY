@@ -9,7 +9,7 @@
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
     stroke="currentColor"
-    stroke-width="2.2"
+    stroke-width="1.75"
     stroke-linecap="round"
     stroke-linejoin="round"
     aria-hidden="true"
@@ -60,7 +60,7 @@
     <template v-else-if="name === 'campana'">
       <path d="M6.4 16.6C6.6 14.4 6.6 12.6 6.7 11C6.9 8.2 9 6 12 6C15 6 17.1 8.2 17.3 11C17.4 12.6 17.4 14.4 17.6 16.6L19 18.2L5 18.2Z" />
       <path d="M10 20.4C10.9 21.1 13.1 21.1 14 20.4" />
-      <path d="M12 3.4V6" stroke-width="1.8" />
+      <path d="M12 3.4V6" />
     </template>
 
     <!-- Mostrar avisos: mensaje escrito. -->
@@ -159,19 +159,19 @@
       <path d="M8 5.6C8 5.1 8.5 4.8 9 5.1L18.4 11.1C18.8 11.4 18.8 12 18.4 12.3L9 18.5C8.5 18.8 8 18.5 8 18Z" fill="currentColor" />
     </template>
 
-    <!-- Umbral «nueva canción»: nota musical con un «+». -->
+    <!-- Canción nueva: nota con destello. -->
     <template v-else-if="name === 'nota'">
-      <path d="M9.2 17.2V6.4C11.6 6.8 13.4 7.6 14.6 9" />
-      <ellipse cx="7" cy="17.4" rx="2.4" ry="2" fill="currentColor" stroke="none" />
-      <path d="M17.2 12.6V18.2" /><path d="M14.4 15.4H20" />
+      <circle cx="7" cy="17.5" r="2.7" fill="currentColor" stroke="none" />
+      <path d="M9.7 17.5V6l5 1.5" />
+      <path d="M18 10l1 2.6 2.7 1-2.7 1L18 17.2l-1-2.6-2.7-1 2.7-1z" fill="currentColor" stroke-width="1" />
     </template>
 
     <!-- Umbral «tiempo escuchado»: cronómetro con el sector recorrido. -->
     <template v-else-if="name === 'tiempo'">
       <circle cx="12" cy="13.2" r="7.2" />
       <path d="M12 13.2V8.6" />
-      <path d="M12 13.2 15.6 15.2" stroke-width="1.8" />
-      <path d="M10 3.6H14" /><path d="M18.4 6.2 19.6 5" stroke-width="1.8" />
+      <path d="M12 13.2 15.6 15.2" />
+      <path d="M10 3.6H14" /><path d="M18.4 6.2 19.6 5" />
     </template>
 
     <!-- Repetida: dos discos. -->
@@ -219,6 +219,22 @@
       <path d="M12 8.6V12.8L14.6 14.4" />
       <path d="M9.6 3.6H14.4" />
     </template>
+
+    <!-- Sonido de aviso: nota con ondas. -->
+    <template v-else-if="name === 'aviso'">
+      <circle cx="6.3" cy="17" r="2.5" fill="currentColor" stroke="none" />
+      <path d="M8.8 17V6.5" />
+      <path d="M12.8 9a4.6 4.6 0 0 1 0 6" />
+      <path d="M16 6.5a8.5 8.5 0 0 1 0 11" />
+    </template>
+
+    <!-- Cuenta atrás del temporizador: reloj de arena. -->
+    <template v-else-if="name === 'arena'">
+      <path d="M6 3.5h12" />
+      <path d="M6 20.5h12" />
+      <path d="M7.5 3.5v3c0 2.5 4.5 4 4.5 5.5s-4.5 3-4.5 5.5v3" />
+      <path d="M16.5 3.5v3c0 2.5-4.5 4-4.5 5.5s4.5 3 4.5 5.5v3" />
+    </template>
   </svg>
 </template>
 
@@ -228,7 +244,7 @@ defineProps({
    * 'brujula' | 'casual' | 'ajustes' | 'calibrar' | 'etiqueta' | 'pausa' |
    * 'campana' | 'globo' | 'bateria' | 'escudo' | 'copia' | 'registro' |
    * 'umbral' | 'ojo' | 'play' | 'ayuda' | 'tour' | 'version' | 'antena' | 'cuenta' | 'reloj' | 'desconexion' |
-   * 'nota' | 'tiempo' | 'duplicada' | 'pulso' | 'comprobado' | 'cruz' | 'alerta' | 'informacion' | 'guion'
+   * 'aviso' | 'arena' | 'nota' | 'tiempo' | 'duplicada' | 'pulso' | 'comprobado' | 'cruz' | 'alerta' | 'informacion' | 'guion'
    */
   name: { type: String, required: true }
 })

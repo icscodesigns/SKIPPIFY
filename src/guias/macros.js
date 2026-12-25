@@ -65,7 +65,7 @@ export const guiaMacros = crearGuia({
       puntos: [
         { icono: 'feature:auriculares', titulo: 'Elige la macro', detalle: 'En «Botón del auricular», elige tu macro.', tono: 'sky' },
         { icono: 'macro:manual', titulo: 'Mantén pulsado', detalle: 'El botón de función la ejecuta, con la app cerrada.', tono: 'sky' },
-        { icono: 'ajuste:campana', titulo: 'Aviso sonoro', detalle: 'Actívalo y sonará un tono al ejecutarse: tu seña de que ha ido bien.', tono: 'sky' },
+        { icono: 'ajuste:aviso', titulo: 'Aviso sonoro', detalle: 'Actívalo y sonará un tono al ejecutarse: tu seña de que ha ido bien.', tono: 'sky' },
         { icono: 'ajuste:ayuda', titulo: 'La primera vez', detalle: 'Android pregunta con qué app abrirlo: Skippify · macro y Siempre.', tono: 'amber' }
       ]
     }

@@ -1,7 +1,7 @@
 <template>
   <section class="sk-card flex flex-col gap-4 p-5 max-[359px]:p-4" data-funcion="anuncios">
     <Cabecera titulo="Callar anuncios" detalle="Experimental" clase-detalle="text-amber-400" tono="amber">
-      <template #icono><FeatureIcon name="silencio" /></template>
+      <template #icono><FeatureIcon name="anuncios" /></template>
       <Interruptor v-model="features.silenceAds" etiqueta="Callar anuncios" />
     </Cabecera>
 
@@ -9,7 +9,7 @@
     <div class="flex h-[70px] items-center gap-1 transition-opacity duration-200" :class="features.silenceAds ? '' : 'opacity-40'" aria-hidden="true">
       <span v-for="(h, i) in ANTES" :key="`a${i}`" class="flex-1 rounded-md bg-brand-400" :style="{ height: `${h}px` }" />
       <span class="flex h-full min-w-[104px] flex-[7] items-center justify-center gap-1.5 rounded-2xl bg-amber-400/[0.16] text-[13px] font-extrabold text-amber-400">
-        <FeatureIcon name="silencio" class="h-6 w-6" />Anuncio
+        <FeatureIcon name="anuncios" class="h-6 w-6" />Anuncio
       </span>
       <span v-for="(h, i) in DESPUES" :key="`d${i}`" class="flex-1 rounded-md bg-brand-400" :style="{ height: `${h}px` }" />
     </div>

@@ -56,7 +56,7 @@ export const guiaFunciones = crearGuia({
       escena: EscenaFunciones,
       escenaProps: { paso: 'anuncios' },
       puntos: [
-        { icono: 'feature:silencio', titulo: 'Baja el volumen', detalle: 'Mientras dura un anuncio, el volumen baja. Al terminar, vuelve a como estaba.', tono: 'amber' },
+        { icono: 'feature:anuncios', titulo: 'Baja el volumen', detalle: 'Mientras dura un anuncio, el volumen baja. Al terminar, vuelve a como estaba.', tono: 'amber' },
         { icono: 'ajuste:etiqueta', titulo: 'Palabras clave', detalle: 'Detecta el anuncio por su título. Puedes añadir tus propias palabras.', tono: 'amber' },
         { icono: 'ajuste:escudo', titulo: 'Solo cuentas gratuitas', detalle: 'En Premium no hay anuncios, así que no hace nada. Es experimental.', tono: 'amber' }
       ]
@@ -67,9 +67,9 @@ export const guiaFunciones = crearGuia({
       escena: EscenaFunciones,
       escenaProps: { paso: 'temporizador' },
       puntos: [
-        { icono: 'ajuste:reloj', titulo: 'Elige cuánto', detalle: 'Un tiempo de la lista o el que escribas en hh:mm. Puedes alargarlo 15 min o cancelarlo.', tono: 'sky' },
+        { icono: 'ajuste:arena', titulo: 'Elige cuánto', detalle: 'Un tiempo de la lista o el que escribas en hh:mm. Puedes alargarlo 15 min o cancelarlo.', tono: 'sky' },
         { icono: 'ajuste:pausa', titulo: 'Pausa al acabar la canción', detalle: 'No corta a mitad: deja terminar la que suena cuando se agota el tiempo.', tono: 'sky' },
-        { icono: 'ajuste:campana', titulo: 'Sonido de aviso', detalle: 'Opcional: dos notas suaves tras la pausa. Puedes escucharlas antes.', tono: 'sky' }
+        { icono: 'ajuste:aviso', titulo: 'Sonido de aviso', detalle: 'Opcional: dos notas suaves tras la pausa. Puedes escucharlas antes.', tono: 'sky' }
       ]
     },
     {

@@ -9,7 +9,7 @@
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
     stroke="currentColor"
-    stroke-width="2.2"
+    stroke-width="1.75"
     stroke-linecap="round"
     stroke-linejoin="round"
     aria-hidden="true"
@@ -18,8 +18,8 @@
     <template v-if="name === 'manual'">
       <path d="M9.4 12.3C9.3 9.6 9.3 7.6 9.4 6.4C9.5 5 11.6 5 11.7 6.4C11.8 8.4 11.8 10.4 11.8 12" />
       <path d="M11.8 11.6C11.9 10.6 14.1 10.6 14.2 11.8C14.4 10.9 16.6 11 16.7 12.2C17.6 11.9 19.2 12.5 19.2 14.2L19 16.6C18.8 19.2 16.8 20.8 14 20.8L12.4 20.8C10.7 20.7 9.6 20 8.7 18.7L5.5 14.3C4.9 13.3 6.1 12.3 7.3 13C8 13.5 8.7 14.2 9.4 15" />
-      <path d="M5.8 6.2C6.4 4.9 7.4 4 8.7 3.4" stroke-width="1.8" />
-      <path d="M15.2 6.2C14.6 4.9 13.6 4 12.4 3.5" stroke-width="1.8" />
+      <path d="M5.8 6.2C6.4 4.9 7.4 4 8.7 3.4" />
+      <path d="M15.2 6.2C14.6 4.9 13.6 4 12.4 3.5" />
     </template>
 
     <!-- Lo que suena: ecualizador. -->
@@ -102,18 +102,15 @@
       <path d="M3.8 6.6C8.6 6.4 15.4 6.4 20.2 6.6" />
       <path d="M9.2 6.5C9.2 5.2 9.3 4.4 9.5 3.9C10.6 3.6 13.4 3.6 14.5 3.9C14.7 4.4 14.8 5.2 14.8 6.5" />
       <path d="M5.8 6.7C6 10.6 6.4 14.8 6.9 18.4C7 19.5 7.8 20.2 8.9 20.2L15.1 20.2C16.2 20.2 17 19.5 17.1 18.4C17.6 14.8 18 10.6 18.2 6.7" />
-      <path d="M10 10.6C10 12.9 10 14.9 10.1 16.6" stroke-width="1.8" />
-      <path d="M14 10.6C14 12.9 14 14.9 13.9 16.6" stroke-width="1.8" />
+      <path d="M10 10.6C10 12.9 10 14.9 10.1 16.6" />
+      <path d="M14 10.6C14 12.9 14 14.9 13.9 16.6" />
     </template>
 
-    <!-- Vaciar: escoba que barre; mango en diagonal, cerdas abiertas y un par de motas. -->
+    <!-- Quitar y limpiar: goma de borrar. -->
     <template v-else-if="name === 'vaciar'">
-      <path d="M20 3.6C17.6 6.2 15.4 8.6 13.4 10.8" />
-      <path d="M13.4 10.8C14.4 11.2 15.4 11.9 16 12.8C17.4 14.2 18.5 15.7 19.2 17.4C16.6 19.4 12.7 20.2 8.8 19.9C6.4 19.8 4.4 19.4 3.4 18.6C4.5 17 6.6 14.4 9.2 12.2C10.6 11.3 12 11 13.4 10.8Z" />
-      <path d="M8.6 15.4C9.2 16.6 9.5 17.7 9.6 19.5" stroke-width="1.8" />
-      <path d="M12.4 14.8C12.8 16 12.9 17.2 12.8 19.2" stroke-width="1.8" />
-      <circle cx="4.6" cy="9" r="1.2" fill="currentColor" stroke="none" />
-      <circle cx="7.6" cy="5.4" r="1" fill="currentColor" stroke="none" />
+      <path d="M14 4.5l6 6-8.5 8.5H8l-4-4z" />
+      <path d="M9 9.5l6 6" />
+      <path d="M14.5 20h6" />
     </template>
 
     <!-- Cola: fila de cartas. -->

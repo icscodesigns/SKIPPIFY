@@ -10,7 +10,7 @@
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
     stroke="currentColor"
-    stroke-width="2.2"
+    stroke-width="1.75"
     stroke-linecap="round"
     stroke-linejoin="round"
     aria-hidden="true"
@@ -41,12 +41,20 @@
       <path d="M19.5 14.1C18.4 13.9 17.3 14 16.4 14.2C16.2 15.9 16.2 17.6 16.4 19.2C17.4 19.4 18.4 19.4 19.3 19.2C19.5 17.5 19.6 15.8 19.5 14.1Z" />
       <circle cx="12" cy="13.6" r="1.6" fill="currentColor" stroke="none" />
     </template>
+
+    <!-- Callar anuncios: altavoz tachado. -->
+    <template v-else-if="name === 'anuncios'">
+      <path d="M8 9.3 4 9.5v5h3.5l4.5 4v-4.7" />
+      <path d="M12 9.5v-4L10.5 6.8" />
+      <path d="M16 9.5a4.5 4.5 0 0 1 .3 4.3" />
+      <path d="M4 3.5l16.5 17" />
+    </template>
   </svg>
 </template>
 
 <script setup>
 defineProps({
-  /** 'salto' | 'silencio' | 'luna' | 'auriculares' */
+  /** 'salto' | 'anuncios' | 'silencio' | 'luna' | 'auriculares' */
   name: { type: String, required: true }
 })
 </script>

@@ -39,7 +39,7 @@
     </template>
 
     <div class="flex min-h-[44px] items-center gap-3">
-      <AjusteIcon name="campana" class="h-7 w-7 shrink-0 text-sky-400" />
+      <AjusteIcon name="aviso" class="h-7 w-7 shrink-0 text-sky-400" />
       <span class="min-w-0 flex-1 text-[15px] font-bold leading-tight text-white">Avisar con un sonido</span>
       <button type="button" class="sk-redondo" aria-label="Escuchar el aviso" title="Escuchar el aviso" @click="probarSonido"><AjusteIcon name="play" class="h-5 w-5" /></button>
       <Interruptor :model-value="timer.sound" etiqueta="Avisar con un sonido" @update:model-value="sound => setOpciones({ sound })" />

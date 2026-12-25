@@ -47,7 +47,7 @@
       <span class="fg-steps"><i class="fg-step fg-step-1" /><i class="fg-step fg-step-2" /><i class="fg-step fg-step-3" /></span>
     </div>
     <div class="fg-chip fg-pop">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
         <path d="M5 12.6C7 14.4 8.6 16.2 10 18.2C12.6 13.6 15.8 9.6 19.4 6.2" />
       </svg>
       Salto ajustado
@@ -57,7 +57,7 @@
   <!-- 4 · Anuncios: baja el volumen y lo devuelve -->
   <div v-else-if="paso === 'anuncios'" class="fg-stage">
     <div class="fg-row fg-rise-1">
-      <span class="fg-tile fg-tile-amber"><FeatureIcon name="silencio" class="h-6 w-6" /></span>
+      <span class="fg-tile fg-tile-amber"><FeatureIcon name="anuncios" class="h-6 w-6" /></span>
       <span class="fg-grow"><span class="fg-eyebrow">Volumen</span>
         <span class="fg-bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
       </span>
@@ -78,7 +78,7 @@
   <!-- 5 · Temporizador: cuenta atrás y pausa al acabar la canción -->
   <div v-else-if="paso === 'temporizador'" class="fg-stage">
     <div class="fg-row fg-rise-1">
-      <span class="fg-tile fg-tile-sky"><AjusteIcon name="reloj" class="h-6 w-6" /></span>
+      <span class="fg-tile fg-tile-sky"><AjusteIcon name="arena" class="h-6 w-6" /></span>
       <span class="fg-grow"><span class="fg-eyebrow">Parar dentro de</span><span class="fg-title">30 min</span></span>
     </div>
     <div class="fg-mode fg-rise-1">
@@ -118,7 +118,7 @@ import FeatureIcon from '@/components/FeatureIcon.vue'
  */
 const VISTA = [
   { icono: 'salto', nombre: 'Saltar repetidas', estado: 'Descubrir', clase: 'fg-tile-brand', activo: true },
-  { icono: 'silencio', nombre: 'Callar anuncios', estado: 'Apagado', clase: 'fg-tile-amber' },
+  { icono: 'anuncios', nombre: 'Callar anuncios', estado: 'Apagado', clase: 'fg-tile-amber' },
   { icono: 'luna', nombre: 'Temporizador', estado: 'Quedan 18 min', clase: '', activo: true }
 ]
 

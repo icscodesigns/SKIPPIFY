@@ -74,14 +74,14 @@
         </span>
         <p class="mg-hold-label">Mantén pulsado</p>
       </div>
-      <svg class="mg-arrow" viewBox="0 0 48 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="mg-arrow" viewBox="0 0 48 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 6h40M37 1.5L43 6l-6 4.5" />
       </svg>
       <div class="mg-macro">
         <p class="mg-card-eyebrow">Macro vinculada</p>
         <p class="mg-card-title">Guardar lo que suena</p>
         <p class="mg-done">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 12.6C7 14.4 8.6 16.2 10 18.2C12.6 13.6 15.8 9.6 19.4 6.2" />
           </svg>
           Hecho
@@ -89,7 +89,7 @@
       </div>
     </div>
     <span class="mg-chip mg-chip-sound">
-      <AjusteIcon name="campana" class="mg-chip-icon" />
+      <AjusteIcon name="aviso" class="mg-chip-icon" />
       Tono de confirmación
     </span>
   </div>

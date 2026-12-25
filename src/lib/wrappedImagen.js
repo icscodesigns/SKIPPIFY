@@ -220,7 +220,7 @@ export function crearLienzo (ctx, registro) {
     return w
   }
 
-  function icono (nombre, x, y, size, color, grosor = 2.2) {
+  function icono (nombre, x, y, size, color, grosor = 1.75) {
     const trazos = STAT_ICONOS[nombre] || []
     ctx.save()
     ctx.translate(x, y)
