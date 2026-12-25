@@ -45,11 +45,12 @@ const C = {
 /**
  * Única fuente de márgenes y huecos.
  *  - margen:  de los lados de la imagen al contenido.
- *  - bloque:  entre dos bloques (título, protagonista, artistas, paneles, marca).
+ *  - titulo:  del mes al disco, casi el doble que entre los demás bloques.
+ *  - bloque:  entre dos bloques (protagonista, artistas, paneles, marca).
  *  - hueco:   entre dos paneles.
  *  - relleno: del borde de un panel a su contenido.
  */
-export const REJILLA = Object.freeze({ margen: 72, bloque: 62, hueco: 32, relleno: 28, radio: 44 })
+export const REJILLA = Object.freeze({ margen: 72, titulo: 100, bloque: 54, hueco: 32, relleno: 28, radio: 44 })
 const { margen: M, bloque: BLOQUE, hueco: HUECO, relleno: P } = REJILLA
 const CW = WRAPPED_ANCHO - M * 2
 const CENTRO = WRAPPED_ANCHO / 2
@@ -60,9 +61,9 @@ const cap = px => px * ALTO_CAP
 
 /** Geometría: cada pieza es `{ x, y, w, h }`. */
 function crearDisposicion () {
-  let y = ZONA_SEGURA.arriba + 6
+  let y = ZONA_SEGURA.arriba + 1
   const fila = (h, hueco) => { const b = { x: M, y, w: CW, h }; y += h + hueco; return b }
-  const titulo = fila(62, BLOQUE)
+  const titulo = fila(62, REJILLA.titulo)
   const protagonista = fila(300, BLOQUE)
   const artistas = fila(176, BLOQUE)
   const f1 = fila(132, HUECO)

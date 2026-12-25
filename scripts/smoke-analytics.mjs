@@ -316,7 +316,8 @@ async function main () {
   check('zona segura de Stories: 250 px arriba y 340 abajo', `${ZONA_SEGURA.arriba}/${ZONA_SEGURA.abajo}`, '250/340')
   check('todos los bloques dentro de la zona segura', bloques.every(b => contiene(segura, caja(b))), true)
   const pie = p => p.y + p.h
-  check('mismo hueco entre bloques', [[D.titulo, D.protagonista], [D.protagonista, D.artistas], [D.artistas, D.cancion], [D.meses, D.marca]].every(([a, b]) => casi(b.y - pie(a), REJILLA.bloque)), true)
+  check('mismo hueco entre bloques', [[D.protagonista, D.artistas], [D.artistas, D.cancion], [D.meses, D.marca]].every(([a, b]) => casi(b.y - pie(a), REJILLA.bloque)), true)
+  check('el mes respira más que el resto', casi(D.protagonista.y - pie(D.titulo), REJILLA.titulo) && REJILLA.titulo > REJILLA.bloque * 1.5, true)
   check('mismo hueco entre paneles, en horizontal y en vertical', casi(D.meses.y - pie(D.cancion), REJILLA.hueco) &&
     [[D.cancion, D.cifra1], [D.cifra1, D.cifra2], [D.meses, D.reloj]].every(([a, b]) => casi(b.x - a.x - a.w, REJILLA.hueco)), true)
   check('las dos filas de paneles van de margen a margen', [D.cancion, D.meses].every(p => casi(p.x, MARGEN)) && [D.cifra2, D.reloj].every(p => casi(p.x + p.w, WRAPPED_ANCHO - MARGEN)), true)
