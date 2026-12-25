@@ -6,7 +6,7 @@
 import { dibujarVista, enEscuchas } from '@/lib/wrappedImagen'
 import { formatearDuracion, formatearHoras as horasRedondas } from '@/lib/wrapped'
 import { formatearHoras } from '@/lib/gruposResumen'
-import { colorAparte, colorDe, coloresDe } from '@/lib/colores'
+import { colorDe, coloresDe } from '@/lib/colores'
 
 /** [{ icono, rotulo, valor, dato }] — sólo las que tienen datos. */
 export function cifrasWrappedGrupo (d) {
@@ -40,7 +40,7 @@ export function dibujarWrappedGrupo (canvas, nombre, d, registro) {
       d.lider && { personas: una(d.lider.nombre), valor: d.lider.nombre, dato: 'Quien más oye' }
     ].filter(Boolean),
     cancion: d.himno
-      ? { rotulo: `El himno · ${enEscuchas(d.himno.n)}`, titulo: d.himno.track, color: colorAparte(['#1ed760', ...d.reparto.map(p => persona(p.nombre))]) }
+      ? { rotulo: `El himno · ${enEscuchas(d.himno.n)}`, titulo: d.himno.track, color: '#1ed760' }
       : { rotulo: 'El himno', titulo: 'Ninguno en común' },
     cifras: [
       { valor: String(d.cancionesDistintas), rotulo: d.cancionesDistintas === 1 ? 'canción' : 'canciones' },

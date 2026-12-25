@@ -15,7 +15,7 @@
  * pruebas. Todo texto variable encoge o se recorta con «…» midiéndolo.
  */
 import { BRAND_S_PATH, BRAND_S_WIDTH } from '@/lib/brandMark'
-import { colorAparte, coloresDe, velar } from '@/lib/colores'
+import { coloresDe, velar } from '@/lib/colores'
 
 export const WRAPPED_ANCHO = 1080
 export const WRAPPED_ALTO = 1920
@@ -463,7 +463,7 @@ export function dibujarWrapped (canvas, datos, registro = null) {
     partes: artistas.map(a => ({ parte: a.count / datos.totalEscuchas, color: color(a.nombre) })),
     trio: artistas.map(a => ({ color: color(a.nombre), valor: a.nombre, dato: enEscuchas(a.count) })),
     cancion: can
-      ? { rotulo: `Tu canción · ${enEscuchas(can.count)}`, titulo: can.titulo, color: colorAparte([C.verde, ...artistas.map(a => color(a.nombre))]) }
+      ? { rotulo: `Tu canción · ${enEscuchas(can.count)}`, titulo: can.titulo, color: C.verde }
       : { rotulo: 'Tu canción', titulo: 'Sin escuchas' },
     cifras: [
       { valor: String(datos.cancionesDistintas), rotulo: datos.cancionesDistintas === 1 ? 'canción' : 'canciones' },

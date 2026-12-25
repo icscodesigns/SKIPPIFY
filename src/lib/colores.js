@@ -47,12 +47,6 @@ function mezclar (color, parte, con) {
   const b = rgb(con)
   return `rgb(${rgb(color).map((v, i) => Math.round(v * parte + b[i] * (1 - parte))).join(', ')})`
 }
-/** El color de la paleta que menos se parece a los `usados`: para algo que no debe confundirse con ellos. */
-export function colorAparte (usados) {
-  const distancia = (a, b) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]))
-  const cerca = c => Math.min(Infinity, ...usados.map(u => distancia(c, u)))
-  return PALETA.reduce((a, b) => (cerca(b) > cerca(a) ? b : a))
-}
 export const oscurecer = (color, parte) => mezclar(color, parte, '#0b0b0d')
 export const aclarar = (color, parte) => mezclar(color, parte, '#ffffff')
 export const velar = (color, parte) => `rgba(${rgb(color).join(', ')}, ${parte})`

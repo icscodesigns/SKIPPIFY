@@ -1,6 +1,6 @@
 # Funcionalidades de Skippify
 
-Qué hace la app, pantalla a pantalla. **Versión descrita: 4.13.0.**
+Qué hace la app, pantalla a pantalla. **Versión descrita: 4.14.0.**
 
 > **Cómo se mantiene.** Todo cambio que añada, quite o modifique una función actualiza este documento en el mismo commit (ver `NORMAS.md`). Si cambia la versión de la app, se actualiza también la de arriba. La descripción sale del código; las funciones marcadas como experimentales lo están también en la app.
 

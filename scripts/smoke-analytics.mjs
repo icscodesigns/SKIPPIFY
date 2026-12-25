@@ -385,12 +385,6 @@ async function main () {
   check('las barras de los meses que no han llegado son una raya', barras.filter(b => b.valor === null).every(b => casi(b.y1 - b.y0, 6)), true)
   check('todas las barras apoyan en la misma línea', barras.every(b => casi(b.y1, barras[0].y1)), true)
 
-  const { PALETA, colorAparte } = await import('../src/lib/colores.js')
-  check('el disco de la canción nunca repite un color de los artistas ni el verde', PALETA.every((a, i) => {
-    const usados = ['#1ed760', a, PALETA[(i + 3) % 10], PALETA[(i + 7) % 10]]
-    return !usados.includes(colorAparte(usados))
-  }), true)
-
   const largoTit = 'Título extraordinariamente largo '.repeat(8)
   const largoArt = 'Artista con un nombre también larguísimo '.repeat(6)
   const enorme = lienzoDePrueba()
