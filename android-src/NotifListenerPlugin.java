@@ -1,9 +1,11 @@
 package com.skippify.app;
 
 import android.Manifest;
+import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.AppOpsManager;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.InstallSourceInfo;
 import android.content.pm.PackageManager;
@@ -832,6 +834,21 @@ public class NotifListenerPlugin extends Plugin
     public void clearPlayLog(PluginCall call) {
         PlayLogStore.clear(getContext());
         call.resolve();
+    }
+
+    /**
+     * Deja la app como recién instalada: historial, bases de datos, ajustes,
+     * sesión de Spotify y claves de los grupos. Android cierra la app al
+     * hacerlo, así que sólo hay respuesta si falla.
+     */
+    @PluginMethod
+    public void borrarTodosLosDatos(PluginCall call) {
+        try {
+            ActivityManager am = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null || !am.clearApplicationUserData()) call.reject("Android no ha permitido borrar los datos");
+        } catch (Throwable t) {
+            call.reject("No se pudieron borrar los datos: " + t.getMessage());
+        }
     }
 
     private void resolveDiagnostics(PluginCall call) {

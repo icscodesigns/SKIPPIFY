@@ -542,7 +542,7 @@ async function retirarAlSalir (rt) {
   return enviarPendientes(rt)
 }
 
-/** Salir: retira lo propio del grupo (si se puede) y olvida la copia local. */
+/** Salir: retira lo propio del grupo (si se puede) y olvida la copia local. Devuelve si se retiró. */
 async function leaveGroup (groupId) {
   if (saliendo.has(groupId)) return false
   saliendo.add(groupId)
@@ -581,7 +581,7 @@ async function salirDelGrupo (groupId) {
   message.value = retirado
     ? 'Has salido del grupo. Lo tuyo se borra de cada móvil del grupo la próxima vez que sincronice. Para volver a entrar necesitas otra invitación.'
     : 'Has salido del grupo, pero sin conexión no se ha podido borrar todo lo tuyo: los móviles del grupo pueden conservarlo. Para volver necesitas otra invitación.'
-  return true
+  return retirado
 }
 
 /**

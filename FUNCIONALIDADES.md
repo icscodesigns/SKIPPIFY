@@ -130,6 +130,7 @@ Automatizaciones con Spotify (🔗): **de dónde salen las canciones → qué se
 - **Permisos:** acceso a notificaciones, mostrar notificaciones y optimización de batería, con ayuda manual.
 - **Copia:** guardar y recuperar historial y configuración (recuperar sustituye el historial, con vista previa).
 - **Historial de Spotify:** importar el archivo que entrega Spotify; alimenta «Hace un año», «¿Te acuerdas de esta?», las fichas, las etapas y los récords, no el resto de las estadísticas. Se puede borrar.
+- **Borrar todos mis datos:** sale de los grupos retirando de ellos tus datos, y deja la app como recién instalada (historial, registros, macros, ajustes y cuenta de Spotify). Pide confirmación y no se puede deshacer; las copias guardadas como archivo se conservan.
 - **Registro del motor:** exportar cada canción y la decisión del motor; **medir fundido** 🧪 (crossfade, DJ, Mix), que pregunta en una notificación; **compartir registro** con tus grupos (apagado por defecto).
 - **Actualizaciones** (versión de GitHub): versión instalada, búsqueda manual e instalación desde la app. Se avisa 6 horas después de publicarse; pasada una semana es obligatoria. La versión de Google Play la actualiza la tienda.
 - **Ayuda:** tour, política de privacidad ([PRIVACIDAD.md](PRIVACIDAD.md)) y diagnóstico «¿No detecta?» con arreglo en un toque.
