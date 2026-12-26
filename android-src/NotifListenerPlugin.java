@@ -970,7 +970,6 @@ public class NotifListenerPlugin extends Plugin
         result.put("skipDuplicatesInterval", SpotifyNotificationListener.getSkipDuplicatesInterval(getContext()));
         result.put("customSkipDuplicates", SpotifyNotificationListener.getCustomSkipDuplicates(getContext()));
         result.put("customSkipDuplicatesInterval", SpotifyNotificationListener.getCustomSkipDuplicatesInterval(getContext()));
-        result.put("silenceAdsKeywords", toJSArray(SpotifyNotificationListener.getSilenceAdsKeywords(getContext())));
         return result;
     }
 
