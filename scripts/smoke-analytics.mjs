@@ -49,7 +49,8 @@ async function main () {
   /** Crea una escucha `diasAtras` días antes de ahora (con minutos de desempate). */
   function escucha (diasAtras, track, artist, minutos = 0) {
     return {
-      played_at: new Date(Date.now() - diasAtras * DIA + minutos * 60000).toISOString(),
+      // A mediodía: junto a la medianoche, sumar minutos cambiaba de día y la prueba fallaba.
+      played_at: new Date(new Date().setHours(12, 0, 0, 0) - diasAtras * DIA + minutos * 60000).toISOString(),
       track,
       artist,
       duration_ms: 200000,
