@@ -1,7 +1,7 @@
 <template>
   <li
     class="ficha overflow-hidden rounded-3xl"
-    :class="[ficha.yo ? 'bg-brand-400/[0.12]' : 'bg-white/[0.06]', sinDatos ? 'opacity-70' : '']"
+    :class="ficha.yo ? 'bg-brand-400/[0.12]' : 'bg-white/[0.06]'"
     :style="{ '--retardo': `${indice * 70}ms` }"
     :data-miembro="ficha.id"
   >
@@ -12,7 +12,7 @@
         :aria-expanded="expandible ? abierta : undefined" :aria-controls="expandible ? `ficha-${ficha.id}` : undefined" :disabled="!expandible" @click="abierta = !abierta"
       >
         <!-- El anillo es su tiempo respecto al que más ha escuchado. -->
-        <span class="relative h-14 w-14 shrink-0">
+        <span class="relative h-14 w-14 shrink-0" :class="sinDatos ? 'saturate-[0.35]' : ''">
           <svg viewBox="0 0 56 56" class="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
             <circle cx="28" cy="28" r="25.5" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="5" />
             <circle cx="28" cy="28" r="25.5" fill="none" :stroke="colorPersona(ficha.nombre)" stroke-width="5" stroke-linecap="round" class="anillo" :stroke-dasharray="CIRCUNFERENCIA" :stroke-dashoffset="CIRCUNFERENCIA * (1 - (visible ? progreso : 0))" />

@@ -7,10 +7,10 @@
           <h2 class="sk-title min-w-0">Todo a punto</h2>
           <span class="shrink-0 text-base font-extrabold tabular-nums" :class="allPermissionsGranted ? 'text-brand-300' : 'text-amber-300'">{{ grantedCount }} de {{ orderedPermissionCards.length }}</span>
         </header>
-        <div class="grid grid-cols-3 gap-2">
+        <div class="flex flex-wrap gap-2">
           <button
             v-for="card in orderedPermissionCards" :key="card.id" type="button"
-            class="flex min-w-0 flex-col items-center gap-2 rounded-3xl border-[3px] px-1 py-4 text-center transition-colors"
+            class="flex flex-[1_1_4.5em] flex-col items-center gap-2 rounded-3xl border-[3px] px-1 py-4 text-center transition-colors"
             :class="[card.granted ? 'bg-brand-400/[0.16] text-brand-400' : 'bg-amber-300/[0.16] text-amber-300', expandedPermissionId === card.id ? 'border-current' : 'border-transparent']"
             :aria-expanded="expandedPermissionId === card.id" :data-permiso="card.id" @click="togglePermissionInfo(card.id)"
           >
@@ -63,8 +63,8 @@
       <!-- ── Tu historial ─────────────────────────────────────────────────── -->
       <section class="sk-card order-3 flex flex-col gap-4 p-5 max-[359px]:p-4" data-historial>
         <h2 class="sk-title">Tu historial</h2>
-        <div class="grid grid-cols-2 gap-2.5">
-          <button v-for="c in COPIAS" :key="c.titulo" type="button" class="flex min-w-0 flex-col items-start gap-3 rounded-3xl bg-white/[0.07] p-4 text-left transition-colors hover:bg-white/[0.11] max-[359px]:p-3" @click="c.accion">
+        <div class="flex flex-wrap gap-2.5">
+          <button v-for="c in COPIAS" :key="c.titulo" type="button" class="flex flex-[1_1_7em] flex-col items-start gap-3 rounded-3xl bg-white/[0.07] p-4 text-left transition-colors hover:bg-white/[0.11] max-[359px]:p-3" @click="c.accion">
             <Tesela :tono="c.tono"><Icono :name="c.icono" /></Tesela>
             <span class="min-w-0"><span class="block text-base font-extrabold leading-tight text-white">{{ c.titulo }}</span><span class="mt-1 block text-[13px] font-semibold leading-snug text-slate-400">{{ c.detalle }}</span></span>
           </button>

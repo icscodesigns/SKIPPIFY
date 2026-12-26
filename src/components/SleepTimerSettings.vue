@@ -21,7 +21,7 @@
 
       <div class="grid grid-cols-5 gap-2 max-[359px]:gap-1.5">
         <button
-          v-for="min in PRESETS_MINUTOS" :key="min" type="button" :aria-pressed="minutosElegidos === min" :aria-label="formatoDuracion(min)"
+          v-for="min in PRESETS_MINUTOS" :key="min" type="button" :aria-pressed="minutosElegidos === min" :aria-label="`${min} minutos`"
           class="min-h-[48px] min-w-0 rounded-2xl text-base font-extrabold transition-colors duration-150"
           :class="minutosElegidos === min ? 'bg-sky-400 text-tinta' : 'bg-white/10 text-white hover:bg-white/[0.16]'" @click="elegir(min)"
         >{{ min }}</button>

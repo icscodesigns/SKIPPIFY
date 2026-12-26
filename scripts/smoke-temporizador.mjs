@@ -41,7 +41,7 @@ async function main () {
   const pintar = () => renderToString(createSSRApp({ render: () => h(SleepTimerSettings) }))
 
   const parado = await pintar()
-  check('parado ofrece los presets', parado.includes('aria-label="1 h 30 min"') && parado.includes('data-empezar'))
+  check('parado ofrece los presets', parado.includes('aria-label="90 minutos"') && parado.includes('data-empezar'))
   check('dice que para al acabar la canción y ofrece el sonido', parado.includes('Para al acabar la canción') && parado.includes('Avisar con un sonido'))
   check('ya no ofrece nada de Bluetooth', !/bluetooth/i.test(parado))
   check('los atajos son cinco y sólo uno está elegido', (parado.match(/aria-pressed="/g) || []).length === 5 && (parado.match(/aria-pressed="true"/g) || []).length === 1)

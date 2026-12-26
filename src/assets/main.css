@@ -20,6 +20,15 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Al moverse con el teclado, lo enfocado no queda debajo de la barra de
+     pestañas flotante ni de la cabecera. */
+  @media (max-width: 767px) {
+    html {
+      scroll-padding-top: 5rem;
+      scroll-padding-bottom: calc(var(--sk-tabbar-h) + var(--sk-safe-bottom) + 1rem);
+    }
+  }
+
   body {
     @apply bg-ink-800 text-slate-50 antialiased;
     /* 'clip' y no 'hidden': 'hidden' convertiría el documento en contenedor de
@@ -196,7 +205,7 @@
 
   /* ── Formularios ──────────────────────────────────────────────────────────*/
   .sk-input {
-    @apply w-full min-h-[48px] rounded-2xl border border-transparent bg-white/[0.08] px-4 py-2.5 text-[15px] text-white
+    @apply w-full min-h-[48px] rounded-2xl border border-slate-600 bg-white/[0.08] px-4 py-2.5 text-[15px] text-white
            placeholder:text-slate-500 transition-colors
            focus:border-white focus:outline-none focus:ring-0;
   }

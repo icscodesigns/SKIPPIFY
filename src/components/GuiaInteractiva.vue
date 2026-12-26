@@ -31,14 +31,14 @@
         </div>
       </header>
 
-      <div class="gi-body">
+      <div class="gi-body" tabindex="0" role="group" :aria-label="paso.titulo">
         <!-- La escena se vuelve a montar en cada paso para que su animación
              arranque desde el principio. -->
         <div v-if="paso.escena" :key="paso.id" class="gi-scene" aria-hidden="true">
           <component :is="paso.escena" v-bind="paso.escenaProps || {}" />
         </div>
 
-        <h3 class="mt-4 text-[22px] font-black leading-tight tracking-[-0.02em] text-white">{{ paso.titulo }}</h3>
+        <h2 class="mt-4 text-[22px] font-black leading-tight tracking-[-0.02em] text-white">{{ paso.titulo }}</h2>
         <GuiaPuntos class="mt-3" :puntos="paso.puntos" />
       </div>
 

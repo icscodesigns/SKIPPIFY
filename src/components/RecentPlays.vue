@@ -26,7 +26,7 @@
     <div ref="monthFilterRef" class="relative">
       <button type="button" class="sk-input flex items-center gap-3 text-left font-bold" :aria-expanded="monthMenuOpen" @click="toggleMonthMenu">
         <StatIcon name="calendario" class="h-[22px] w-[22px] shrink-0 text-brand-400" />
-        <span class="min-w-0 flex-1 truncate">{{ selectedMonthLabel }}</span>
+        <span class="sk-clamp-2 min-w-0 flex-1">{{ selectedMonthLabel }}</span>
         <svg class="h-5 w-5 shrink-0 text-slate-400 transition-transform duration-150" :class="monthMenuOpen ? 'rotate-180' : ''" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       <Transition name="month-menu">
@@ -73,95 +73,78 @@
     </template>
   </section>
 
-  <!-- Delete history modal -->
-  <Transition name="modal">
-    <div
-      v-if="showModal"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4"
-    >
-      <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" @click="showModal = false" />
-      <div class="sk-card sk-card-lit relative w-full max-w-sm p-6">
+  <!-- Eliminar historial -->
+  <HojaInferior :abierta="showModal" titulo="Eliminar historial" @cerrar="showModal = false">
+    <p class="sk-subtitle !mt-0 mb-5">Arrastra para seleccionar el rango</p>
 
-        <!-- Header -->
-        <div class="mb-6 flex items-center gap-3">
-          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-rose-500/[0.18]">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-rose-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
-            </svg>
-          </div>
-          <div class="min-w-0">
-            <h3 class="sk-title">Eliminar historial</h3>
-            <p class="sk-subtitle">Arrastra para seleccionar el rango</p>
-          </div>
-        </div>
+    <!-- Selected label -->
+    <div class="mb-4 text-center">
+      <span
+        class="inline-block max-w-full truncate rounded-full px-4 py-1.5 text-sm font-bold transition-colors"
+        :class="sliderIndex === steps.length - 1
+          ? 'bg-rose-500/[0.18] text-rose-200'
+          : 'bg-white/[0.10] text-white'"
+      >
+        {{ steps[sliderIndex].label }}
+      </span>
+    </div>
 
-        <!-- Selected label -->
-        <div class="mb-4 text-center">
-          <span
-            class="inline-block max-w-full truncate rounded-full px-4 py-1.5 text-sm font-bold transition-colors"
-            :class="sliderIndex === steps.length - 1
-              ? 'bg-rose-500/[0.18] text-rose-200'
-              : 'bg-white/[0.10] text-white'"
-          >
-            {{ steps[sliderIndex].label }}
-          </span>
-        </div>
-
-        <!-- Slider -->
-        <div class="px-1 mb-3">
-          <input
-            v-model.number="sliderIndex"
-            type="range"
-            min="0"
-            :max="steps.length - 1"
-            step="1"
-            class="slider w-full"
-            :style="{ '--pct': sliderPct }"
-          />
-          <!-- Tick labels -->
-          <div class="flex justify-between mt-2">
-            <span
-              v-for="(s, i) in steps"
-              :key="i"
-              class="text-xs text-center transition-colors"
-              :class="i === sliderIndex ? 'text-slate-200 font-semibold' : 'text-slate-500'"
-              :style="{ width: (100 / steps.length) + '%' }"
-            >{{ s.tick }}</span>
-          </div>
-        </div>
-
-        <!-- Warning for "all" -->
-        <p v-if="sliderIndex === steps.length - 1" class="mb-4 text-center text-[13px] text-rose-300">
-          Esta acción eliminará todo el historial y no se puede deshacer.
-        </p>
-        <p v-else class="mb-4 text-center text-[13px] text-slate-400">
-          Se eliminarán los eventos anteriores a {{ steps[sliderIndex].label.toLowerCase() }}.
-        </p>
-
-        <!-- Actions -->
-        <div class="flex gap-2">
-          <button
-            @click="showModal = false"
-            class="sk-btn sk-btn-ghost flex-1"
-          >
-            Cancelar
-          </button>
-          <button
-            @click="confirmDelete"
-            class="sk-btn flex-1"
-            :class="sliderIndex === steps.length - 1
-              ? 'bg-rose-500 text-white hover:bg-rose-400'
-              : 'bg-rose-500/[0.18] text-rose-200 hover:bg-rose-500/30'"
-          >
-            Eliminar
-          </button>
-        </div>
+    <!-- Slider -->
+    <div class="px-1 mb-3">
+      <input
+        v-model.number="sliderIndex"
+        type="range"
+        aria-label="Cuánto historial eliminar"
+        :aria-valuetext="steps[sliderIndex].label"
+        min="0"
+        :max="steps.length - 1"
+        step="1"
+        class="slider w-full"
+        :style="{ '--pct': sliderPct }"
+      />
+      <!-- Tick labels -->
+      <div class="flex justify-between mt-2">
+        <span
+          v-for="(s, i) in steps"
+          :key="i"
+          class="text-xs text-center transition-colors"
+          :class="i === sliderIndex ? 'text-slate-200 font-semibold' : 'text-slate-500'"
+          :style="{ width: (100 / steps.length) + '%' }"
+        >{{ s.tick }}</span>
       </div>
     </div>
-  </Transition>
+
+    <!-- Warning for "all" -->
+    <p v-if="sliderIndex === steps.length - 1" class="mb-4 text-center text-[13px] text-rose-300">
+      Esta acción eliminará todo el historial y no se puede deshacer.
+    </p>
+    <p v-else class="mb-4 text-center text-[13px] text-slate-400">
+      Se eliminarán los eventos anteriores a {{ steps[sliderIndex].label.toLowerCase() }}.
+    </p>
+
+    <!-- Actions -->
+    <div class="flex gap-2">
+      <button
+        @click="showModal = false"
+        class="sk-btn sk-btn-ghost flex-1"
+      >
+        Cancelar
+      </button>
+      <button
+        @click="confirmDelete"
+        class="sk-btn flex-1"
+        :class="sliderIndex === steps.length - 1
+          ? 'bg-rose-500 text-white hover:bg-rose-400'
+          : 'bg-rose-500/[0.18] text-rose-200 hover:bg-rose-500/30'"
+      >
+        Eliminar
+      </button>
+    </div>
+  </HojaInferior>
 </template>
 
 <script setup>
+import HojaInferior from '@/components/grupos/HojaInferior.vue'
 import { ref, computed, nextTick, watch, watchEffect, onMounted, onBeforeUnmount } from 'vue'
 import { useEventStore } from '@/stores/events'
 import AjusteIcon from '@/components/AjusteIcon.vue'
@@ -433,7 +416,6 @@ function confirmDelete () {
     rgba(255, 255, 255, 0.18) calc(var(--pct) * 1%),
     rgba(255, 255, 255, 0.18) 100%
   );
-  outline: none;
   cursor: pointer;
 }
 
@@ -462,23 +444,5 @@ function confirmDelete () {
   border: 2px solid #ffb5c5;
   box-shadow: 0 0 0 4px rgba(244, 67, 106, 0.18);
   cursor: pointer;
-}
-
-.modal-enter-active,
-.modal-leave-active {
-  transition: opacity 0.2s ease;
-}
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
-}
-.modal-enter-active .relative,
-.modal-leave-active .relative {
-  transition: transform 0.2s ease, opacity 0.2s ease;
-}
-.modal-enter-from .relative,
-.modal-leave-to .relative {
-  transform: scale(0.95);
-  opacity: 0;
 }
 </style>

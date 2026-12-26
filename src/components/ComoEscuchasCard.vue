@@ -1,15 +1,15 @@
 <template>
   <section class="sk-card flex flex-col gap-4 p-5" data-como-escuchas>
     <h2 class="sk-title">Cómo escuchas</h2>
-    <dl class="grid grid-cols-3 gap-2">
-      <div v-for="a in aros" :key="a.id" class="flex min-w-0 flex-col items-center gap-1.5 text-center" :data-aro="a.id">
+    <ul class="grid grid-cols-3 gap-2">
+      <li v-for="a in aros" :key="a.id" class="flex min-w-0 flex-col items-center gap-1.5 text-center" :data-aro="a.id">
         <Aro :valor="a.valor" :color="a.color" class="w-full max-w-[92px]">
-          <dd class="whitespace-nowrap text-xl font-black leading-none tracking-[-0.03em] text-white max-[389px]:text-base">{{ a.centro }}</dd>
+          <span class="whitespace-nowrap text-xl font-black leading-none tracking-[-0.03em] text-white max-[389px]:text-base">{{ a.centro }}</span>
         </Aro>
-        <dt class="text-sm font-extrabold leading-tight text-white">{{ a.nombre }}</dt>
-        <dd class="text-[13px] leading-snug text-slate-400">{{ a.pie }}</dd>
-      </div>
-    </dl>
+        <span class="text-sm font-extrabold leading-tight text-white">{{ a.nombre }}</span>
+        <span class="text-[13px] leading-snug text-slate-400">{{ a.pie }}</span>
+      </li>
+    </ul>
   </section>
 </template>
 

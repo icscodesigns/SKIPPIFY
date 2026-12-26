@@ -35,8 +35,8 @@
         <div class="flex flex-col gap-3 px-4 pb-4 max-[359px]:px-3">
           <!-- Sin vincular: lo que se desbloquea y el tutorial que acompaña a hacerlo. -->
           <template v-if="!conectada">
-            <ul class="grid grid-cols-4 gap-1.5 py-1" aria-label="Qué se desbloquea">
-              <li v-for="d in DESBLOQUEA" :key="d.texto" class="flex min-w-0 flex-col items-center gap-2 text-center"><Tesela :tono="d.tono" class="max-[359px]:!h-11 max-[359px]:!w-11"><MacroIcon :name="d.icono" /></Tesela><span class="text-[13px] font-bold leading-tight text-white max-[359px]:text-xs">{{ d.texto }}</span></li>
+            <ul class="flex flex-wrap gap-1.5 py-1" aria-label="Qué se desbloquea">
+              <li v-for="d in DESBLOQUEA" :key="d.texto" class="flex flex-[1_1_3.5em] flex-col items-center gap-2 text-center"><Tesela :tono="d.tono" class="max-[359px]:!h-11 max-[359px]:!w-11"><MacroIcon :name="d.icono" /></Tesela><span class="text-[13px] font-bold leading-tight text-white max-[359px]:text-xs">{{ d.texto }}</span></li>
             </ul>
             <button type="button" class="sk-btn sk-btn-primary w-full" data-cuenta-tutorial @click="tutorial.abrir()">{{ tutorial.state.paso ? `Seguir en el paso ${tutorial.state.paso + 1}` : 'Vincular paso a paso' }}</button>
             <button type="button" class="sk-btn sk-btn-ghost w-full" data-cuenta-tengo-id @click="tutorial.abrir('pegar')">Ya tengo mi Client ID</button>

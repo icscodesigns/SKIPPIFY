@@ -6,7 +6,6 @@
       :class="cancion ? '' : 'bg-ink-700 !text-white'"
       :style="cancion ? { background: aclarar(colorDe(cancion.artist), 0.5) } : undefined"
       data-top-cancion
-      :aria-label="etiquetaCancion"
       @click="irAEstadisticas"
     >
       <span class="text-[13px] font-extrabold leading-tight">Canción de la semana</span>
@@ -16,6 +15,7 @@
         <span class="mt-auto min-w-0 text-[13px] font-bold leading-snug"><span class="line-clamp-1 font-semibold [overflow-wrap:anywhere]">{{ cancion.artist }}</span>{{ veces(cancion.count) }}</span>
       </template>
       <span v-else class="text-[13px] font-semibold leading-snug text-slate-400">Escucha música esta semana y aparecerá aquí</span>
+      <span class="sr-only">Abrir estadísticas</span>
     </button>
 
     <button
@@ -24,7 +24,6 @@
       :class="artista ? '' : 'bg-ink-700 !text-white'"
       :style="artista ? { background: aclarar(colorDe(artista.artist), 0.5) } : undefined"
       data-top-artista
-      :aria-label="etiquetaArtista"
       @click="irAEstadisticas"
     >
       <span class="text-[13px] font-extrabold leading-tight">Artista de la semana</span>
@@ -34,6 +33,7 @@
         <span class="mt-auto min-w-0 text-[13px] font-bold leading-snug">{{ veces(artista.count) }}</span>
       </template>
       <span v-else class="text-[13px] font-semibold leading-snug text-slate-400">Escucha música esta semana y aparecerá aquí</span>
+      <span class="sr-only">Abrir estadísticas</span>
     </button>
   </section>
 </template>
@@ -62,13 +62,6 @@ const artista = computed(() => artistaTop(weekEvents.value))
 function veces (n) {
   return n === 1 ? '1 vez' : `${n} veces`
 }
-
-const etiquetaCancion = computed(() => cancion.value
-  ? `Canción de la semana: ${cancion.value.track}, ${veces(cancion.value.count)}. Abrir estadísticas`
-  : 'Canción de la semana: sin datos. Abrir estadísticas')
-const etiquetaArtista = computed(() => artista.value
-  ? `Artista de la semana: ${artista.value.artist}, ${veces(artista.value.count)}. Abrir estadísticas`
-  : 'Artista de la semana: sin datos. Abrir estadísticas')
 
 function irAEstadisticas () {
   router.push('/stats')
