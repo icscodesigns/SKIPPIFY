@@ -492,7 +492,7 @@ async function retirarAlSalir (rt) {
   return true
 }
 
-/** Salir: retira lo propio del grupo (si se puede) y olvida la copia local. */
+/** Salir: retira lo propio del grupo (si se puede) y olvida la copia local. Devuelve si se retiró. */
 async function leaveGroup (groupId) {
   clearStatus()
   let rt = runtimes.get(groupId)
@@ -522,7 +522,7 @@ async function leaveGroup (groupId) {
   message.value = retirado
     ? 'Has salido del grupo y se han retirado tus datos. Para volver a entrar necesitas otra invitación.'
     : 'Has salido del grupo. Tus datos se retirarán cuando un administrador te expulse. Para volver necesitas otra invitación.'
-  return true
+  return retirado
 }
 
 /**

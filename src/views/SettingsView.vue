@@ -105,6 +105,8 @@
           <p class="mb-4 mt-1 text-[13px] font-semibold leading-snug text-slate-400">Suma lo que escuchaste antes de instalar Skippify a «Hace un año», «¿Te acuerdas de esta?», las fichas, tus etapas y tus récords. No cambia el resto de tus estadísticas.</p>
           <ImportarHistorial />
         </div>
+
+        <BorrarDatos />
       </section>
 
       <!-- ── Registro del motor ───────────────────────────────────────────── -->
@@ -190,6 +192,7 @@ import { usePlayLog } from '@/composables/usePlayLog'
 import { useTour } from '@/composables/useTour'
 import UpdateIcon from '@/components/UpdateIcon.vue'
 import ImportarHistorial from '@/components/ImportarHistorial.vue'
+import BorrarDatos from '@/components/BorrarDatos.vue'
 import SpotifyCuentaPanel from '@/components/SpotifyCuentaPanel.vue'
 import GrupoIcono from '@/components/grupos/GrupoIcono.js'
 import MacroIcon from '@/components/MacroIcon.vue'
