@@ -173,6 +173,7 @@
         </div>
         <DiagnosticoPanel ref="diagnostico" />
         <p class="text-[13px] font-semibold text-slate-400">{{ APP_SIGNATURE }}</p>
+        <p class="text-[13px] font-semibold leading-snug text-slate-400 [overflow-wrap:anywhere]" data-no-afiliacion>Skippify es una app independiente: no está afiliada, patrocinada ni respaldada por Spotify. Spotify es una marca de Spotify AB.</p>
       </section>
     </div>
   </div>
