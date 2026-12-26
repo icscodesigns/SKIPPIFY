@@ -12,7 +12,7 @@
         <span class="h-[7px] w-[45%] rounded-full bg-[#b5e655]" />
       </span>
       <span class="min-w-0 flex-1">
-        <span class="block text-2xl font-black leading-[1.05] tracking-[-0.03em]">Tu Wrapped del mes</span>
+        <span class="block text-2xl font-black leading-[1.05] tracking-[-0.03em]">Tu resumen del mes</span>
         <span class="mt-2 block text-sm font-semibold leading-snug">Tu último mes completo, en una imagen para tus historias</span>
         <span class="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-tinta px-4 text-[15px] font-extrabold text-white">
           <StatIcon name="wrapped" class="h-5 w-5" />{{ abierto ? 'Cerrar' : 'Crear' }}
@@ -29,7 +29,7 @@
           <img
             v-if="vistaUrl"
             :src="vistaUrl"
-            alt="Vista previa de tu Wrapped"
+            alt="Vista previa de tu resumen"
             class="absolute inset-0 h-full w-full object-contain"
             data-wrapped-img
           />

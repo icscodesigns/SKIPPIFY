@@ -139,7 +139,21 @@ Los datos se guardan en tu teléfono mientras tengas la app instalada. Puedes:
 
 Skippify no está dirigida a menores de 13 años.
 
-## 6. Cambios y contacto
+## 6. Relación con Spotify
+
+Skippify es una app independiente, hecha por su desarrollador y no por
+Spotify. No es un producto oficial de Spotify, ni está afiliada,
+patrocinada, respaldada ni verificada por Spotify AB. «Spotify» y sus
+marcas son propiedad de Spotify AB; Skippify solo las usa para describir
+con qué servicio funciona.
+
+Vincular tu cuenta de Spotify requiere **Spotify Premium**: Spotify limita
+desde 2026 el modo de desarrollo (el que usa el Client ID que pegas en la
+app) a cuentas Premium. Las funciones que no dependen de tu cuenta
+vinculada (leer qué suena, saltar repetidas, macros locales) siguen
+funcionando igual sin ella.
+
+## 7. Cambios y contacto
 
 Si esta política cambia, se actualizará esta página y la fecha de arriba.
 
