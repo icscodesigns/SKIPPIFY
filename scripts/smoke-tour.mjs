@@ -317,20 +317,20 @@ async function main () {
   check('tiene su propia clave de localStorage', gf.clave === FUNCIONES_GUIDE_KEY && gf.clave !== MACROS_GUIDE_KEY)
   check('está registrada para la ruta de Funciones', guiaDeRuta('/features') === gf && GUIAS.includes(gf))
   check('Macros sigue en su ruta', guiaDeRuta('/macros') === guiaMacros)
-  check('tiene un paso por funcionalidad', FUNCIONES_GUIDE_STEPS === 6)
+  check('tiene un paso por funcionalidad', FUNCIONES_GUIDE_STEPS === 5)
   check('la primera visita la abre sola, una vez', gf.autoStart() === true && gf.autoStart() === false)
   const pintarF = () => renderToString(createSSRApp({
     components: { GuiaInteractiva },
     setup: () => ({ guia: guiaFunciones }),
     template: '<GuiaInteractiva :guia="guia" />'
   }))
-  const titulosF = ['Saltar repetidas', 'Elige un modo de escucha', 'Calibra el salto', 'Silencia los anuncios', 'Temporizador', 'Todo a la vista']
-  const clavesEscena = ['fg-skip', 'Descubrir', 'Prueba guiada', 'Anuncio detectado', 'Música pausada', 'Quedan 18 min']
+  const titulosF = ['Saltar repetidas', 'Elige un modo de escucha', 'Calibra el salto', 'Temporizador', 'Todo a la vista']
+  const clavesEscena = ['fg-skip', 'Descubrir', 'Prueba guiada', 'Música pausada', 'Quedan 18 min']
   for (let i = 0; i < titulosF.length; i++) {
     gf.goTo(i)
     const h = await pintarF()
     check(`paso ${i + 1}: «${titulosF[i]}» con su escena y tarjetas compactas`,
-      h.includes(titulosF[i]) && h.includes(clavesEscena[i]) && h.includes('h-11 w-11 rounded-[14px]') && h.includes(`${i + 1} / 6`))
+      h.includes(titulosF[i]) && h.includes(clavesEscena[i]) && h.includes('h-11 w-11 rounded-[14px]') && h.includes(`${i + 1} / 5`))
   }
   check('y todos los puntos llevan icono propio (sin emoji)',
     guiaFunciones.pasos.every(p => p.puntos.every(pt => /^(ajuste|feature|macro):/.test(pt.icono) && !/\p{Extended_Pictographic}/u.test(pt.titulo + pt.detalle))))

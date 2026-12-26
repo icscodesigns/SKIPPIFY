@@ -26,6 +26,8 @@ import { NostrTransport, DEFAULT_RELAYS } from '@/lib/localhost/nostrTransport'
 import { esCodigoExpres, formatearCodigo, generarCodigo, publicarExpres, resolverExpres, EXPRES_TTL_MS } from '@/lib/localhost/expres'
 import { actividadPorPersona, elegirExpulsados, LATIDO_MS, REVISION_MS } from '@/lib/localhost/inactividad'
 import { PERIODOS, DIAS_PUBLICADOS, decodeEscuchas, encodeEscuchas, partirEnLotes, ventanaPeriodo, puntuarSemana } from '@/lib/localhost/escuchas'
+import { borrarRetirados, limpiarBase, pendientesDeBorrar } from '@/lib/localhost/borrado'
+import { limitarGrupo, MENSAJE_LLENO } from '@/lib/localhost/cuota'
 import { proyectarRegistros, limpiarTexto, MAX_NOMBRE_PERSONA, MAX_NOMBRE_GRUPO } from '@/lib/localhost/registros'
 import { relaysSeguros } from '@/lib/localhost/relays'
 import { useMacros } from '@/composables/useMacros'
@@ -56,7 +58,16 @@ const COLLS_PROPIAS = [COLL, COLL_PERFIL, COLL_PRESENCIA, COLL_FUNCIONALIDAD, CO
 /** Escuchas de una persona que se leen como mucho (40 días a ~150 al día). */
 const MAX_ESCUCHAS_PERSONA = 6000
 /** Lo que se espera a los relays al salir antes de borrar la copia local. */
-const SALIDA_ESPERA_MS = 15_000
+const SALIDA_ESPERA_MS = 45_000
+/** Notas que se envían a la vez al salir (cada una, a todos los relays). */
+const SALIDA_EN_PARALELO = 4
+/** Registros retirados que se vacían como mucho en cada sincronización (ver lib/localhost/borrado.js). */
+const BORRAR_POR_TANDA = 100
+/**
+ * Vida de la invitación que va debajo de un código exprés. El código vale 1 hora;
+ * la hora de más es para que un miembro dé de alta a quien lo usó al final.
+ */
+const INVITACION_EXPRES_MS = 2 * EXPRES_TTL_MS
 const SYNC_INTERVAL_MS = 60_000
 /** Cada cuánto se mira si toca sincronizar (el ritmo real lo decide `tick`). */
 const TICK_MS = 15_000
@@ -115,6 +126,8 @@ const extras = reactive({})
 const playlists = reactive({})
 /** { [groupId]: { recibidas, enviadas } } — ver lib/recomendaciones.js. */
 const recomendaciones = reactive({})
+/** { [groupId]: true } si lo propio ha llegado al límite de almacenamiento (lib/localhost/cuota.js). */
+const llenos = reactive({})
 /** Últimas escuchas leídas de cada grupo (sin reactividad: son miles de tuplas). */
 const escuchasLeidas = new Map()
 /**
@@ -201,8 +214,20 @@ function loadKit () {
   if (!kitPromise) {
     kitPromise = Promise.all([
       import('@/vendor/localhost-core/index.ts'),
-      import('@/vendor/localhost-core/invite.ts')
-    ]).then(([core, invite]) => ({ ...core, decodeInvite: invite.decodeInvite, decodeLinkCode: invite.decodeLinkCode }))
+      import('@/vendor/localhost-core/invite.ts'),
+      import('@/vendor/localhost-core/event.ts'),
+      import('@/vendor/localhost-core/keys.ts'),
+      import('@/vendor/localhost-core/crypto.ts')
+    ]).then(([core, invite, event, keys, cripto]) => ({
+      ...core,
+      decodeInvite: invite.decodeInvite,
+      decodeLinkCode: invite.decodeLinkCode,
+      encodeInvite: invite.encodeInvite,
+      signEvent: event.signEvent,
+      eventHash: event.eventHash,
+      sealNotes: keys.sealNotes,
+      azar: n => cripto.b64(cripto.randomBytes(n))
+    }))
   }
   return kitPromise
 }
@@ -226,6 +251,7 @@ function mapError (err, fallback = 'Ocurrió un error inesperado.') {
   const text = (err?.message || '').toString()
   if (/sincronizando/i.test(text)) return 'Sincronizando… Este móvil aún no tiene la llave del grupo; reintenta en un momento.'
   if (/restaurando/i.test(text)) return 'Restaurando: sincroniza primero para poder escribir.'
+  if (text === MENSAJE_LLENO) return text
   if (/ningún relay/i.test(text)) return 'No hay conexión con los relays. Se reintentará solo.'
   return text || fallback
 }
@@ -252,7 +278,9 @@ const vistas = new WeakMap()
 async function actualizarVista (rt) {
   try {
     const eventos = await rt.storage.getEvents({})
-    vistas.set(rt.group, proyectarRegistros(eventos, rt.group.membershipView()))
+    const ms = rt.group.membershipView()
+    vistas.set(rt.group, proyectarRegistros(eventos, ms))
+    rt.porBorrar = pendientesDeBorrar(eventos, rt.group.me.device, ms).length
   } catch { /* sin vista: se sigue con la del kit */ }
 }
 
@@ -276,6 +304,11 @@ function liberarRuntimes () {
   runtimes.clear()
 }
 
+/** Un grupo abierto, con el límite de almacenamiento por persona ya puesto. */
+async function montar (partes) {
+  return { ...partes, cuota: await limitarGrupo(partes) }
+}
+
 async function openRuntime (groupId) {
   if (typeof document === 'undefined' || document.visibilityState !== 'hidden') await ensureMain()
   const cached = runtimes.get(groupId)
@@ -286,7 +319,8 @@ async function openRuntime (groupId) {
   const storage = new IdbStorage(groupId)
   const transport = new NostrTransport(() => (meta.relays?.length ? meta.relays : DEFAULT_RELAYS))
   const group = await kit.LocalHost.openGroup({ storage, transport })
-  const rt = { kit, storage, transport, group }
+  await limpiarBase(storage, group)
+  const rt = await montar({ kit, storage, transport, group })
   await actualizarVista(rt)
   runtimes.set(groupId, rt)
   statuses[groupId] = estadoDe(group)
@@ -396,7 +430,7 @@ async function createGroup ({ displayName, groupName } = {}) {
     }]
     state.value.activeGroupId = slot
     saveState()
-    const rt = { kit, storage, transport, group }
+    const rt = await montar({ kit, storage, transport, group })
     await actualizarVista(rt)
     runtimes.set(slot, rt)
     refreshMembers(slot, group)
@@ -459,7 +493,7 @@ async function joinGroup ({ inviteCode, displayName } = {}) {
     }]
     state.value.activeGroupId = slot
     saveState()
-    runtimes.set(slot, { kit, storage, transport, group })
+    runtimes.set(slot, await montar({ kit, storage, transport, group }))
     statuses[slot] = estadoDe(group)
     message.value = 'Solicitud enviada. Entrarás cuando algún miembro del grupo abra la app.'
     void vigilarEntrada(slot)
@@ -472,29 +506,53 @@ async function joinGroup ({ inviteCode, displayName } = {}) {
   }
 }
 
+/** Envía la bandeja de salida varias notas a la vez. Devuelve true si no queda nada. */
+async function enviarPendientes ({ group, storage, transport, kit }) {
+  const cola = await storage.outbox.list()
+  const enviar = async () => {
+    for (let nota = cola.shift(); nota; nota = cola.shift()) {
+      const res = await transport.publish({ ...nota, createdAt: group.groupTime() })
+      const bien = res.filter(r => r.ok).length
+      if (res.length && bien >= Math.min(kit.MIN_RELAY_ACKS, res.length)) await storage.outbox.ack(nota.id)
+    }
+  }
+  await Promise.all(Array.from({ length: SALIDA_EN_PARALELO }, enviar))
+  return !(await storage.outbox.list()).length
+}
+
 /**
- * Antes de irse: retira lo propio (escuchas, nombre, registro, macros…), deja
- * una marca firmada de salida para que un admin te expulse y cambie la llave,
- * y lo publica. Si no hay red en SALIDA_ESPERA_MS, se sale igual: los registros
- * se quedan en los demás móviles hasta que un admin te expulse.
+ * Antes de irse: retira lo propio (escuchas, nombre, registro, macros…) y borra
+ * su contenido de todos los móviles (lib/localhost/borrado.js), deja una marca
+ * firmada de salida para que un admin te expulse y cambie la llave, y lo envía.
+ * Sin red en SALIDA_ESPERA_MS se sale igual, y lo publicado se queda, cifrado y
+ * sin enseñarse tras la expulsión, en los móviles del grupo.
  */
 async function retirarAlSalir (rt) {
   const { group } = rt
   if (group.status !== 'ready' || !group.canSeal() || group.removedInOwnView()) return false
+  await actualizarVista(rt)
   const yo = group.me.person
-  for (const coll of COLLS_PROPIAS) {
-    for (const item of itemsDe(group, coll)) {
-      if (item.persona === yo) await group.records(coll).remove(item.id)
-    }
-  }
-  await group.records(COLL_SALIDA).add({ t: Date.now() })
-  await group.sync()
-  return true
+  const bajas = COLLS_PROPIAS.flatMap(coll => itemsDe(group, coll)
+    .filter(item => item.persona === yo)
+    .map(item => ({ type: 'rec.remove', body: { id: item.id }, coll })))
+  // La salida va primero y en tandas: con cientos de registros, una nota por cada uno no daba tiempo.
+  const tanda = [{ type: 'rec.add', body: { id: rt.kit.azar(16), data: { t: Date.now() } }, coll: COLL_SALIDA }, ...bajas]
+  for (let i = 0; i < tanda.length; i += 500) await group.writeEvents(tanda.slice(i, i + 500))
+  await borrarRetirados(rt)
+  return enviarPendientes(rt)
 }
 
 /** Salir: retira lo propio del grupo (si se puede) y olvida la copia local. */
 async function leaveGroup (groupId) {
+  if (saliendo.has(groupId)) return false
+  saliendo.add(groupId)
+  try { return await salirDelGrupo(groupId) } finally { saliendo.delete(groupId) }
+}
+const saliendo = new Set()
+
+async function salirDelGrupo (groupId) {
   clearStatus()
+  message.value = 'Saliendo del grupo y borrando lo tuyo…'
   let rt = runtimes.get(groupId)
   let retirado = false
   try {
@@ -518,10 +576,11 @@ async function leaveGroup (groupId) {
   escuchasLeidas.delete(groupId)
   guardarPlaylistLocal(groupId, null)
   delete statuses[groupId]
+  delete llenos[groupId]
   saveState()
   message.value = retirado
-    ? 'Has salido del grupo y se han retirado tus datos. Para volver a entrar necesitas otra invitación.'
-    : 'Has salido del grupo. Tus datos se retirarán cuando un administrador te expulse. Para volver necesitas otra invitación.'
+    ? 'Has salido del grupo. Lo tuyo se borra de cada móvil del grupo la próxima vez que sincronice. Para volver a entrar necesitas otra invitación.'
+    : 'Has salido del grupo, pero sin conexión no se ha podido borrar todo lo tuyo: los móviles del grupo pueden conservarlo. Para volver necesitas otra invitación.'
   return true
 }
 
@@ -596,6 +655,15 @@ async function createInvite (groupId = state.value.activeGroupId) {
   }
 }
 
+/** Como `group.createInvite`, que caduca a las 24 horas, pero con la vida justa para un código exprés. */
+async function invitacionCorta (kit, group) {
+  if (group.status !== 'ready' || !group.membershipView().isAdmin(group.me.person)) throw new Error('solo un administrador puede hacer esto')
+  const inviteId = kit.azar(16)
+  const secret = kit.azar(32)
+  await group.writeEvent('invite.create', { inviteId, secret, expires: group.groupTime() + INVITACION_EXPRES_MS })
+  return kit.encodeInvite({ group: group.id, inviteId, secret, relays: group.membershipView().relays() })
+}
+
 /**
  * Invitación exprés: un código corto de un solo uso y 1 hora. Debajo va una
  * invitación normal del kit; el código sólo sirve para encontrarla en los relays.
@@ -610,8 +678,8 @@ async function createExpressInvite (groupId = state.value.activeGroupId) {
     return null
   }
   try {
-    const { group, transport } = await openRuntime(groupId)
-    const invitacion = await group.createInvite()
+    const { group, transport, kit } = await openRuntime(groupId)
+    const invitacion = await invitacionCorta(kit, group)
     const codigo = generarCodigo()
     const { caduca } = await publicarExpres(transport, invitacion, codigo)
     acelerar()
@@ -662,7 +730,7 @@ async function linkDevice ({ code, displayName } = {}) {
     }]
     state.value.activeGroupId = slot
     saveState()
-    runtimes.set(slot, { kit, storage, transport, group })
+    runtimes.set(slot, await montar({ kit, storage, transport, group }))
     statuses[slot] = estadoDe(group)
     void vigilarEntrada(slot)
     acelerar()
@@ -704,7 +772,7 @@ async function restoreBackup ({ backup, password, displayName } = {}) {
     }]
     state.value.activeGroupId = slot
     saveState()
-    runtimes.set(slot, { kit, storage, transport, group })
+    runtimes.set(slot, await montar({ kit, storage, transport, group }))
     statuses[slot] = estadoDe(group)
     void vigilarEntrada(slot)
     acelerar()
@@ -810,9 +878,15 @@ async function leerEscuchas (group) {
   return porPersona
 }
 
+/** Anota si este móvil ha llegado a su límite en el grupo, para avisarlo en pantalla. */
+function avisarSiLleno (groupId, rt) {
+  llenos[groupId] = !!rt.cuota?.lleno()
+  return llenos[groupId]
+}
+
 async function publicarEscuchas (groupId, { desdeFondo = false } = {}) {
   const rt = runtimes.get(groupId)
-  if (!rt || rt.group.status !== 'ready' || !rt.group.canSeal()) return 0
+  if (!rt || rt.group.status !== 'ready' || !rt.group.canSeal() || avisarSiLleno(groupId, rt)) return 0
   const person = rt.group.me.person
   const propias = await leerEscuchas(rt.group)
   const yaPublicadas = new Set((propias.get(person) || []).map(t => t[0]))
@@ -1433,7 +1507,9 @@ async function mantenimiento (groupId, rt, report) {
   const { group } = rt
   if (group.status !== 'ready' || !group.canSeal() || group.removedInOwnView()) return
   const ahora = Date.now()
-  await latidoDePresencia(group, ahora)
+  // Lo retirado se borra de verdad; lo que no quepa en esta tanda, en las siguientes.
+  if (rt.porBorrar) await borrarRetirados(rt, { tope: BORRAR_POR_TANDA })
+  if (!rt.cuota.lleno()) await latidoDePresencia(group, ahora)
   await limpiarRecomendaciones(group)
   await revisarInactivos(groupId, rt, report, ahora)
 }
@@ -1642,6 +1718,7 @@ export function useLocalLeague () {
     extras,
     playlists,
     recomendaciones,
+    llenos,
     renovandoPlaylist,
     compararCon,
     quienOye,

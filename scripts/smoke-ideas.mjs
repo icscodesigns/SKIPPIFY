@@ -369,7 +369,10 @@ async function main () {
   check('va a la autorización con PKCE y la dirección que da el tutorial', u.origin === 'https://accounts.spotify.com' && u.searchParams.get('code_challenge_method') === 'S256' && u.searchParams.get('redirect_uri') === cuenta.redirectUri())
   await cuenta.consumeRedirect('http://localhost/?code=codigo-bueno&state=falso')
   check('una respuesta ajena no vincula', !cuenta.connected.value && /no corresponde/.test(cuenta.state.error))
-  await cuenta.consumeRedirect('http://localhost/?error=access_denied')
+  cuenta.state.error = ''
+  await cuenta.consumeRedirect('http://localhost/?error=texto-de-otra-app')
+  check('un error ajeno ni se enseña ni corta el inicio de sesión', cuenta.state.error === '')
+  await cuenta.consumeRedirect(`http://localhost/?error=access_denied&state=${u.searchParams.get('state')}`)
   check('cancelar lo explica', /cancelado/.test(cuenta.state.error))
   await cuenta.consumeRedirect(`http://localhost/?code=codigo-bueno&state=${u.searchParams.get('state')}`)
   check('la buena sí, con todos los permisos y el perfil', cuenta.connected.value && cuenta.missingScopes().length === 0 && cuenta.state.profile.product === 'premium')

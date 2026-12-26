@@ -8,6 +8,8 @@
  * `idb` se puede inyectar para probarlo en Node con fake-indexeddb.
  */
 
+import { sinRetirados } from './borrado.js'
+
 const DB_VERSION = 1
 const S_EVENTS = 'events' // clave [author, seq]
 const S_META = 'meta' // clave k
@@ -121,7 +123,8 @@ export class IdbStorage {
     const from = filter?.fromSeq ?? 0
     let rows
     if (filter?.author !== undefined) {
-      rows = await reqToPromise(store.getAll(IDBKeyRange.bound([filter.author, 0], [filter.author, Number.MAX_SAFE_INTEGER])))
+      // Acotado por las dos puntas: con `toSeq` se lee un evento suelto sin traer el resto.
+      rows = await reqToPromise(store.getAll(IDBKeyRange.bound([filter.author, from], [filter.author, filter.toSeq ?? Number.MAX_SAFE_INTEGER])))
     } else {
       rows = await reqToPromise(store.getAll())
     }
@@ -155,7 +158,7 @@ export class IdbStorage {
   async putSnapshot (s) {
     const db = await this._open()
     const tx = db.transaction(S_SNAP, 'readwrite')
-    tx.objectStore(S_SNAP).put(s, 'latest')
+    tx.objectStore(S_SNAP).put(sinRetirados(s), 'latest')
     await txDone(tx)
   }
 

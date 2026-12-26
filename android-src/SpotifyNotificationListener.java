@@ -16,18 +16,14 @@ import android.os.SystemClock;
 import android.util.Log;
 
 import org.json.JSONObject;
-import org.json.JSONArray;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Date;
-import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -38,7 +34,7 @@ import androidx.annotation.Nullable;
  * metadatos a la capa JS.
  *
  * Responsabilidades de esta clase: extraer metadatos, mantener el
- * MediaController, silenciar anuncios, persistir el log crudo de eventos y
+ * MediaController, persistir el log crudo de eventos y
  * emitir a JS.
  *
  * La decisión de saltar canciones duplicadas NO vive aquí: la lleva por
@@ -51,9 +47,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
     private static final String PREFS_NAME = "skippify-native-features";
     private static final String PREF_SKIP_DUPLICATES = "skipDuplicates";
     private static final String PREF_SKIP_INTERVAL = "skipDuplicatesInterval";
-    private static final String PREF_SILENCE_ADS = "silenceAds";
-    private static final String PREF_SKIP_ADS_LEGACY = "skipAds";
-    private static final String PREF_SILENCE_ADS_KEYWORDS = "silenceAdsKeywords";
     private static final String PREF_LISTENING_MODE = "listeningMode";
     private static final String PREF_CUSTOM_SKIP_DUPLICATES = "customSkipDuplicates";
     private static final String PREF_CUSTOM_SKIP_INTERVAL = "customSkipDuplicatesInterval";
@@ -63,8 +56,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
     private static final String MODE_DISCOVERY = "discovery";
     private static final String MODE_CASUAL = "casual";
     private static final String MODE_CUSTOM = "custom";
-    private static final List<String> DEFAULT_AD_KEYWORDS =
-            Arrays.asList("publicidad", "anuncio", "anuncios");
 
     private static final String TAG = "SkippifyListener";
     private static final String SPOTIFY_PKG = "com.spotify.music";
@@ -74,18 +65,16 @@ public class SpotifyNotificationListener extends NotificationListenerService
     static final Object sEventFileLock = new Object();
 
     /**
-     * Árbitro de silenciado. Antes había un único flag booleano compartido: si
-     * el silenciador de anuncios y el motor de duplicadas coincidían, el que
-     * terminaba primero devolvía el volumen mientras el otro seguía creyendo
-     * tener el mando (o peor: el segundo guardaba 0 como "volumen previo").
-     * Ahora el volumen se guarda al pasar de cero a un motivo y sólo se
+     * Árbitro de silenciado. Lo usa el motor de duplicadas al saltar y la
+     * recuperación tras un cierre inesperado: con un único flag, el que terminaba
+     * primero devolvía el volumen mientras el otro creía tener el mando.
+     * El volumen se guarda al pasar de cero a un motivo y sólo se
      * restaura cuando no queda ninguno.
      */
     private static final Set<String> sMuteReasons = new HashSet<>();
     private static final Object sMuteLock = new Object();
     private static volatile int sPreMuteVolume = -1;
 
-    static final String MUTE_REASON_ADS = "ads";
     static final String MUTE_REASON_DUPLICATE = "dup";
 
     public interface TrackListener {
@@ -255,7 +244,7 @@ public class SpotifyNotificationListener extends NotificationListenerService
 
     /**
      * Silenciado del motor de duplicadas. Va por el árbitro compartido para no
-     * pisarse con el silenciador de anuncios.
+     * pisarse con la recuperación del volumen.
      */
     @Override
     public void setDuplicateMute(boolean muted) {
@@ -340,28 +329,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
         SkippifyForegroundService.start(context, true);
     }
 
-    static void configureSilenceAds(android.content.Context context, boolean enabled) {
-        if (context == null) return;
-        try {
-            context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                    .edit().putBoolean(PREF_SILENCE_ADS, enabled).apply();
-        } catch (Throwable ignored) {
-        }
-
-        if (!enabled) restoreMediaVolumeIfNeeded(context);
-        SkippifyForegroundService.start(context, true);
-    }
-
-    static void configureSilenceAdsKeywords(android.content.Context context, @Nullable List<String> keywords) {
-        if (context == null) return;
-        try {
-            context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                    .edit().putString(PREF_SILENCE_ADS_KEYWORDS, serializeKeywords(keywords)).apply();
-        } catch (Throwable ignored) {
-        }
-        SkippifyForegroundService.start(context, true);
-    }
-
     static void configureListeningMode(android.content.Context context, @Nullable String modeRaw) {
         if (context == null) return;
 
@@ -384,15 +351,11 @@ public class SpotifyNotificationListener extends NotificationListenerService
                 customSkipInterval = sanitizeInterval(sp.getString(PREF_SKIP_INTERVAL, "1w"));
             }
 
-            boolean silenceAds = sp.getBoolean(PREF_SILENCE_ADS, sp.getBoolean(PREF_SKIP_ADS_LEGACY, false));
-
             syncFeatureConfig(
                     context,
                     mode,
                     sp.getBoolean(PREF_SKIP_DUPLICATES, true),
                     sp.getString(PREF_SKIP_INTERVAL, "1w"),
-                    silenceAds,
-                    getSilenceAdsKeywords(context),
                     customSkipDuplicates,
                     customSkipInterval
             );
@@ -405,8 +368,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
             @Nullable String modeRaw,
             boolean skipDuplicates,
             @Nullable String skipIntervalRaw,
-            boolean silenceAds,
-            @Nullable List<String> silenceAdsKeywords,
             boolean customSkipDuplicates,
             @Nullable String customSkipIntervalRaw
     ) {
@@ -420,8 +381,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
             android.content.SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
             android.content.SharedPreferences.Editor editor = sp.edit()
                     .putString(PREF_LISTENING_MODE, mode)
-                    .putBoolean(PREF_SILENCE_ADS, silenceAds)
-                    .putString(PREF_SILENCE_ADS_KEYWORDS, serializeKeywords(silenceAdsKeywords))
                     .putBoolean(PREF_CUSTOM_SKIP_DUPLICATES, customSkipDuplicates)
                     .putString(PREF_CUSTOM_SKIP_INTERVAL, customSkipInterval);
 
@@ -440,7 +399,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
         } catch (Throwable ignored) {
         }
 
-        if (!silenceAds) restoreMediaVolumeIfNeeded(context);
         WidgetsSkippify.actualizarModo(context);
         SkippifyForegroundService.start(context, true);
     }
@@ -495,31 +453,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
         }
     }
 
-    static boolean isSilenceAdsEnabled(@Nullable android.content.Context context) {
-        if (context == null) return false;
-        try {
-            android.content.SharedPreferences sp = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-            if (sp.contains(PREF_SILENCE_ADS)) return sp.getBoolean(PREF_SILENCE_ADS, false);
-            return sp.getBoolean(PREF_SKIP_ADS_LEGACY, false);
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    static List<String> getSilenceAdsKeywords(@Nullable android.content.Context context) {
-        if (context == null) return new ArrayList<>(DEFAULT_AD_KEYWORDS);
-        try {
-            return deserializeKeywords(context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                    .getString(PREF_SILENCE_ADS_KEYWORDS, ""));
-        } catch (Throwable ignored) {
-            return new ArrayList<>(DEFAULT_AD_KEYWORDS);
-        }
-    }
-
-    private boolean isSilenceAdsEnabled() {
-        return isSilenceAdsEnabled(getApplicationContext());
-    }
-
     private static String sanitizeListeningMode(@Nullable String modeRaw) {
         String mode = safeTrim(modeRaw).toLowerCase(Locale.ROOT);
         if (MODE_DISCOVERY.equals(mode) || MODE_CASUAL.equals(mode) || MODE_CUSTOM.equals(mode)) {
@@ -533,7 +466,7 @@ public class SpotifyNotificationListener extends NotificationListenerService
         return interval.isEmpty() ? "1w" : interval;
     }
 
-    // ── Silenciado de anuncios ────────────────────────────────────────────────
+    // ── Silenciado breve (motor de duplicadas) ────────────────────────────────────────────────
 
     private static void persistAdMuteState(@Nullable android.content.Context context, boolean muted, int preVolume) {
         if (context == null) return;
@@ -630,47 +563,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
             reasons = sMuteReasons.toArray(new String[0]);
         }
         for (String reason : reasons) releaseMute(context, reason);
-    }
-
-    private static void restoreMediaVolumeIfNeeded(@Nullable android.content.Context context) {
-        releaseMute(context, MUTE_REASON_ADS);
-    }
-
-    private void applyAdMuteState(boolean adPlaying) {
-        if (!isSilenceAdsEnabled() || !adPlaying) {
-            releaseMute(getApplicationContext(), MUTE_REASON_ADS);
-            return;
-        }
-        acquireMute(getApplicationContext(), MUTE_REASON_ADS);
-    }
-
-    private boolean containsAdKeyword(@Nullable String raw) {
-        String normalized = DuplicateSkipEngine.normalizeForMatch(raw);
-        if (normalized.isEmpty()) return false;
-
-        for (String kw : getSilenceAdsKeywords(getApplicationContext())) {
-            String token = DuplicateSkipEngine.normalizeForMatch(kw);
-            if (!token.isEmpty() && normalized.contains(token)) return true;
-        }
-        return false;
-    }
-
-    private boolean isAdFromExtras(@Nullable Bundle extras) {
-        if (extras == null) return false;
-        if (containsAdKeyword(asString(extras.getCharSequence(Notification.EXTRA_TITLE)))) return true;
-        if (containsAdKeyword(asString(extras.getCharSequence(Notification.EXTRA_TEXT)))) return true;
-        if (containsAdKeyword(asString(extras.getCharSequence(Notification.EXTRA_SUB_TEXT)))) return true;
-        if (containsAdKeyword(asString(extras.getCharSequence(Notification.EXTRA_BIG_TEXT)))) return true;
-        try {
-            CharSequence[] lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
-            if (lines != null) {
-                for (CharSequence cs : lines) {
-                    if (containsAdKeyword(asString(cs))) return true;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
     }
 
     /** ¿Está el servicio realmente enlazado? El permiso concedido no lo garantiza. */
@@ -823,11 +715,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
         Extracted extracted = extractMetadata(n, extras);
         if (extracted == null) return;
 
-        boolean adInNotification = isAdFromExtras(extras)
-                || containsAdKeyword(extracted.track)
-                || containsAdKeyword(extracted.artist)
-                || containsAdKeyword(extracted.album);
-
         // Algunas combinaciones Spotify/OEM reportan metadatos antes que un
         // estado de reproducción fiable: si el controller ya dice PLAYING, se
         // toma como tal.
@@ -835,8 +722,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
             extracted = new Extracted(extracted.track, extracted.artist, extracted.album,
                     extracted.durationMs, true);
         }
-
-        applyAdMuteState(adInNotification && extracted.isPlaying);
 
         if (extracted.track.isEmpty() || extracted.track.equalsIgnoreCase("Spotify")) return;
 
@@ -896,7 +781,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
 
         if (!SPOTIFY_PKG.equals(sbn.getPackageName())) return;
 
-        restoreMediaVolumeIfNeeded(getApplicationContext());
         emitStopped();
     }
 
@@ -955,11 +839,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
             String trackTrim = safeTrim(title);
             if (trackTrim.isEmpty()) return;
 
-            boolean adFromMetadata = containsAdKeyword(trackTrim)
-                    || containsAdKeyword(artist)
-                    || containsAdKeyword(album);
-            applyAdMuteState(adFromMetadata && playing);
-
             Snapshot snap = new Snapshot(
                     trackTrim, safeTrim(artist), safeTrim(album), durationMs, playing,
                     SystemClock.uptimeMillis(), System.currentTimeMillis()
@@ -1004,7 +883,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
     }
 
     private void emitStopped() {
-        restoreMediaVolumeIfNeeded(getApplicationContext());
         long now = SystemClock.uptimeMillis();
         Snapshot snap = new Snapshot("", "", null, 0L, false, now, System.currentTimeMillis());
         sLastSnapshot = snap;
@@ -1273,51 +1151,6 @@ public class SpotifyNotificationListener extends NotificationListenerService
 
     private static String asString(@Nullable CharSequence cs) {
         return cs == null ? "" : cs.toString();
-    }
-
-    // ── Palabras clave de anuncios ────────────────────────────────────────────
-
-    private static List<String> deserializeKeywords(@Nullable String raw) {
-        List<String> out = new ArrayList<>();
-        if (raw == null || raw.trim().isEmpty()) {
-            out.addAll(DEFAULT_AD_KEYWORDS);
-            return out;
-        }
-
-        try {
-            JSONArray arr = new JSONArray(raw);
-            for (int i = 0; i < arr.length(); i++) {
-                String kw = DuplicateSkipEngine.normalizeForMatch(arr.optString(i, ""));
-                if (!kw.isEmpty() && !out.contains(kw)) out.add(kw);
-            }
-        } catch (Throwable ignored) {
-        }
-
-        for (String kw : DEFAULT_AD_KEYWORDS) {
-            String norm = DuplicateSkipEngine.normalizeForMatch(kw);
-            if (!norm.isEmpty() && !out.contains(norm)) out.add(norm);
-        }
-        return out;
-    }
-
-    private static String serializeKeywords(@Nullable List<String> keywords) {
-        JSONArray arr = new JSONArray();
-        List<String> base = keywords == null ? DEFAULT_AD_KEYWORDS : keywords;
-        List<String> unique = new ArrayList<>();
-
-        for (String kw : base) {
-            String norm = DuplicateSkipEngine.normalizeForMatch(kw);
-            if (!norm.isEmpty() && !unique.contains(norm)) unique.add(norm);
-        }
-
-        for (String kw : DEFAULT_AD_KEYWORDS) {
-            String norm = DuplicateSkipEngine.normalizeForMatch(kw);
-            if (!norm.isEmpty() && !unique.contains(norm)) unique.add(norm);
-        }
-
-        for (String kw : unique) arr.put(kw);
-
-        return arr.toString();
     }
 
     private static boolean isNullOrEmpty(@Nullable String s) {

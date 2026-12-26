@@ -289,7 +289,17 @@ console.log('\nSesión: el nativo es el dueño del refresco')
   check('la app adopta el token que refrescó el servicio', adoptado, true)
   const guardado = JSON.parse(globalThis.localStorage.getItem('skippify-spotify-token'))
   check('y lo guarda', guardado.access_token, 'NUEVO')
-  check('conservando el refresh token, que no viaja de vuelta', guardado.refresh_token, 'R')
+  check('conservando el refresh token si el servicio no tiene el suyo', guardado.refresh_token, 'R')
+
+  // Cuando el servicio confirma que lo tiene (cifrado), aquí no queda copia, aunque
+  // su token de acceso no sea más nuevo.
+  globalThis.window.Capacitor.Plugins.NotifListener.getSpotifySession = async () => ({
+    connected: true, accessToken: 'NUEVO', expiresAt: 1, scope: 'a b', hasRefreshToken: true
+  })
+  await adoptarSesionNativa()
+  const sinCopia = JSON.parse(globalThis.localStorage.getItem('skippify-spotify-token'))
+  check('sin copia del refresh token fuera del cifrado', sinCopia.refresh_token, '')
+  check('y sin perder la sesión', sinCopia.access_token, 'NUEVO')
 
   // Si el de la app es más fresco, no se pisa: el servicio puede llevar días
   // sin ejecutarse mientras la app ha renovado por su cuenta.

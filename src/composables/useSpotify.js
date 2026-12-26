@@ -20,6 +20,8 @@ const CLIENT_ID_KEY = 'skippify-spotify-client-id'
 const AUTH_URL = 'https://accounts.spotify.com/authorize'
 const TOKEN_URL = 'https://accounts.spotify.com/api/token'
 const API_BASE = 'https://api.spotify.com/v1'
+/** Único servidor que puede recibir el token de acceso. */
+const API_HOST = 'https://api.spotify.com/'
 
 /** Esquema del deep link. Debe coincidir con el intent-filter del manifiesto. */
 const NATIVE_REDIRECT = 'skippify://spotify-auth'
@@ -104,14 +106,25 @@ function empujarSesionANativo (value) {
       NL.clearSpotifySession?.()
       return
     }
-    NL.setSpotifySession({
+    const guardada = NL.setSpotifySession({
       clientId: clientId.value || '',
       accessToken: value.access_token || '',
       refreshToken: value.refresh_token || '',
       expiresAt: Number(value.expires_at || 0),
       scope: value.scope || ''
     })
+    Promise.resolve(guardada).then(soltarRefresco).catch(() => { /* se queda aquí el refresh token */ })
   } catch { /* el puente no está: se sigue funcionando sólo con la app abierta */ }
+}
+
+/**
+ * Olvida el refresh token de la WebView cuando el nativo confirma que tiene el
+ * suyo, que guarda cifrado: así no queda una copia en claro en localStorage.
+ */
+function soltarRefresco (nativa) {
+  if (nativa?.hasRefreshToken !== true || !token.value?.refresh_token) return
+  token.value = { ...token.value, refresh_token: '' }
+  try { localStorage.setItem(TOKEN_KEY, JSON.stringify(token.value)) } catch { /* ignored */ }
 }
 
 /**
@@ -134,13 +147,16 @@ export async function adoptarSesionNativa () {
 
     const propia = Number(previo.expires_at || 0)
     const suya = Number(nativa.expiresAt || 0)
-    if (previo.access_token && propia >= suya) return false
+    if (previo.access_token && propia >= suya) {
+      soltarRefresco(nativa)
+      return false
+    }
 
-    // El refresh token no viaja de vuelta desde el nativo: se conserva el que ya
-    // había, que es el mismo.
+    // El refresh token no viaja de vuelta desde el nativo. Sólo se conserva el de
+    // aquí si él no tiene el suyo.
     token.value = {
       access_token: nativa.accessToken,
-      refresh_token: previo.refresh_token || '',
+      refresh_token: nativa.hasRefreshToken === true ? '' : previo.refresh_token || '',
       scope: nativa.scope || previo.scope || '',
       expires_at: suya
     }
@@ -302,8 +318,8 @@ function storeTokenResponse (data, previousRefresh = '') {
 }
 
 async function refreshToken () {
-  const refresh = token.value?.refresh_token
-  if (!refresh || !clientId.value) return false
+  const refresh = token.value?.refresh_token || ''
+  if (!clientId.value) return false
 
   // Con puente nativo, refresca él y esta capa adopta el resultado. Es lo que
   // garantiza que sólo haya un refresh token vivo.
@@ -328,6 +344,7 @@ async function refreshToken () {
       }
     } catch { /* se cae al camino de siempre */ }
   }
+  if (!refresh) return false
 
   try {
     const response = await fetch(TOKEN_URL, {
@@ -382,9 +399,14 @@ async function consumeRedirect (rawUrl) {
 
   const error = params.get('error')
   if (error) {
+    // Sólo cuenta si trae el `state` de NUESTRO login: cualquier app o web puede
+    // abrir este enlace, y su texto nunca se enseña.
+    let nuestro = ''
+    try { nuestro = localStorage.getItem(OAUTH_STATE_KEY) || '' } catch { /* ignored */ }
+    if (!nuestro || params.get('state') !== nuestro) return false
     state.error = error === 'access_denied'
       ? 'Has cancelado el acceso a tu cuenta de Spotify.'
-      : `Spotify devolvió un error: ${error}`
+      : 'Spotify no ha completado el acceso. Vuelve a intentarlo.'
     state.connecting = false
     return false
   }
@@ -467,6 +489,8 @@ const MAX_ATTEMPTS = 3
  * respetando el `Retry-After` que indica Spotify.
  */
 async function api (path, options = {}, retry = true) {
+  // La paginación llega como URL completa: sólo se sigue si es de la propia API.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(path) && !path.startsWith(API_HOST)) throw new Error('Dirección no permitida')
   let attempt = 0
 
   for (;;) {

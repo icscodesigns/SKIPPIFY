@@ -76,7 +76,12 @@ final class DuplicateSkipEngine {
     private static final String PREF_LISTENING_MODE = "listeningMode";
     // «Registro de funcionalidad»: medición de fundido (experimental) y compartir el registro.
     static final String PREF_FUNDIDO_MEDIR = "fundidoMedir";
-    static final String PREF_FUNDIDO_COMPARTIR = "fundidoCompartir";
+    /**
+     * Clave nueva: la anterior ("fundidoCompartir") venía encendida
+     * por defecto. Al cambiarla, compartir el registro queda apagado para todos,
+     * también para quien ya lo tuviera guardado, hasta que lo encienda a mano.
+     */
+    static final String PREF_FUNDIDO_COMPARTIR = "registroCompartirConGrupos";
 
     // ── Ajustes de la pestaña «Calibración» ───────────────────────────────────
     static final String PREF_DEV_DECISION_WINDOW_MS = "devDecisionWindowMs";
@@ -2047,13 +2052,12 @@ final class DuplicateSkipEngine {
     }
 
     /**
-     * «Compartir mi registro de funcionalidad con mis grupos»: ACTIVADO por
-     * defecto (decisión de Iván). Quien nunca tocó el ajuste comparte; quien lo
-     * apagó a mano lo conserva apagado.
+     * «Compartir mi registro de funcionalidad con mis grupos»: APAGADO por
+     * defecto (decisión de Iván, 26-12-2026). Sólo comparte quien lo enciende.
      */
     static boolean fundidoCompartir(@Nullable Context ctx) {
         SharedPreferences sp = prefs(ctx);
-        return sp == null || sp.getBoolean(PREF_FUNDIDO_COMPARTIR, true);
+        return sp != null && sp.getBoolean(PREF_FUNDIDO_COMPARTIR, false);
     }
 
     static void setFundidoConfig(@Nullable Context ctx, @Nullable Boolean medir,

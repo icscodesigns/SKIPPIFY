@@ -66,12 +66,29 @@ public final class MacroBackground {
                 .getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         return new MacroRunner.Store() {
             public String get(String key) {
-                try { return sp.getString(key, null); } catch (Throwable t) { return null; }
+                try {
+                    String v = sp.getString(key, null);
+                    if (!esSecreta(key) || v == null || v.isEmpty()) return v;
+                    // Un token en claro es de una versión anterior: se cifra al leerlo.
+                    if (!CifradoSesion.cifrado(v)) {
+                        put(key, v);
+                        return v;
+                    }
+                    return CifradoSesion.abrir(v);
+                } catch (Throwable t) { return null; }
             }
             public void put(String key, String value) {
-                try { sp.edit().putString(key, value).apply(); } catch (Throwable ignored) { }
+                try {
+                    String v = esSecreta(key) ? CifradoSesion.cerrar(value) : value;
+                    sp.edit().putString(key, v).apply();
+                } catch (Throwable ignored) { }
             }
         };
+    }
+
+    /** Los dos tokens de Spotify se guardan cifrados: ver CifradoSesion. */
+    private static boolean esSecreta(String key) {
+        return SpotifyBackend.K_ACCESS.equals(key) || SpotifyBackend.K_REFRESH.equals(key);
     }
 
     /** El análisis del JSON lo hace org.json, que ya viene en Android. */

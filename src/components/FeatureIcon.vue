@@ -22,7 +22,7 @@
       <path d="M21.5 6.5v11" />
     </template>
 
-    <!-- Silenciamiento de anuncios: altavoz con un aspa. -->
+    <!-- Silenciado: altavoz con un aspa. -->
     <template v-else-if="name === 'silencio'">
       <path d="M4.3 9.7C4.1 11.2 4.1 12.8 4.3 14.3L7.5 14.4C8.9 15.7 10.3 16.9 11.7 18.1C12 14 12 10 11.7 5.9C10.3 7.1 8.9 8.4 7.5 9.6Z" />
       <path d="M15.3 9C16.9 10.8 18.5 12.7 20.1 14.8" />
@@ -42,19 +42,12 @@
       <circle cx="12" cy="13.6" r="1.6" fill="currentColor" stroke="none" />
     </template>
 
-    <!-- Callar anuncios: altavoz tachado. -->
-    <template v-else-if="name === 'anuncios'">
-      <path d="M8 9.3 4 9.5v5h3.5l4.5 4v-4.7" />
-      <path d="M12 9.5v-4L10.5 6.8" />
-      <path d="M16 9.5a4.5 4.5 0 0 1 .3 4.3" />
-      <path d="M4 3.5l16.5 17" />
-    </template>
   </svg>
 </template>
 
 <script setup>
 defineProps({
-  /** 'salto' | 'anuncios' | 'silencio' | 'luna' | 'auriculares' */
+  /** 'salto' | 'silencio' | 'luna' | 'auriculares' */
   name: { type: String, required: true }
 })
 </script>

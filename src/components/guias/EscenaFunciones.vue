@@ -54,28 +54,7 @@
     </div>
   </div>
 
-  <!-- 4 · Anuncios: baja el volumen y lo devuelve -->
-  <div v-else-if="paso === 'anuncios'" class="fg-stage">
-    <div class="fg-row fg-rise-1">
-      <span class="fg-tile fg-tile-amber"><FeatureIcon name="anuncios" class="h-6 w-6" /></span>
-      <span class="fg-grow"><span class="fg-eyebrow">Volumen</span>
-        <span class="fg-bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
-      </span>
-    </div>
-    <div class="fg-row fg-rise-2">
-      <span class="fg-tile fg-tile-amber"><AjusteIcon name="etiqueta" class="h-6 w-6" /></span>
-      <span class="fg-grow">
-        <span class="fg-eyebrow">Lo detecta por el título</span>
-        <span class="fg-words"><i>publicidad</i><i>anuncio</i><i>anuncios</i></span>
-      </span>
-    </div>
-    <div class="fg-slot">
-      <span class="fg-chip fg-chip-warn fg-ad">Anuncio detectado: silencio</span>
-      <span class="fg-chip fg-chip-ok fg-back">Volumen restaurado</span>
-    </div>
-  </div>
-
-  <!-- 5 · Temporizador: cuenta atrás y pausa al acabar la canción -->
+  <!-- 4 · Temporizador: cuenta atrás y pausa al acabar la canción -->
   <div v-else-if="paso === 'temporizador'" class="fg-stage">
     <div class="fg-row fg-rise-1">
       <span class="fg-tile fg-tile-sky"><AjusteIcon name="arena" class="h-6 w-6" /></span>
@@ -95,7 +74,7 @@
     </div>
   </div>
 
-  <!-- 6 · Todo a la vista: cada función en su tarjeta, con su interruptor. -->
+  <!-- 5 · Todo a la vista: cada función en su tarjeta, con su interruptor. -->
   <div v-else class="fg-stage">
     <div v-for="(f, i) in VISTA" :key="f.nombre" class="fg-row" :class="`fg-rise-${i + 1}`">
       <span class="fg-tile" :class="f.clase"><FeatureIcon :name="f.icono" class="h-6 w-6" /></span>
@@ -111,14 +90,13 @@ import FeatureIcon from '@/components/FeatureIcon.vue'
 
 /**
  * Escena de cada paso de la guía de Funciones: 'duplicadas', 'modos',
- * 'calibracion', 'anuncios', 'temporizador' o 'vista'. Sólo CSS, en bucle de
+ * 'calibracion', 'temporizador' o 'vista'. Sólo CSS, en bucle de
  * `--ciclo` (lo fija GuiaInteractiva). El estilo base es el estado FINAL; los
  * keyframes dibujan cómo se llega. Todo va en flujo normal (nada absoluto
  * encima de otras piezas), para que a 320 px no se solape ni se corte.
  */
 const VISTA = [
   { icono: 'salto', nombre: 'Saltar repetidas', estado: 'Descubrir', clase: 'fg-tile-brand', activo: true },
-  { icono: 'anuncios', nombre: 'Callar anuncios', estado: 'Apagado', clase: 'fg-tile-amber' },
   { icono: 'luna', nombre: 'Temporizador', estado: 'Quedan 18 min', clase: '', activo: true }
 ]
 
@@ -189,7 +167,6 @@ defineProps({
   color: #ddd6fe;
 }
 .fg-tile-sky { background: rgba(79, 184, 255, 0.22); color: #bae6fd; }
-.fg-tile-amber { background: rgba(247, 201, 72, 0.22); color: #fde68a; }
 
 .fg-tag {
   flex-shrink: 0;
@@ -269,48 +246,9 @@ defineProps({
 }
 .fg-chip svg { width: 13px; height: 13px; flex-shrink: 0; }
 .fg-chip-ok { background: rgba(30, 215, 96, 0.18); color: #7ff0a8; }
-.fg-chip-warn { background: rgba(247, 201, 72, 0.2); color: #fde68a; }
 .fg-chip-sky { background: rgba(79, 184, 255, 0.18); color: #bae6fd; }
 .fg-pop { animation: fg-pop var(--ciclo) ease infinite; }
 .fg-pop-late { animation: fg-pop-late var(--ciclo) ease infinite; }
-
-/* Anuncios: barras de volumen y dos carteles que se turnan en el mismo hueco */
-.fg-bars {
-  display: flex;
-  height: 22px;
-  align-items: flex-end;
-  gap: 4px;
-  margin-top: 3px;
-}
-.fg-bars i {
-  width: 8px;
-  height: 100%;
-  border-radius: 2px;
-  background: #f7c948;
-  transform-origin: bottom;
-  animation: fg-vol var(--ciclo) ease infinite;
-}
-.fg-bars i:nth-child(2) { animation-delay: 0.05s; }
-.fg-bars i:nth-child(3) { animation-delay: 0.1s; }
-.fg-bars i:nth-child(4) { animation-delay: 0.15s; }
-.fg-bars i:nth-child(5) { animation-delay: 0.2s; }
-.fg-bars i:nth-child(6) { animation-delay: 0.25s; }
-
-.fg-words { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
-.fg-words i {
-  padding: 1px 8px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.1);
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 700;
-  color: #e5e5e5;
-}
-
-.fg-slot { display: grid; justify-items: center; }
-.fg-slot > * { grid-area: 1 / 1; }
-.fg-ad { animation: fg-ad var(--ciclo) ease infinite; }
-.fg-back { animation: fg-back var(--ciclo) ease infinite; }
 
 /* Todo a la vista */
 .fg-tile-brand { background: rgba(30, 215, 96, 0.2); color: #7ff0a8; }
@@ -381,25 +319,12 @@ defineProps({
   32%, 62% { transform: scaleY(0.12); }
   72%, 100% { transform: scaleY(1); }
 }
-@keyframes fg-ad {
-  0%, 26% { opacity: 0; transform: translateY(6px); }
-  34%, 58% { opacity: 1; transform: none; }
-  66%, 100% { opacity: 0; }
-}
-@keyframes fg-back {
-  0%, 68% { opacity: 0; transform: translateY(6px); }
-  76%, 92% { opacity: 1; transform: none; }
-  100% { opacity: 0; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .fg-rise-1, .fg-rise-2, .fg-rise-3, .fg-skip, .fg-fill, .fg-step, .fg-pop,
-  .fg-pop-late, .fg-bars i, .fg-ad {
+  .fg-pop-late {
     animation: none !important;
   }
 
-  /* Sin movimiento sólo se ve el estado final: el cartel de anuncio sobra. */
-  .fg-ad { display: none; }
   .fg-fill-time { width: 0; }
 }
 .fg-inter { display: flex; width: 44px; flex-shrink: 0; padding: 3px; border-radius: 9999px; background: rgba(255, 255, 255, 0.18); }

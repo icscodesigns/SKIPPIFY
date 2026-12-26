@@ -3,10 +3,9 @@
     <GuiaInteractiva :guia="guiaFunciones" />
 
     <!-- Cada función, una tarjeta abierta con todas sus opciones a la vista. -->
-    <div class="sk-stagger sk-tablero sk-tablero--3">
+    <div class="sk-stagger sk-tablero">
       <div class="sk-columna"><SaltarRepetidas class="order-1" /></div>
-      <div class="sk-columna"><SleepTimerSettings class="order-3" /></div>
-      <div class="sk-columna"><CallarAnuncios class="order-2" /></div>
+      <div class="sk-columna"><SleepTimerSettings class="order-2" /></div>
     </div>
   </div>
 </template>
@@ -14,7 +13,6 @@
 <script setup>
 /** Funciones — las automatizaciones de Skippify en una sola pantalla. */
 import { onMounted } from 'vue'
-import CallarAnuncios from '@/components/CallarAnuncios.vue'
 import GuiaInteractiva from '@/components/GuiaInteractiva.vue'
 import SaltarRepetidas from '@/components/SaltarRepetidas.vue'
 import SleepTimerSettings from '@/components/SleepTimerSettings.vue'

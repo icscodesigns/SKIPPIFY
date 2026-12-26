@@ -18,6 +18,10 @@ import {
 } from '../src/lib/localhost/escuchas.js'
 import { scoreMember, esNoMusical } from '../src/lib/puntuacion.js'
 import { proyectarRegistros, limpiarTexto } from '../src/lib/localhost/registros.js'
+import { borrarRetirados, limpiarBase, pendientesDeBorrar, sinRetirados } from '../src/lib/localhost/borrado.js'
+import { limitarGrupo, pesoDe, CUOTA_BYTES, MENSAJE_LLENO } from '../src/lib/localhost/cuota.js'
+import { signEvent, eventHash, verifyEvent } from '../src/vendor/localhost-core/event.ts'
+import { sealNotes } from '../src/vendor/localhost-core/keys.ts'
 import { relayValido, relaysSeguros, MAX_RELAYS } from '../src/lib/localhost/relays.js'
 import { esTupla, MAX_POR_LOTE, aBase64, pasar } from '../src/lib/localhost/escuchas.js'
 import { comunConMiembro, escuchaComun, extrasNuevos, ordenarPorTiempo, perfilHorario, diaCorto } from '../src/lib/gruposExtras.js'
@@ -375,6 +379,89 @@ titulo('Salir del grupo: quien firma su salida se expulsa')
     elegirExpulsados({ miembros, actividad, ahora, yo: 'admin', salidos: new Set(['b']) }).join() === 'b')
   check('sólo lo hace el administrador',
     elegirExpulsados({ miembros, actividad, ahora, yo: 'c', salidos: new Set(['b']) }).length === 0)
+}
+
+titulo('Lo retirado se borra de verdad, también para quien entra después')
+{
+  const kit = { signEvent, eventHash, sealNotes }
+  const rb = new MemoryTransport(RELAYS, 21)
+  const sA = new IdbStorage('ba'), sB = new IdbStorage('bb'), sC = new IdbStorage('bc')
+  const a = await LocalHost.createGroup({ storage: sA, transport: rb }, { name: 'B', relays: RELAYS, deviceName: 'Ana' })
+  const b = await LocalHost.joinGroup({ storage: sB, transport: rb }, await a.createInvite(), 'Luis')
+  const vueltas = async (...gs) => { for (let i = 0; i < 4; i += 1) for (const g of gs) await g.sync() }
+  await vueltas(b, a)
+  const deA = await a.records('perfil').add({ nombre: 'Ana intacta' })
+  const ids = []
+  for (let i = 0; i < 30; i += 1) ids.push(await b.records('escuchas').add({ v: 1, secreto: `SECRETO-${i}` }))
+  const queda = await b.records('escuchas').add({ v: 1, secreto: 'VISIBLE' })
+  await vueltas(b, a)
+  const texto = async s => JSON.stringify(await s.getEvents({}))
+  check('Ana recibió los registros de Luis', (await texto(sA)).includes('SECRETO-29'))
+  const vector = JSON.stringify(await sB.getVector())
+
+  check('sin retirar nada no hay nada que borrar', await borrarRetirados({ kit, storage: sB, group: b }) === 0)
+  for (const id of ids) await b.records('escuchas').remove(id)
+  check('retirar, por sí solo, no borra el contenido', (await texto(sB)).includes('SECRETO-3'))
+  const n = await borrarRetirados({ kit, storage: sB, group: b })
+  check('se vacían los 30 registros retirados', n === 30, String(n))
+  check('y no queda nada pendiente', pendientesDeBorrar(await sB.getEvents({}), b.me.device, b.membershipView()).length === 0)
+  check('el autor ya no guarda el contenido', !(await texto(sB)).includes('SECRETO-'))
+  await vueltas(b, a)
+  check('tampoco los demás móviles', !(await texto(sA)).includes('SECRETO-'))
+  check('lo no retirado sigue', a.records('escuchas').items().map(i => i.id).join() === queda && a.records('perfil').items()[0]?.id === deA)
+  check('las copias vacías llevan firma válida', (await sA.getEvents({ author: b.me.device })).every(verifyEvent))
+  check('la numeración del autor no tiene huecos', (await sA.getVector())[b.me.device] === (await sB.getVector())[b.me.device] && vector.length > 2)
+
+  await a.removePerson(b.me.person)
+  await vueltas(a)
+  const c = await LocalHost.joinGroup({ storage: sC, transport: rb }, await a.createInvite(), 'Marta')
+  await vueltas(c, a)
+  check('quien entra después queda dentro', c.status === 'ready' && c.canSeal(), c.status)
+  check('y no guarda nada de lo borrado', !(await texto(sC)).includes('SECRETO-'))
+  check('pero sí lo que sigue vivo', c.records('perfil').items()[0]?.id === deA)
+  await c.records('perfil').add({ nombre: 'Marta' })
+  await vueltas(c, a)
+  check('y puede escribir con normalidad', a.records('perfil').items().some(i => i.data.nombre === 'Marta'))
+
+  // Un miembro no puede vaciar lo de otro: no tiene su firma.
+  const ajeno = (await sA.getEvents({ author: a.me.device })).find(e => e.type === 'rec.add')
+  const { sig, ...base } = ajeno
+  await a.receive([signEvent({ ...base, body: { id: base.body.id, data: null, n: 0 } }, c.deviceKeys())])
+  check('un vaciado firmado por otro se rechaza', a.records('perfil').items().some(i => i.id === deA && i.data?.nombre === 'Ana intacta'))
+
+  const inst = sinRetirados({ state: { records: [['x', [['1', { removed: true, data: { s: 1 } }], ['2', { removed: false, data: { s: 2 } }]]]], lists: [] } })
+  check('la instantánea local tampoco conserva lo retirado', inst.state.records[0][1][0][1].data === null && inst.state.records[0][1][1][1].data.s === 2)
+  await sA.meta.set('baseSnapshot', { state: { records: [['escuchas', [[ids[0], { data: { secreto: 'SECRETO-0' } }]]]], lists: [] }, vector: {} })
+  await limpiarBase(sA, a)
+  check('ni la instantánea con la que se entró', !JSON.stringify(await sA.meta.get('baseSnapshot')).includes('SECRETO'))
+}
+
+titulo('Límite de almacenamiento por persona')
+{
+  check('el límite es de 50 MB', CUOTA_BYTES === 52_428_800)
+  const rc = new MemoryTransport(RELAYS, 31)
+  const sA = new IdbStorage('ca'), sB = new IdbStorage('cb')
+  const a = await LocalHost.createGroup({ storage: sA, transport: rc }, { name: 'C', relays: RELAYS, deviceName: 'Ana' })
+  const b = await LocalHost.joinGroup({ storage: sB, transport: rc }, await a.createInvite(), 'Luis')
+  const LIMITE = 60_000
+  const cuotaA = await limitarGrupo({ group: a, storage: sA }, { limite: LIMITE, limitePropio: LIMITE })
+  for (let i = 0; i < 4; i += 1) { await b.sync(); await a.sync() }
+  // Luis lleva la app modificada: publica sin freno (su grupo no está limitado).
+  for (let i = 0; i < 20; i += 1) await b.records('basura').add({ x: 'x'.repeat(8000) })
+  await b.sync(); await a.sync()
+  const deB = (await sA.getEvents({ author: b.me.device })).reduce((s, e) => s + pesoDe(e), 0)
+  check('lo que pasa del límite de un miembro no se guarda', deB <= LIMITE && deB > LIMITE - 10_000, String(deB))
+  check('la cuenta coincide con lo guardado', cuotaA.uso().get(b.me.person) === deB)
+  await a.records('perfil').add({ nombre: 'Ana' })
+  check('los demás siguen publicando', a.records('perfil').items().length === 1)
+  await a.removePerson(b.me.person)
+  await a.sync()
+  check('y a quien se pasa se le puede expulsar', a.members().find(m => m.person === b.me.person).removed && a.canSeal())
+  let freno = ''
+  try { for (let i = 0; i < 20; i += 1) await a.records('mias').add({ x: 'x'.repeat(8000) }) } catch (e) { freno = e.message }
+  check('lo propio se frena al llegar', freno === MENSAJE_LLENO && cuotaA.propio() <= LIMITE + 1000, freno)
+  await a.records('mias').remove(a.records('mias').items()[0].id)
+  check('estando lleno aún se puede retirar', a.records('mias').items().length === 6 || a.records('mias').items().length === 5, String(a.records('mias').items().length))
 }
 
 console.log(`\n${total - fallos}/${total} comprobaciones correctas`)

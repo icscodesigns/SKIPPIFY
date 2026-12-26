@@ -30,7 +30,7 @@
         </div>
         <p class="text-[15px] leading-snug text-slate-300">
           Skippify lee la notificación de Spotify para saber qué canción suena. Sin
-          este permiso no puede saltar repetidas, silenciar anuncios ni registrar
+          este permiso no puede saltar repetidas, ejecutar tus macros ni registrar
           tus escuchas, así que la app queda bloqueada hasta que lo actives.
         </p>
       </div>
@@ -40,7 +40,7 @@
         <p class="sk-eyebrow">Qué lee Skippify</p>
         <ul class="mt-2 space-y-1.5 text-sm leading-snug text-slate-300">
           <li>Sólo las notificaciones de Spotify: canción, artista, álbum, duración y si está sonando. Las de cualquier otra app se ignoran.</li>
-          <li>Con eso salta repetidas, silencia anuncios, ejecuta tus macros y guarda tu historial de escuchas en este móvil.</li>
+          <li>Con eso salta repetidas, ejecuta tus macros y guarda tu historial de escuchas en este móvil.</li>
           <li>No se envía a ningún servidor de Skippify. Sólo si te unes a un grupo se comparten tus escuchas con sus miembros, cifradas.</li>
         </ul>
         <button

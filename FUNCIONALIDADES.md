@@ -1,6 +1,6 @@
 # Funcionalidades de Skippify
 
-Qué hace la app, pantalla a pantalla. **Versión descrita: 4.14.0.**
+Qué hace la app, pantalla a pantalla. **Versión descrita: 4.15.0.**
 
 > **Cómo se mantiene.** Todo cambio que añada, quite o modifique una función actualiza este documento en el mismo commit (ver `NORMAS.md`). Si cambia la versión de la app, se actualiza también la de arriba. La descripción sale del código; las funciones marcadas como experimentales lo están también en la app.
 
@@ -71,10 +71,6 @@ Salta las canciones que ya has oído dentro del plazo elegido. Modos de escucha:
 
 La voz del DJ de Spotify no se trata como canción ni se salta. Desde aquí se abre la calibración.
 
-### Callar anuncios 🧪
-
-Baja el volumen mientras dura un anuncio (solo tiene efecto en cuentas gratuitas). Detecta por palabras clave; las de serie no se pueden quitar y puedes añadir las tuyas.
-
 ### Temporizador
 
 Pausa la música al acabar la canción cuando se agota el tiempo: se elige con un dial de hasta 2 horas, con atajos de 15, 30, 45, 60 y 90 minutos, o se escribe hasta 23:59. Se puede alargar 15 minutos o cancelar, y avisar con un sonido.
@@ -96,7 +92,7 @@ Se entra desde Funciones; solo existe en la app de Android.
 Grupos entre amigos sin servidor: cada móvil guarda una copia y sincroniza cifrada por relés públicos (Nostr). Máximo 5 grupos.
 
 - **Selector de grupos** arriba, con las caras de sus miembros y un botón para añadir otro.
-- **Crear o unirse** con un código exprés (con QR) que vale una vez y 1 hora. El creador es administrador: invita, expulsa y cambia el nombre.
+- **Crear o unirse** con un código exprés (con QR) que vale una vez y 1 hora. La entrada se completa cuando sincroniza el móvil de alguien del grupo, en un máximo de 2 horas desde que se creó el código. El creador es administrador: invita, expulsa y cambia el nombre.
 - **Resumen por semana o mes:** horas totales, miembros, canciones, podio, tu puesto y ranking completo. Las cifras son provisionales hasta que todos sincronizan.
 - **Ficha de cada miembro:** horas, canciones, artista y tema top, terminadas, variedad, día top, perfil horario, sesión más larga, repertorio y % en común contigo.
 - **Cara a cara:** comparación contigo, lo que os une y canciones para descubriros.
@@ -109,7 +105,8 @@ Grupos entre amigos sin servidor: cada móvil guarda una copia y sincroniza cifr
 - **Wrapped del grupo:** resumen del mes, con una imagen para compartir como la del Wrapped mensual: horas entre todos, quiénes se parecen más, quien va por libre, quien más oye, el himno, canciones y artistas distintos, los meses del año y la hora punta.
 - **Macros del grupo:** ver y clonar las de tus amigos (en la pestaña Macros).
 - **Registro de funcionalidad:** descargar el de un miembro que lo comparta.
-- **Bajas:** abandonar retira tus datos; quien pasa 30 días sin enviar nada se da de baja.
+- **Bajas:** abandonar borra tus datos de los móviles del grupo según van sincronizando (conviene tener conexión: la salida espera hasta 45 segundos a que se envíe); quien pasa 30 días sin enviar nada se da de baja.
+- **Límite de espacio:** 50 MB por persona y grupo (unas 95.000 escuchas en el peor de los casos, más de dos años a 100 al día). Al llenarse, un aviso lo explica y dejan de enviarse escuchas nuevas a ese grupo.
 
 ## 7. Macros
 
@@ -124,7 +121,7 @@ Automatizaciones con Spotify (🔗): **de dónde salen las canciones → qué se
 - **Deshacer:** revierte la última ejecución que cambió algo (hasta 10, durante 7 días), diciendo antes qué va a pasar. Lo puesto en la cola no se puede deshacer.
 - **Limpiar repetidas:** busca en una playlist tuya las canciones repetidas, también la misma grabación de otro disco, y quita las que elijas dejando la primera. Se puede deshacer durante 7 días.
 - **Cuándo se ejecutan:** muchas en segundo plano (al cambiar de canción o cada 15 minutos); las manuales solo al pulsar; las semanales, al abrir la app a partir del lunes.
-- **Botón de los auriculares:** mantener pulsado el botón de función ejecuta la macro elegida, con aviso sonoro opcional.
+- **Botón de los auriculares:** mantener pulsado el botón de función ejecuta la macro elegida, con aviso sonoro opcional. Sólo responde con unos auriculares, un altavoz o un coche conectados.
 - **Compartir mis macros** con los grupos (activado por defecto): solo estructura, filtros y nombre.
 - Las playlists que genera Spotify (Descubrimiento semanal, Release Radar) no se pueden leer: hay que copiarlas a una propia.
 
@@ -133,7 +130,7 @@ Automatizaciones con Spotify (🔗): **de dónde salen las canciones → qué se
 - **Permisos:** acceso a notificaciones, mostrar notificaciones y optimización de batería, con ayuda manual.
 - **Copia:** guardar y recuperar historial y configuración (recuperar sustituye el historial, con vista previa).
 - **Historial de Spotify:** importar el archivo que entrega Spotify; alimenta «Hace un año», «¿Te acuerdas de esta?», las fichas, las etapas y los récords, no el resto de las estadísticas. Se puede borrar.
-- **Registro del motor:** exportar cada canción y la decisión del motor; **medir fundido** 🧪 (crossfade, DJ, Mix), que pregunta en una notificación; **compartir registro** con tus grupos (activado por defecto).
+- **Registro del motor:** exportar cada canción y la decisión del motor; **medir fundido** 🧪 (crossfade, DJ, Mix), que pregunta en una notificación; **compartir registro** con tus grupos (apagado por defecto).
 - **Actualizaciones** (versión de GitHub): versión instalada, búsqueda manual e instalación desde la app. Se avisa 6 horas después de publicarse; pasada una semana es obligatoria. La versión de Google Play la actualiza la tienda.
 - **Ayuda:** tour, política de privacidad ([PRIVACIDAD.md](PRIVACIDAD.md)) y diagnóstico «¿No detecta?» con arreglo en un toque.
 - **Cuándo cuenta una canción:** una canción se registra al 25 % escuchado, suma tiempo al 80 % y cuenta como repetida al 25 %.
